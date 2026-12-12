@@ -1,0 +1,882 @@
+<!doctype html>
+<html lang="ja">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="theme-color" content="#178A4F">
+<title>Bowlet</title>
+<link rel="manifest" href="manifest.json">
+<link rel="icon" href="icon.svg" type="image/svg+xml">
+<link rel="apple-touch-icon" href="icon-192.png">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Sora:wght@400;600;700;800&family=Noto+Sans+JP:wght@400;500;700&display=swap" rel="stylesheet">
+<style>
+:root{
+  --bg:#F5F8F5; --card:#FFFFFF; --line:#E1E8E2; --line2:#D3DDD5; --sep:#EEF3EF;
+  --ink:#16211A; --sub:#56635A; --sub2:#46524A;
+  --green:#178A4F; --green-bg:#EAF6EE; --green-bg2:#E3F3E8; --green-ink:#0F6B3B;
+  --over-ink:#A4470A; --over-bg:#FDEEE2; --over-bar:#E58A2E;
+  --ring:#E3EEE6; --p:#E8664D; --f:#F2B33D; --c:#3D6FD8; --fib:#8E6BD8;
+  --shadow:0 6px 20px rgba(22,33,26,0.05); --shadow-btn:0 8px 20px rgba(23,138,79,0.28);
+  --ease:cubic-bezier(.2,.7,.2,1);
+}
+*{box-sizing:border-box}
+html,body{margin:0;background:var(--bg);color:var(--ink)}
+body{font-family:'Sora','Noto Sans JP',sans-serif;-webkit-tap-highlight-color:transparent}
+.jp{font-family:'Noto Sans JP',sans-serif}
+.num{font-family:'Sora',sans-serif}
+button{font:inherit;color:inherit}
+a{color:var(--green)}
+#app{max-width:430px;margin:0 auto;min-height:100dvh;position:relative;overflow-x:hidden}
+.screen{min-height:100dvh;display:flex;flex-direction:column;position:relative}
+.deco{position:absolute;pointer-events:none}
+.deco circle{fill:none;stroke:var(--ring);stroke-width:1}
+
+/* 動き */
+@keyframes rise{from{opacity:0;transform:translateY(18px)}to{opacity:1;transform:none}}
+@keyframes grow{from{transform:scaleX(0)}to{transform:scaleX(1)}}
+@keyframes orbit{to{transform:rotate(360deg)}}
+@keyframes ring38{from{stroke-dashoffset:94.25}}
+@keyframes ring84{from{stroke-dashoffset:213.6}}
+@keyframes sheet{from{transform:translateY(100%)}to{transform:none}}
+@keyframes dim{from{opacity:0}to{opacity:1}}
+@keyframes pulse{0%{transform:scale(1)}40%{transform:scale(1.18)}100%{transform:scale(1)}}
+.rise{animation:rise .7s var(--ease) both;animation-delay:var(--d,0s)}
+.grow{animation:grow .9s .45s cubic-bezier(.2,.8,.2,1) both;transform-origin:left}
+.ring38{animation:ring38 1s .45s cubic-bezier(.2,.8,.2,1) both}
+.ring84{animation:ring84 1s .3s cubic-bezier(.2,.8,.2,1) both}
+.orbit{animation:orbit 30s linear infinite;transform-origin:170px 170px}
+.pulse{display:inline-block;animation:pulse .6s .55s ease-out both}
+
+/* 共通パーツ */
+.card{background:var(--card);border:1px solid var(--line);border-radius:20px}
+.chip{font-family:'Noto Sans JP',sans-serif;font-size:12px;font-weight:600;color:#3B4A40;background:var(--sep);padding:3px 8px;border-radius:6px;white-space:nowrap}
+.chip.g{background:var(--green-bg);color:var(--green-ink)}
+.chip.o{background:var(--over-bg);color:var(--over-ink);font-weight:700}
+.chip.n{background:var(--sep);color:var(--sub);font-weight:700}
+.chip.rank{font-family:'Sora',sans-serif;font-weight:700;color:#fff;background:var(--ink)}
+.iconbtn{width:44px;height:44px;border:none;background:none;display:flex;align-items:center;justify-content:center;color:var(--ink);cursor:pointer;border-radius:22px;flex-shrink:0;text-decoration:none}
+.primary{height:60px;border:none;border-radius:18px;background:var(--green);color:#fff;display:flex;align-items:center;justify-content:center;gap:10px;font-family:'Noto Sans JP',sans-serif;font-size:17px;font-weight:700;text-decoration:none;box-shadow:var(--shadow-btn);cursor:pointer;width:100%}
+.outline{height:52px;width:100%;border-radius:16px;border:1.5px solid var(--green);background:transparent;color:var(--green-ink);font-family:'Noto Sans JP',sans-serif;font-size:15px;font-weight:700;cursor:pointer}
+.bottombar{position:sticky;bottom:0;margin-top:auto;background:#fff;border-top:1px solid var(--line);padding:12px 20px calc(12px + env(safe-area-inset-bottom));z-index:5}
+.ph{background:#EDF2EE;display:flex;align-items:flex-end;justify-content:center;font-family:'Noto Sans JP',sans-serif;font-size:11px;color:var(--sub);overflow:hidden;text-align:center;line-height:1.3}
+.pfc{display:flex;gap:2px}
+.pfc span:first-child{border-radius:5px 0 0 5px}
+.pfc span:last-child{border-radius:0 5px 5px 0}
+.legend{display:flex;gap:14px;font-size:12px;color:var(--sub2)}
+.sr{position:absolute;width:1px;height:1px;overflow:hidden;clip:rect(0 0 0 0);white-space:nowrap}
+
+/* スイッチ（行全体を押せる） */
+.switchrow{position:relative;display:flex;align-items:center;gap:12px;min-height:44px;cursor:pointer;font-family:'Noto Sans JP',sans-serif}
+.switchrow input{position:absolute;inset:0;width:100%;height:100%;margin:0;opacity:0;cursor:pointer}
+.sw{width:52px;height:32px;flex-shrink:0;border-radius:16px;background:var(--line2);padding:3px;display:flex;justify-content:flex-start;transition:background .2s}
+.sw i{width:26px;height:26px;border-radius:13px;background:#fff;display:flex;align-items:center;justify-content:center;color:var(--green);box-shadow:0 1px 3px rgba(0,0,0,.15);transition:transform .2s var(--ease)}
+.sw i svg{opacity:0}
+.switchrow input:checked + .sw{background:var(--green)}
+.switchrow input:checked + .sw i{transform:translateX(20px)}
+.switchrow input:checked + .sw i svg{opacity:1}
+.switchrow input:focus-visible + .sw{outline:2px solid var(--ink);outline-offset:2px}
+
+/* ホーム */
+.budgetbtn{width:56px;height:56px;border-radius:28px;border:none;display:flex;align-items:center;justify-content:center;cursor:pointer}
+.preset{height:44px;border-radius:12px;border:1px solid var(--line2);background:#fff;font-size:14px;font-weight:600;cursor:pointer}
+.preset[aria-pressed="true"]{border:2px solid var(--green);background:var(--green-bg);color:var(--green-ink);font-weight:800}
+.store{position:relative;height:84px;padding:12px;border-radius:18px;border:1px solid var(--line2);background:#fff;display:flex;flex-direction:column;justify-content:flex-end;gap:2px;cursor:pointer;font-family:'Noto Sans JP',sans-serif}
+.store input{position:absolute;inset:0;width:100%;height:100%;margin:0;opacity:0;cursor:pointer}
+.store .tick{position:absolute;top:10px;right:10px;width:22px;height:22px;border-radius:11px;border:2px solid var(--line2);display:flex;align-items:center;justify-content:center;color:#fff}
+.store .tick svg{opacity:0}
+.store b{font-size:16px;color:var(--sub)}
+.store small{font-size:12px;color:var(--sub)}
+.store:has(input:checked){border:2px solid var(--green);background:var(--green-bg)}
+.store:has(input:checked) .tick{background:var(--green);border-color:var(--green)}
+.store:has(input:checked) .tick svg{opacity:1}
+.store:has(input:checked) b{color:#0F3D24}
+.store:has(input:checked) small{color:#3B5A45}
+.store:has(input:focus-visible){outline:2px solid var(--ink);outline-offset:2px}
+.bottombar + .tabs{margin-top:0}
+.tabs{position:sticky;bottom:0;margin-top:auto;background:#fff;border-top:1px solid var(--sep);padding:4px 12px calc(8px + env(safe-area-inset-bottom));display:grid;grid-template-columns:repeat(3,minmax(0,1fr));z-index:6}
+.tabs a{height:56px;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:3px;color:var(--sub);text-decoration:none;font-family:'Noto Sans JP',sans-serif;font-size:11px;font-weight:600}
+.tabs a span{width:56px;height:30px;border-radius:15px;display:flex;align-items:center;justify-content:center}
+.tabs a[aria-current="page"]{color:var(--green-ink);font-weight:700}
+.tabs a[aria-current="page"] span{background:var(--green-bg)}
+
+/* 結果 */
+.seg{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:4px;background:#E6EDE7;border-radius:14px;padding:4px;height:46px}
+.seg button{border:none;border-radius:10px;background:transparent;color:var(--sub2);font-family:'Noto Sans JP',sans-serif;font-size:13px;font-weight:600;cursor:pointer}
+.seg button[aria-selected="true"],.seg button[aria-pressed="true"]{background:#fff;color:var(--ink);font-weight:700;box-shadow:0 1px 3px rgba(0,0,0,.1)}
+.rcard{background:#fff;border:1px solid var(--line);border-radius:22px;overflow:hidden;box-shadow:var(--shadow)}
+.photos{position:relative;display:grid;gap:2px;height:150px;background:var(--line)}
+.photos .ph{height:150px;padding-bottom:8px}
+.savebtn{position:absolute;top:8px;right:8px;width:44px;height:44px;border-radius:22px;border:none;background:#fff;color:var(--ink);display:flex;align-items:center;justify-content:center;box-shadow:0 2px 8px rgba(0,0,0,.12);cursor:pointer}
+.savebtn[aria-pressed="true"]{color:var(--green)}
+.more{height:50px;border-top:1px solid var(--sep);display:flex;align-items:center;justify-content:center;gap:6px;font-family:'Noto Sans JP',sans-serif;font-size:14px;font-weight:700;color:var(--green-ink);text-decoration:none}
+
+/* 詳細・差し替え */
+.swapbtn{width:44px;height:44px;flex-shrink:0;border-radius:14px;background:var(--sep);color:var(--green-ink);display:flex;align-items:center;justify-content:center;border:none;cursor:pointer}
+.bar8{height:8px;border-radius:4px;background:var(--sep);overflow:hidden}
+.bar8 i{display:block;height:8px;border-radius:4px}
+.overlay{position:fixed;inset:0;background:rgba(22,33,26,.48);animation:dim .35s ease-out both;z-index:20}
+.sheet{position:fixed;left:50%;transform:translateX(-50%);width:100%;max-width:430px;bottom:0;top:96px;z-index:21}
+.sheet>div{height:100%;background:var(--bg);border-radius:28px 28px 0 0;display:flex;flex-direction:column;animation:sheet .5s cubic-bezier(.2,.8,.2,1) both;overflow:hidden}
+.cand{position:relative;display:flex;align-items:center;gap:12px;padding:10px 14px 10px 10px;min-height:72px;border:1px solid var(--line);background:#fff;border-radius:16px;cursor:pointer}
+.cand input{position:absolute;inset:0;width:100%;height:100%;margin:0;opacity:0;cursor:pointer}
+.cand .radio{width:24px;height:24px;flex-shrink:0;border-radius:12px;border:2px solid #C5CFC7;display:flex;align-items:center;justify-content:center}
+.cand:has(input:checked){border:2px solid var(--green);background:var(--green-bg)}
+.cand:has(input:checked) .radio{background:var(--green);border-color:var(--green)}
+.cand:has(input:checked) .radio::after{content:"";width:10px;height:10px;border-radius:5px;background:#fff}
+.cand:has(input:focus-visible){outline:2px solid var(--ink);outline-offset:2px}
+
+/* 保存 */
+.filter{height:40px;padding:0 16px;border-radius:20px;border:1px solid var(--line2);background:#fff;font-family:'Noto Sans JP',sans-serif;font-size:13px;font-weight:600;cursor:pointer;white-space:nowrap}
+.filter[aria-pressed="true"]{border-color:var(--ink);background:var(--ink);color:#fff;font-weight:700}
+.srow{display:flex;gap:14px;padding:12px;background:#fff;border:1px solid var(--line);border-radius:20px;color:var(--ink);text-decoration:none;box-shadow:0 4px 14px rgba(22,33,26,.04)}
+
+/* プロフィール */
+.field{display:flex;align-items:center;height:48px;border:1px solid var(--line2);border-radius:12px;padding:0 12px;background:#fff}
+.field input{width:100%;border:none;outline:none;font-family:'Sora',sans-serif;font-size:18px;font-weight:700;color:var(--ink);background:transparent;min-width:0}
+.field:focus-within{border-color:var(--green);box-shadow:0 0 0 3px var(--green-bg)}
+.goal{display:flex;align-items:center;gap:12px;min-height:68px;padding:10px 14px;border:1px solid var(--line2);background:#fff;border-radius:14px;cursor:pointer}
+.goal input{width:20px;height:20px;margin:0;flex-shrink:0;accent-color:var(--green)}
+.goal:has(input:checked){border:1.5px solid var(--green);background:#F1F8F3}
+
+/* スプラッシュ */
+#splash{position:fixed;inset:0;z-index:100;background:var(--bg);display:flex;align-items:center;justify-content:center;overflow:hidden;transition:opacity .35s ease}
+#splash.out{opacity:0;pointer-events:none}
+@keyframes sp-ring{from{stroke-dashoffset:207.3}to{stroke-dashoffset:0}}
+@keyframes sp-bowl{from{opacity:0;transform:translateY(14px)}to{opacity:1;transform:none}}
+@keyframes sp-ball{0%{opacity:0;transform:translateY(-46px)}70%{opacity:1;transform:translateY(2px)}85%{transform:translateY(-1px)}100%{opacity:1;transform:none}}
+@keyframes sp-fade{from{opacity:0;transform:translateY(10px)}to{opacity:1;transform:none}}
+@keyframes sp-bar{from{width:0}to{width:100%}}
+.sp-ring{animation:sp-ring .8s cubic-bezier(.6,0,.2,1) both}
+.sp-bowl{animation:sp-bowl .6s .3s var(--ease) both;transform-box:fill-box}
+.sp-ball{animation:sp-ball .5s cubic-bezier(.3,.8,.3,1) both;transform-box:fill-box}
+.sp-name{animation:sp-fade .4s 1.5s var(--ease) both}
+.sp-tag{animation:sp-fade .5s 1.7s ease-out both}
+.sp-bar{animation:sp-bar 2.5s linear both}
+
+@media (prefers-reduced-motion: reduce){
+  *,*::before,*::after{animation:none !important;transition:none !important}
+}
+</style>
+</head>
+<body>
+
+<div id="splash" role="img" aria-label="Bowlet 予算の中で、バランスよく。">
+  <svg aria-hidden="true" width="620" height="620" viewBox="0 0 620 620" class="deco" style="left:50%;top:50%;margin:-330px 0 0 -310px">
+    <circle cx="310" cy="310" r="300"/><circle cx="310" cy="310" r="230"/><circle cx="310" cy="310" r="160"/>
+  </svg>
+  <div style="position:relative;display:flex;flex-direction:column;align-items:center;gap:22px;margin-top:-40px">
+    <svg width="160" height="160" viewBox="0 0 100 100" aria-hidden="true">
+      <circle class="sp-ring" cx="50" cy="50" r="33" fill="none" stroke="#178A4F" stroke-width="3.5" stroke-dasharray="207.3" transform="rotate(-90 50 50)"/>
+      <g class="sp-bowl">
+        <path d="M27 54 H73 A23 20 0 0 1 27 54 Z" fill="#178A4F" stroke="#F5F8F5" stroke-width="3"/>
+        <rect x="43" y="76" width="14" height="3" rx="1.5" fill="#178A4F"/>
+      </g>
+      <circle class="sp-ball" style="animation-delay:.8s" cx="41" cy="47" r="7" fill="#E8664D" stroke="#F5F8F5" stroke-width="2.5"/>
+      <circle class="sp-ball" style="animation-delay:1.0s" cx="59" cy="47" r="7" fill="#3D6FD8" stroke="#F5F8F5" stroke-width="2.5"/>
+      <circle class="sp-ball" style="animation-delay:1.2s" cx="50" cy="35" r="7" fill="#F2B33D" stroke="#F5F8F5" stroke-width="2.5"/>
+    </svg>
+    <div class="sp-name" style="font-size:40px;font-weight:800;letter-spacing:-0.02em;line-height:1">Bowlet</div>
+    <div class="sp-tag jp" style="font-size:14px;font-weight:500;color:var(--sub);letter-spacing:.08em">予算の中で、バランスよく。</div>
+  </div>
+  <div aria-hidden="true" style="position:absolute;left:50%;width:130px;margin-left:-65px;bottom:76px;height:3px;border-radius:2px;background:var(--line);overflow:hidden">
+    <div class="sp-bar" style="height:3px;border-radius:2px;background:var(--green)"></div>
+  </div>
+</div>
+
+<div id="app"></div>
+
+<script>
+'use strict';
+/* =========================================================
+   Bowlet UI（仮データ版）
+   - 価格・栄養・スコアはすべて仮の値。実データ（../food_data.json）と
+     提案エンジン（dev/engine.js）につなぐのは次の段階。
+   ========================================================= */
+
+/* ---------- 保存（localStorage が使えないときはメモリだけ） ---------- */
+const store = {
+  get(k, d){ try{ const v = localStorage.getItem('bowlet.'+k); return v ? JSON.parse(v) : d; }catch(e){ return d; } },
+  set(k, v){ try{ localStorage.setItem('bowlet.'+k, JSON.stringify(v)); }catch(e){} }
+};
+
+/* ---------- 仮データ ---------- */
+// TODO(データ接続): 店舗・商品・組み合わせは food_data.json と engine.js の結果に置き換える
+const STORES = {
+  seven:  { name:'セブン-イレブン', short:'セブン', sub:'関東' },
+  mcd:    { name:'マクドナルド',   short:'マック', sub:'セット' },
+  sukiya: { name:'すき家',         short:'すき家', sub:'丼＋サイド' },
+};
+// role: 同じroleの商品どうしで差し替える（仮）
+const ITEMS = {
+  s1:{st:'seven',g:'和食',role:'主食',name:'鮭おにぎり',price:160,kcal:180,p:5,f:2,c:36,fib:0.5},
+  s2:{st:'seven',g:'和食',role:'主菜',name:'サラダチキン',price:280,kcal:120,p:25,f:1.5,c:0.5,fib:0},
+  s3:{st:'seven',g:'和食',role:'汁物',name:'豚汁',price:210,kcal:240,p:8,f:12,c:22,fib:3},
+  s4:{st:'seven',g:'和食',role:'汁物',name:'具だくさんみそ汁',price:190,kcal:150,p:9,f:6,c:14,fib:2.5},
+  s5:{st:'seven',g:'和食',role:'汁物',name:'ほうれん草のおひたし',price:150,kcal:60,p:3,f:2,c:7,fib:3},
+  s6:{st:'seven',g:'和食',role:'汁物',name:'野菜たっぷりスープ',price:240,kcal:130,p:5,f:4,c:18,fib:4},
+  s7:{st:'seven',g:'洋食',role:'主食',name:'ハンバーグ弁当',price:598,kcal:650,p:24,f:26,c:80,fib:3},
+  s8:{st:'seven',g:'洋食',role:'副菜',name:'グリーンサラダ',price:180,kcal:40,p:2,f:0.5,c:7,fib:2},
+  s9:{st:'seven',g:'和食',role:'主食',name:'梅おにぎり',price:140,kcal:170,p:3,f:1,c:38,fib:0.8},
+  s10:{st:'seven',g:'和食',role:'主菜',name:'ゆでたまご',price:100,kcal:70,p:6,f:5,c:0.3,fib:0},
+  s11:{st:'seven',g:'和食',role:'主菜',name:'焼き鮭',price:300,kcal:150,p:20,f:7,c:1,fib:0},
+  m1:{st:'mcd',g:'セット',role:'バーガー',name:'チキンバーガー',price:470,kcal:400,p:15,f:17,c:45,fib:2},
+  m2:{st:'mcd',g:'セット',role:'サイド',name:'ポテトS',price:190,kcal:230,p:3,f:12,c:28,fib:2.5},
+  m3:{st:'mcd',g:'セット',role:'ドリンク',name:'烏龍茶',price:80,kcal:0,p:0,f:0,c:0,fib:0},
+  m4:{st:'mcd',g:'セット',role:'バーガー',name:'チーズバーガー',price:400,kcal:310,p:16,f:13,c:31,fib:1.5},
+  m5:{st:'mcd',g:'セット',role:'サイド',name:'サイドサラダ',price:190,kcal:10,p:1,f:0,c:2,fib:1},
+  m6:{st:'mcd',g:'セット',role:'ドリンク',name:'ミネラルウォーター',price:80,kcal:0,p:0,f:0,c:0,fib:0},
+  k1:{st:'sukiya',g:'丼',role:'丼',name:'牛丼 ミニ',price:400,kcal:490,p:16,f:18,c:64,fib:1},
+  k2:{st:'sukiya',g:'丼',role:'サイド',name:'野菜サラダ',price:130,kcal:20,p:1,f:0.2,c:4,fib:1.5},
+  k3:{st:'sukiya',g:'丼',role:'汁物',name:'みそ汁',price:60,kcal:30,p:2,f:1,c:3,fib:0.5},
+  k4:{st:'sukiya',g:'丼',role:'丼',name:'牛丼 並盛',price:450,kcal:730,p:23,f:25,c:104,fib:1.5},
+  k5:{st:'sukiya',g:'丼',role:'汁物',name:'とん汁',price:190,kcal:110,p:5,f:6,c:9,fib:1.5},
+  k6:{st:'sukiya',g:'丼',role:'サイド',name:'たまご',price:80,kcal:80,p:6,f:5,c:0.2,fib:0},
+};
+// 仮の組み合わせ候補。TODO(データ接続): engine.js の suggest() の結果に置き換える
+const MOCK_COMBOS = [
+  ['s1','s2','s3'],
+  ['k1','k2','k3'],
+  ['m1','m2','m3'],
+  ['s9','s10','s4'],
+  ['k4','k5'],
+  ['m4','m5','m6'],
+  ['s7','s8'],
+  ['s1','s11','s5'],
+];
+
+/* ---------- 目標の計算（仮） ---------- */
+// 目的ごとのPFC割合（仕様書の仮の値）
+const GOALS = {
+  cut:  { label:'減量', desc:'カロリー控えめ・たんぱく質しっかり', pfc:[25,20,55] },
+  keep: { label:'維持', desc:'今の体重をキープ', pfc:[20,25,55] },
+  bulk: { label:'増量', desc:'カロリー多め・しっかり食べる', pfc:[18,22,60] },
+};
+function bmrBase(age, sex){
+  const t = [[29,23.7,22.1],[49,22.5,21.9],[64,21.8,20.7],[74,21.6,20.7],[999,21.5,20.7]];
+  const r = t.find(x => age <= x[0]); return sex === 'f' ? r[2] : r[1];
+}
+function fiberDay(age, sex){
+  if (sex === 'f') return age >= 75 ? 17 : 18;
+  if (age < 30) return 20; if (age < 65) return 22; if (age < 75) return 21; return 20;
+}
+// 1日3食で割った1食の目標。TODO(データ接続): 活動量や食事の時間帯は engine.js の targets() とそろえる（今は活動量ふつう 1.75 で固定）
+function targets(pr){
+  const bmr = bmrBase(pr.age, pr.sex) * pr.weight;
+  let day = bmr * 1.75;
+  if (pr.goal === 'cut') day = Math.max(bmr, day - 500);
+  if (pr.goal === 'bulk') day += 300;
+  const kcal = Math.round(day / 3 / 10) * 10;
+  const [P,F,C] = GOALS[pr.goal].pfc;
+  return { kcal, pfc:[P,F,C], p:Math.round(kcal*P/100/4), f:Math.round(kcal*F/100/9), c:Math.round(kcal*C/100/4), fib:Math.round(fiberDay(pr.age, pr.sex)/3) };
+}
+
+/* ---------- 合計とスコア ---------- */
+function totals(ids){
+  const t = {price:0,kcal:0,p:0,f:0,c:0,fib:0};
+  ids.forEach(id => { const it = ITEMS[id]; for (const k in t) t[k] += it[k] || 0; });
+  return t;
+}
+function ratio(t){ // エネルギー比（P×4、F×9、C×4）
+  const e = t.p*4 + t.f*9 + t.c*4 || 1;
+  const P = Math.round(t.p*4/e*100), F = Math.round(t.f*9/e*100);
+  return [P, F, 100 - P - F];
+}
+// TODO(未確定): バランスのスコア（0〜100）の計算式は未確定。下は画面を動かすための仮の式
+function score(ids, tg){
+  const t = totals(ids), r = ratio(t);
+  let s = 100 - (Math.abs(r[0]-tg.pfc[0]) + Math.abs(r[1]-tg.pfc[1]) + Math.abs(r[2]-tg.pfc[2])) * 0.5
+              - Math.abs(t.kcal - tg.kcal) / tg.kcal * 30
+              - Math.max(0, tg.fib - t.fib) * 1.5;
+  return Math.max(0, Math.min(100, Math.round(s)));
+}
+
+/* ---------- 状態 ---------- */
+const DEFAULT_PROFILE = { height:170, weight:68, age:21, sex:'m', goal:'cut' };
+const state = {
+  profile: store.get('profile', null),
+  budget: store.get('budget', 700),
+  allowOver: store.get('allowOver', true),
+  stores: store.get('stores', ['seven','mcd','sukiya']),
+  saved: store.get('saved', []),           // [{id, items, savedAt}]
+  results: [], sort: 'balance', showAll: false,
+  savedFilter: 'all', savedFit: false,
+};
+const ALLOW = 50; // 許容額（初期値50円）
+const allowance = () => state.allowOver ? ALLOW : 0;
+const profile = () => state.profile || DEFAULT_PROFILE;
+const tg = () => targets(profile());
+function persist(){
+  store.set('budget', state.budget); store.set('allowOver', state.allowOver);
+  store.set('stores', state.stores); store.set('saved', state.saved);
+}
+
+function makeCombo(items){
+  const t = totals(items), first = ITEMS[items[0]];
+  return { key: items.join('+'), items:[...items], st:first.st, g:first.g, ...t, score: score(items, tg()) };
+}
+// TODO(データ接続): ここを engine.js の提案に置き換える
+function search(){
+  const limit = state.budget + allowance();
+  state.results = MOCK_COMBOS.map(makeCombo)
+    .filter(c => state.stores.includes(c.st) && c.price <= limit)
+    .slice(0, 5);
+  state.showAll = false;
+}
+function sortedResults(){
+  const r = [...state.results];
+  if (state.sort === 'cheap') r.sort((a,b) => a.price - b.price);
+  else if (state.sort === 'protein') r.sort((a,b) => b.p - a.p);
+  else r.sort((a,b) => b.score - a.score);
+  return r;
+}
+const comboName = c => c.st === 'mcd'
+  ? `${ITEMS[c.items[0]].name} セット（${c.items.slice(1).map(i => ITEMS[i].name).join('・')}）`
+  : c.items.map(i => ITEMS[i].name).join(' ＋ ');
+const isSaved = key => state.saved.some(s => s.id === key);
+function toggleSave(c){
+  if (isSaved(c.key)) state.saved = state.saved.filter(s => s.id !== c.key);
+  else state.saved.unshift({ id:c.key, items:[...c.items], savedAt:Date.now() });
+  persist();
+}
+
+/* ---------- 小さな部品 ---------- */
+const esc = s => String(s).replace(/[&<>"]/g, m => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[m]));
+const yen = n => `${n}<span class="jp" style="font-size:.45em;font-weight:700;margin-left:2px">円</span>`;
+const ICON = {
+  back:'<svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M15 18l-6-6 6-6"/></svg>',
+  chev:'<svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M9 6l6 6-6 6"/></svg>',
+  check:'<svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 12l5 5 9-10"/></svg>',
+  bookmark:f => `<svg width="20" height="20" viewBox="0 0 24 24" fill="${f?'currentColor':'none'}" stroke="currentColor" stroke-width="1.8" stroke-linejoin="round" aria-hidden="true"><path d="M6 3h12v18l-6-4-6 4z"/></svg>`,
+  swap:'<svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M7 4L3 8l4 4"/><path d="M3 8h13a4 4 0 0 1 4 4"/><path d="M17 20l4-4-4-4"/><path d="M21 16H8a4 4 0 0 1-4-4"/></svg>',
+  close:'<svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" aria-hidden="true"><path d="M6 6l12 12M18 6L6 18"/></svg>',
+  user:'<svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" aria-hidden="true"><circle cx="12" cy="8" r="4"/><path d="M4 21c0-4 3.6-7 8-7s8 3 8 7"/></svg>',
+  search:'<svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="11" cy="11" r="7"/><path d="M20 20l-3.5-3.5"/></svg>',
+  ok:'<svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 12l5 5 9-10"/></svg>',
+  edit:'<svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 20h4L19 9l-4-4L4 16z"/></svg>',
+};
+const LOGO = s => `<svg aria-hidden="true" width="${s}" height="${s}" viewBox="0 0 100 100"><circle cx="50" cy="50" r="33" fill="none" stroke="#178A4F" stroke-width="5"/><circle cx="41" cy="47" r="7" fill="#E8664D"/><circle cx="59" cy="47" r="7" fill="#3D6FD8"/><circle cx="50" cy="35" r="7" fill="#F2B33D"/><path d="M27 54 H73 A23 20 0 0 1 27 54 Z" fill="#178A4F" stroke="#F5F8F5" stroke-width="3"/></svg>`;
+const DECO = `<svg aria-hidden="true" width="300" height="300" viewBox="0 0 300 300" class="deco" style="right:-150px;top:-110px"><circle cx="150" cy="150" r="140"/><circle cx="150" cy="150" r="95"/></svg>`;
+function ring(size, val, sw){ // 38 or 84
+  const r = size === 84 ? 34 : 15, vb = size === 84 ? 84 : 38, C = size === 84 ? 213.6 : 94.25, cx = vb/2;
+  return `<svg aria-hidden="true" width="${size === 84 ? 84 : sw}" height="${size === 84 ? 84 : sw}" viewBox="0 0 ${vb} ${vb}"><circle cx="${cx}" cy="${cx}" r="${r}" fill="none" stroke="#E3EEE6" stroke-width="${size===84?8:5}"/><circle class="${size===84?'ring84':'ring38'}" cx="${cx}" cy="${cx}" r="${r}" fill="none" stroke="#178A4F" stroke-width="${size===84?8:5}" stroke-linecap="round" stroke-dasharray="${C}" stroke-dashoffset="${(C*(1-Math.min(1,val))).toFixed(1)}" transform="rotate(-90 ${cx} ${cx})"/></svg>`;
+}
+function pfcBar(r, h, grow){
+  return `<div class="pfc ${grow?'grow':''}" style="height:${h}px" role="img" aria-label="P ${r[0]}% F ${r[1]}% C ${r[2]}%"><span style="width:${r[0]}%;background:var(--p)"></span><span style="width:${r[1]}%;background:var(--f)"></span><span style="width:${r[2]}%;background:var(--c)"></span></div>`;
+}
+// TODO(未確定): 商品画像の取得方法は未確定。今は写真の枠だけ（商品名を表示）
+const photo = (id, style) => `<div class="ph" style="${style}">${esc(ITEMS[id].name)}</div>`;
+function tabs(cur){
+  const a = (k, href, label, svg) => `<a href="${href}" ${cur===k?'aria-current="page"':''}><span>${svg(cur===k)}</span>${label}</a>`;
+  return `<nav class="tabs" aria-label="メイン">
+    ${a('home','#home','ホーム', () => '<svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 11l9-7 9 7v9a1 1 0 0 1-1 1h-5v-6h-6v6H4a1 1 0 0 1-1-1z"/></svg>')}
+    ${a('saved','#saved','保存', f => `<svg width="22" height="22" viewBox="0 0 24 24" fill="${f?'currentColor':'none'}" stroke="currentColor" stroke-width="2" stroke-linejoin="round" aria-hidden="true"><path d="M6 3h12v18l-6-4-6 4z"/></svg>`)}
+    ${a('history','#history','履歴', () => '<svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="9"/><path d="M12 7v5l3 2"/></svg>')}
+  </nav>`;
+}
+function budgetLabel(price){
+  const b = state.budget;
+  if (price <= b) return `<span class="chip g">予算内 あと${b - price}円</span>`;
+  return `<span class="chip o">＋${price - b}円（許容内）</span>`;
+}
+function budgetBar(price){
+  const max = state.budget + allowance(), b = state.budget;
+  const inW = Math.min(price, b) / max * 100, overW = Math.max(0, price - b) / max * 100, mark = b / max * 100;
+  return `<div style="position:relative;height:10px;border-radius:5px;background:var(--sep)" role="img" aria-label="予算${b}円のうち${price}円">
+    <div class="grow" style="position:absolute;left:0;top:0;width:${inW}%;height:10px;border-radius:${overW?'5px 0 0 5px':'5px'};background:var(--green)"></div>
+    ${overW ? `<div class="grow" style="position:absolute;left:${mark}%;top:0;width:${overW}%;height:10px;border-radius:0 5px 5px 0;background:var(--over-bar)"></div>` : ''}
+    <div style="position:absolute;left:calc(${mark}% - 1px);top:-3px;width:2px;height:16px;border-radius:1px;background:var(--ink)"></div>
+  </div>`;
+}
+
+/* =========================================================
+   画面
+   ========================================================= */
+function viewHome(){
+  const t = tg(), g = GOALS[profile().goal];
+  const presets = [500,700,1000,1500].map(v => `<button class="preset num" data-act="preset" data-v="${v}" aria-pressed="${state.budget===v}">${v}<span class="jp" style="font-size:11px">円</span></button>`).join('');
+  const stores = Object.entries(STORES).map(([k,s]) => `<label class="store">
+      <input type="checkbox" data-act="store" data-k="${k}" ${state.stores.includes(k)?'checked':''} aria-label="${s.name}">
+      <span class="tick" aria-hidden="true">${ICON.check}</span>
+      <b>${s.short}</b><small>${s.sub}</small></label>`).join('');
+  return `<div class="screen">
+    <svg aria-hidden="true" width="340" height="340" viewBox="0 0 340 340" class="deco" style="right:-150px;top:20px"><circle cx="170" cy="170" r="160"/><circle cx="170" cy="170" r="110"/><g class="orbit"><circle cx="170" cy="10" r="5" fill="#178A4F" stroke="none"/></g></svg>
+    <header class="rise" style="position:relative;display:flex;align-items:center;justify-content:space-between;padding:14px 12px 0 20px">
+      <div style="display:flex;align-items:center;gap:8px">${LOGO(30)}<span style="font-size:20px;font-weight:800;letter-spacing:-0.02em">Bowlet</span></div>
+      <a href="#profile" class="iconbtn" aria-label="プロフィール設定" style="background:#fff;border:1px solid var(--line)">${ICON.user}</a>
+    </header>
+
+    <section class="rise card" style="--d:.08s;position:relative;margin:18px 20px 0;padding:16px;border-radius:24px;display:flex;flex-direction:column;gap:12px;box-shadow:var(--shadow)">
+      <div class="jp" style="display:flex;align-items:center;justify-content:space-between">
+        <h2 style="margin:0;font-size:13px;font-weight:700;color:var(--green)">今回の予算</h2>
+        <span style="font-size:12px;color:var(--sub)">±ボタンで50円ずつ</span>
+      </div>
+      <div style="display:flex;align-items:center;justify-content:space-between">
+        <button class="budgetbtn" data-act="budget" data-d="-50" aria-label="予算を50円下げる" style="background:var(--sep);color:var(--ink)"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" aria-hidden="true"><path d="M5 12h14"/></svg></button>
+        <div style="display:flex;align-items:baseline;gap:4px" aria-live="polite">
+          <span style="font-size:84px;font-weight:800;line-height:1;letter-spacing:-0.05em">${state.budget}</span>
+          <span class="jp" style="font-size:22px;font-weight:700">円</span>
+        </div>
+        <button class="budgetbtn" data-act="budget" data-d="50" aria-label="予算を50円上げる" style="background:var(--green);color:#fff"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" aria-hidden="true"><path d="M12 5v14M5 12h14"/></svg></button>
+      </div>
+      <div role="group" aria-label="よく使う予算" style="display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:6px">${presets}</div>
+      <div style="height:1px;background:var(--sep)"></div>
+      <label class="switchrow">
+        <span style="flex-grow:1;display:flex;flex-direction:column;gap:1px">
+          <span style="font-size:14px;font-weight:700">少しのオーバーはOK</span>
+          <span style="font-size:12px;color:var(--sub)">＋${ALLOW}円までの組み合わせも出す</span>
+        </span>
+        <input type="checkbox" role="switch" data-act="allow" ${state.allowOver?'checked':''}>
+        <span class="sw" aria-hidden="true"><i><svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"><path d="M5 12l5 5 9-10"/></svg></i></span>
+      </label>
+    </section>
+
+    <a href="#profile" class="rise card" style="--d:.16s;position:relative;margin:12px 20px 0;padding:14px 12px 14px 16px;display:flex;align-items:center;gap:12px;color:var(--ink);text-decoration:none">
+      <span style="flex-grow:1;display:flex;flex-direction:column;gap:8px">
+        <span class="jp" style="display:flex;align-items:baseline;justify-content:space-between">
+          <span style="font-size:14px;font-weight:700">バランスの目標 ・ ${g.label}</span>
+          <span style="font-size:12px;color:var(--sub)">1食 ${t.kcal}kcal</span>
+        </span>
+        ${pfcBar(t.pfc, 8, true)}
+        <span class="legend"><span>P ${t.pfc[0]}%</span><span>F ${t.pfc[1]}%</span><span>C ${t.pfc[2]}%</span></span>
+      </span>
+      <svg aria-hidden="true" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="#56635A" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M9 6l6 6-6 6"/></svg>
+    </a>
+
+    <section class="rise" style="--d:.24s;position:relative;padding:20px 20px 16px;display:flex;flex-direction:column;gap:10px">
+      <div class="jp" style="display:flex;align-items:baseline;justify-content:space-between">
+        <h2 style="margin:0;font-size:13px;font-weight:700;color:var(--green)">お店</h2>
+        <span style="font-size:12px;color:var(--sub)">タップで切り替え</span>
+      </div>
+      <div role="group" aria-label="お店" style="display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px">${stores}</div>
+    </section>
+
+    <div class="bottombar" style="bottom:calc(68px + env(safe-area-inset-bottom));display:flex;flex-direction:column;gap:10px;padding-bottom:12px">
+      <div class="jp" style="display:flex;align-items:center;justify-content:space-between;font-size:12px;color:var(--sub2)">
+        <span><b class="num" style="font-size:14px;color:var(--ink)">${state.budget}</b>円 ・ ${state.stores.length}店 ・ ${g.label}バランス</span>
+        <span>${state.allowOver ? `＋${ALLOW}円OK` : 'オーバーなし'}</span>
+      </div>
+      <button class="primary" data-act="search" ${state.stores.length ? '' : 'disabled style="opacity:.5"'}>${ICON.search}バランスのいい1食を探す</button>
+    </div>
+    ${tabs('home')}
+  </div>`;
+}
+
+function viewResults(){
+  const list = sortedResults(), shown = state.showAll ? list : list.slice(0, 3), g = GOALS[profile().goal];
+  const cards = shown.map((c, i) => {
+    const r = ratio(c), saved = isSaved(c.key), idx = state.results.indexOf(c);
+    const tags = [STORES[c.st].name, c.g].map(x => `<span class="chip">${esc(x)}</span>`).join('');
+    return `<article class="rcard rise" style="--d:${(.05 + i*.1).toFixed(2)}s">
+      <div class="photos" style="grid-template-columns:repeat(${c.items.length},minmax(0,1fr))">
+        ${c.items.map(id => photo(id, 'padding-bottom:8px')).join('')}
+        <span class="chip rank" style="position:absolute;top:12px;left:12px;font-size:13px;padding:5px 10px;border-radius:10px">#${i+1}</span>
+        <button class="savebtn" data-act="save" data-i="${idx}" aria-pressed="${saved}" aria-label="${saved?'保存済み':'保存'}">${ICON.bookmark(saved)}</button>
+      </div>
+      <div style="padding:14px 16px;display:flex;flex-direction:column;gap:10px">
+        <div style="display:flex;gap:6px">${tags}</div>
+        <h2 class="jp" style="margin:0;font-size:16px;font-weight:700;line-height:1.4">${esc(comboName(c))}</h2>
+        <div style="display:flex;align-items:center;justify-content:space-between">
+          <span style="font-size:30px;font-weight:800;letter-spacing:-0.03em;line-height:1">${yen(c.price)}</span>
+          <div style="display:flex;align-items:center;gap:8px">
+            <div style="display:flex;flex-direction:column;align-items:flex-end">
+              <span class="jp" style="font-size:12px;color:var(--sub)">バランス</span>
+              <span style="font-size:18px;font-weight:800;line-height:1.1">${c.score}</span>
+            </div>
+            ${ring(38, c.score/100, 40)}
+          </div>
+        </div>
+        <div style="display:flex;flex-direction:column;gap:6px">
+          <div style="display:flex;align-items:center;justify-content:space-between;font-size:12px;color:var(--sub2)">
+            <span class="jp">予算 <b class="num" style="color:var(--ink)">${c.price}</b> / ${state.budget}円</span>${budgetLabel(c.price)}
+          </div>
+          ${budgetBar(c.price)}
+        </div>
+        <div style="display:flex;flex-direction:column;gap:6px">
+          ${pfcBar(r, 10, true)}
+          <div class="legend"><span>${c.kcal}kcal</span><span>P ${r[0]}%</span><span>F ${r[1]}%</span><span>C ${r[2]}%</span></div>
+        </div>
+      </div>
+      <a class="more" href="#detail/r/${idx}">詳しく見る${ICON.chev}</a>
+    </article>`;
+  }).join('');
+  const rest = list.length - shown.length;
+  const empty = `<div class="card jp" style="padding:24px;text-align:center;color:var(--sub);font-size:14px;line-height:1.7">この条件に合う組み合わせが見つかりませんでした。<br>予算を上げるか、お店を増やしてみてください。</div>`;
+  return `<div class="screen">${DECO}
+    <header style="position:relative;display:flex;align-items:center;gap:4px;padding:12px 20px 8px 8px">
+      <a href="#home" class="iconbtn" aria-label="ホームに戻る">${ICON.back}</a>
+      <div class="jp" style="display:flex;flex-direction:column;gap:2px">
+        <h1 style="margin:0;font-size:18px;font-weight:700">${state.budget}円で、バランスよく</h1>
+        <span style="font-size:12px;color:var(--sub)">${list.length}件の組み合わせが見つかりました</span>
+      </div>
+    </header>
+    <div style="position:relative;padding:0 20px 12px">
+      <a href="#home" class="jp" style="min-height:48px;padding:6px 6px 6px 14px;border-radius:16px;background:#fff;border:1px solid var(--line);display:flex;align-items:center;gap:8px;color:var(--ink);text-decoration:none">
+        <span style="flex-grow:1;display:flex;gap:6px;flex-wrap:wrap">
+          <span class="chip g">${state.budget}円${state.allowOver ? ` ＋${ALLOW}円OK` : ''}</span><span class="chip">${state.stores.length}店</span><span class="chip">${g.label}</span>
+        </span>
+        <span style="height:36px;padding:0 12px;border-radius:10px;background:var(--sep);display:flex;align-items:center;gap:4px;font-size:13px;font-weight:700">${ICON.edit}条件を変更</span>
+      </a>
+    </div>
+    <div style="position:relative;padding:0 20px 14px">
+      <div class="seg" role="tablist" aria-label="並び順">
+        ${[['balance','バランス順'],['cheap','安い順'],['protein','たんぱく質']].map(([k,l]) => `<button role="tab" data-act="sort" data-k="${k}" aria-selected="${state.sort===k}">${l}</button>`).join('')}
+      </div>
+    </div>
+    <div style="position:relative;display:flex;flex-direction:column;gap:14px;padding:0 20px">${list.length ? cards : empty}</div>
+    <div style="position:relative;padding:16px 20px calc(24px + env(safe-area-inset-bottom))">
+      ${rest > 0 ? `<button class="outline" data-act="showall">#4以降を見る（${rest}件）</button>` : ''}
+    </div>
+  </div>`;
+}
+
+// 詳細で使う組み合わせ（r=結果、s=保存）
+function getCombo(src, id){
+  if (src === 'r') return state.results[+id] || null;
+  const s = state.saved.find(x => x.id === id);
+  return s ? makeCombo(s.items) : null;
+}
+function rankOf(c){ const i = sortedResults().indexOf(c); return i >= 0 ? i + 1 : null; }
+
+function viewDetail(src, id){
+  const c = getCombo(src, id); if (!c) return viewMissing();
+  const t = tg(), saved = isSaved(c.key), rank = src === 'r' ? rankOf(c) : null;
+  const rest = state.budget - c.price;
+  const nut = (label, v, target, unit, color, h) => {
+    const done = (label === 'たんぱく質' || label === '食物繊維') && v >= target;
+    return `<div style="display:flex;flex-direction:column;gap:6px">
+      <div style="display:flex;justify-content:space-between;font-size:13px"><span style="font-weight:700">${label}</span><span style="color:var(--sub)"><b class="num" style="color:var(--ink)">${Math.round(v)}</b> / ${target}${unit}${done ? ' <b style="color:var(--green-ink);margin-left:4px">達成</b>' : ''}</span></div>
+      <div class="bar8" style="height:${h}px"><i class="grow" style="width:${Math.min(100, v/target*100)}%;height:${h}px;background:${color}"></i></div>
+    </div>`;
+  };
+  const rows = c.items.map((iid, k) => { const it = ITEMS[iid]; return `
+    <div style="display:flex;align-items:center;gap:14px;padding:8px 0;${k < c.items.length-1 ? 'border-bottom:1px solid var(--sep)' : ''}">
+      ${photo(iid, 'width:72px;height:72px;flex-shrink:0;border-radius:14px;align-items:center;padding:4px;font-size:10px')}
+      <div style="flex-grow:1;min-width:0;display:flex;flex-direction:column;gap:3px">
+        <span class="jp" style="font-size:15px;font-weight:700">${esc(it.name)}</span>
+        <span style="font-size:12px;color:var(--sub)">${it.kcal}kcal ・ P ${it.p}g</span>
+      </div>
+      <span style="font-size:17px;font-weight:700;white-space:nowrap">${it.price}<span class="jp" style="font-size:12px">円</span></span>
+      <a class="swapbtn" href="#swap/${src}/${encodeURIComponent(id)}/${k}" aria-label="${esc(it.name)}を差し替え">${ICON.swap}</a>
+    </div>`; }).join('');
+  return `<div class="screen">${DECO}
+    <header style="position:relative;display:flex;align-items:center;gap:4px;padding:12px 20px 12px 8px">
+      <a href="${src === 'r' ? '#results' : '#saved'}" class="iconbtn" aria-label="${src === 'r' ? '提案結果' : '保存した1食'}に戻る">${ICON.back}</a>
+      <span class="jp" style="font-size:15px;font-weight:600;color:var(--sub2)">組み合わせ詳細</span>
+    </header>
+    <div class="rise" style="position:relative;padding:4px 20px 16px;display:flex;flex-direction:column;gap:8px">
+      <div style="display:flex;gap:6px">${rank ? `<span class="chip rank" style="padding:3px 9px;border-radius:8px">#${rank}</span>` : ''}<span class="chip" style="background:#E6EDE7">${STORES[c.st].name}</span><span class="chip" style="background:#E6EDE7">${esc(c.g)}</span></div>
+      <h1 class="jp" style="margin:0;font-size:21px;font-weight:700;line-height:1.4">${esc(comboName(c))}</h1>
+    </div>
+    <div class="rise" style="--d:.1s;position:relative;display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:12px;padding:0 20px">
+      <div class="card" style="padding:16px;display:flex;flex-direction:column;align-items:center;gap:8px">
+        <span class="jp" style="align-self:flex-start;font-size:13px;font-weight:700;color:var(--green)">予算</span>
+        <div style="position:relative;width:84px;height:84px">${ring(84, c.price/state.budget)}<span style="position:absolute;inset:0;display:flex;align-items:center;justify-content:center;font-size:20px;font-weight:800;letter-spacing:-0.03em">${c.price}</span></div>
+        <span class="jp" style="font-size:12px;color:var(--sub)">${state.budget}円中 ・ ${rest >= 0 ? `<b style="color:var(--green-ink)">あと${rest}円</b>` : `<b style="color:var(--over-ink)">＋${-rest}円</b>`}</span>
+      </div>
+      <div class="card" style="padding:16px;display:flex;flex-direction:column;align-items:center;gap:8px">
+        <span class="jp" style="align-self:flex-start;font-size:13px;font-weight:700;color:var(--green)">バランス</span>
+        <div style="position:relative;width:84px;height:84px">${ring(84, c.score/100)}<span style="position:absolute;inset:0;display:flex;align-items:center;justify-content:center;font-size:20px;font-weight:800;letter-spacing:-0.03em">${c.score}</span></div>
+        <span class="jp" style="font-size:12px;color:var(--sub)">${c.score >= 85 ? '目標に近いPFC' : c.score >= 70 ? 'まずまずのPFC' : '目標から少し遠い'}</span>
+      </div>
+    </div>
+    <section class="rise card" style="--d:.2s;position:relative;margin:14px 20px 0;padding:12px 12px 4px 16px">
+      <div class="jp" style="display:flex;align-items:center;justify-content:space-between;padding-right:4px"><h2 style="margin:0;font-size:15px;font-weight:700">中身</h2><span style="font-size:12px;color:var(--sub)">⇄ で1品だけ差し替え</span></div>
+      ${rows}
+    </section>
+    <section class="rise card" style="--d:.3s;position:relative;margin:14px 20px 16px;padding:18px 16px;display:flex;flex-direction:column;gap:16px">
+      <div class="jp" style="display:flex;align-items:baseline;justify-content:space-between"><h2 style="margin:0;font-size:15px;font-weight:700">栄養</h2><span style="font-size:12px;color:var(--sub)">1食の目標に対して</span></div>
+      <div style="display:flex;flex-direction:column;gap:8px">
+        <div style="display:flex;justify-content:space-between;align-items:baseline"><span class="jp" style="font-size:14px;font-weight:700">エネルギー</span><span style="font-size:13px;color:var(--sub)"><b style="font-size:20px;color:var(--ink)">${c.kcal}</b> / ${t.kcal}kcal</span></div>
+        <div class="bar8" style="height:10px;border-radius:5px"><i class="grow" style="width:${Math.min(100, c.kcal/t.kcal*100)}%;height:10px;border-radius:5px;background:var(--green)"></i></div>
+      </div>
+      <div class="jp" style="display:flex;flex-direction:column;gap:14px">
+        ${nut('たんぱく質', c.p, t.p, 'g', 'var(--p)', 8)}
+        ${nut('脂質', c.f, t.f, 'g', 'var(--f)', 8)}
+        ${nut('炭水化物', c.c, t.c, 'g', 'var(--c)', 8)}
+        ${nut('食物繊維', c.fib, t.fib, 'g', 'var(--fib)', 8)}
+      </div>
+    </section>
+    <div class="bottombar" style="display:flex;gap:10px;padding-bottom:calc(20px + env(safe-area-inset-bottom))">
+      <button data-act="save-detail" data-src="${src}" data-id="${esc(id)}" aria-pressed="${saved}" style="width:112px;height:58px;flex-shrink:0;border-radius:18px;border:1.5px solid ${saved?'var(--green)':'var(--line2)'};background:${saved?'var(--green-bg)':'#fff'};color:${saved?'var(--green-ink)':'var(--ink)'};display:flex;align-items:center;justify-content:center;gap:6px;font-family:'Noto Sans JP',sans-serif;font-size:15px;font-weight:700;cursor:pointer">${ICON.bookmark(saved)}${saved?'保存済み':'保存'}</button>
+      <a class="primary" href="#results" style="height:58px;font-size:16px">ほかの候補を見る${ICON.chev}</a>
+    </div>
+  </div>`;
+}
+
+// 1品だけ差し替え（詳細の上にシートを重ねる）
+let swapPick = null;
+function swapCandidates(c, k){
+  const cur = ITEMS[c.items[k]], limit = state.budget + allowance();
+  return Object.keys(ITEMS).filter(id => {
+    const it = ITEMS[id];
+    if (id === c.items[k]) return true;
+    if (c.items.includes(id)) return false;
+    if (it.st !== cur.st || it.role !== cur.role) return false;   // 同じお店・同じ役割（仮）
+    if (cur.st === 'seven' && it.g !== cur.g) return false;        // セブンは同じ系統
+    return c.price - cur.price + it.price <= limit;                // 予算＋許容額まで
+  }).sort((a, b) => (b === c.items[k]) - (a === c.items[k]));      // 今の商品を先頭に
+
+}
+function viewSwap(src, id, k){
+  const c = getCombo(src, id); if (!c || !c.items[k]) return viewMissing();
+  const curId = c.items[k], cur = ITEMS[curId];
+  const cands = swapCandidates(c, k);
+  if (!swapPick || !cands.includes(swapPick)) swapPick = curId;
+  const after = c.items.map((x, j) => j === +k ? swapPick : x);
+  const at = totals(after), as = score(after, tg()), changed = swapPick !== curId;
+  const rest = state.budget - at.price;
+  const why = !changed ? '今の組み合わせ' : (at.p > c.p + 1 ? 'たんぱく質が増えて' : at.fib > c.fib + 0.5 ? '食物繊維が増えて' : at.kcal < c.kcal ? 'カロリーが下がって' : 'バランスが変わって') + (as >= c.score ? ' ↑' : ' ↓');
+  const label = c.st === 'seven' ? `同じお店・${c.g}から、予算内で選べます` : '同じお店から、予算内で選べます';
+  const rows = cands.map(cid => {
+    const it = ITEMS[cid], isCur = cid === curId;
+    const ids = c.items.map((x, j) => j === +k ? cid : x), dp = it.price - cur.price, ds = score(ids, tg()) - c.score;
+    const meta = [isCur ? 'いまの商品' : null, `${it.kcal}kcal`, `P ${it.p}g`, it.fib >= 2 ? `食物繊維 ${it.fib}g` : null].filter(Boolean).join(' ・ ');
+    return `<label class="cand">
+      <input type="radio" name="swap" data-act="pick" data-id="${cid}" ${swapPick===cid?'checked':''} aria-label="${esc(it.name)} ${it.price}円">
+      ${photo(cid, 'width:52px;height:52px;flex-shrink:0;border-radius:12px;align-items:center;padding:3px;font-size:10px')}
+      <span style="flex-grow:1;min-width:0;display:flex;flex-direction:column;gap:3px">
+        <span class="jp" style="font-size:15px;font-weight:700">${esc(it.name)}</span>
+        <span class="jp" style="font-size:12px;color:var(--sub)">${meta}</span>
+      </span>
+      <span style="display:flex;flex-direction:column;align-items:flex-end;gap:4px">
+        <span style="font-size:16px;font-weight:800">${it.price}<span class="jp" style="font-size:11px;font-weight:700">円</span></span>
+        ${isCur ? '<span class="chip n">現在</span>' : `<span class="jp" style="display:flex;flex-direction:column;align-items:flex-end;gap:2px"><span style="font-size:13px;font-weight:700;color:${dp<=0?'var(--green-ink)':'var(--over-ink)'}">${dp<=0?'−':'＋'}${Math.abs(dp)}円</span><span style="font-size:11px;font-weight:700;color:${ds>=0?'var(--green-ink)':'var(--over-ink)'}">バランス ${ds>=0?'+':'−'}${Math.abs(ds)} ${ds>=0?'↑':'↓'}</span></span>`}
+      </span>
+      <span class="radio" aria-hidden="true"></span>
+    </label>`;
+  }).join('');
+  return viewDetail(src, id) + `
+  <div class="overlay" data-act="swap-close" aria-hidden="true"></div>
+  <div class="sheet" role="dialog" aria-modal="true" aria-labelledby="swapTitle"><div>
+    <div aria-hidden="true" style="align-self:center;width:40px;height:5px;border-radius:3px;background:#C5CFC7;margin:10px 0 4px;flex-shrink:0"></div>
+    <div style="display:flex;align-items:center;justify-content:space-between;padding:4px 12px 8px 20px">
+      <div class="jp" style="display:flex;flex-direction:column;gap:2px">
+        <h1 id="swapTitle" style="margin:0;font-size:19px;font-weight:700">${esc(cur.name)}を差し替え</h1>
+        <span style="font-size:12px;color:var(--sub)">${label}</span>
+      </div>
+      <button class="iconbtn" data-act="swap-close" aria-label="閉じる" style="background:#E6EDE7">${ICON.close}</button>
+    </div>
+    <div style="margin:4px 20px 14px;display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px" aria-live="polite">
+      <div class="card" style="border-radius:16px;padding:12px 14px;display:flex;flex-direction:column;gap:4px">
+        <span class="jp" style="font-size:12px;font-weight:700;color:var(--green)">予算</span>
+        <span style="display:flex;align-items:baseline;gap:6px">${changed ? `<span style="font-size:14px;color:var(--sub);text-decoration:line-through">${c.price}</span><span style="font-size:12px;color:var(--sub)">→</span>` : ''}<span style="font-size:24px;font-weight:800;letter-spacing:-0.02em">${at.price}</span><span class="jp" style="font-size:12px;font-weight:700">円</span></span>
+        <span class="jp" style="font-size:12px;font-weight:700;color:${rest>=0?'var(--green-ink)':'var(--over-ink)'}">${rest>=0?`あと${rest}円`:`＋${-rest}円（許容内）`}</span>
+      </div>
+      <div class="card" style="border-radius:16px;padding:12px 14px;display:flex;flex-direction:column;gap:4px">
+        <span class="jp" style="font-size:12px;font-weight:700;color:var(--green)">バランス</span>
+        <span style="display:flex;align-items:baseline;gap:6px">${changed ? `<span style="font-size:14px;color:var(--sub);text-decoration:line-through">${c.score}</span><span style="font-size:12px;color:var(--sub)">→</span>` : ''}<span class="${changed?'pulse':''}" style="font-size:24px;font-weight:800;letter-spacing:-0.02em">${as}</span></span>
+        <span class="jp" style="font-size:12px;font-weight:700;color:${as>=c.score?'var(--green-ink)':'var(--over-ink)'}">${why}</span>
+      </div>
+    </div>
+    <div role="radiogroup" aria-label="差し替え候補" style="flex-grow:1;overflow-y:auto;display:flex;flex-direction:column;gap:8px;padding:0 20px 16px">${rows}</div>
+    <div style="padding:12px 20px calc(20px + env(safe-area-inset-bottom));background:#fff;border-top:1px solid var(--line);display:flex;gap:10px">
+      <button data-act="swap-close" style="width:112px;height:58px;flex-shrink:0;border-radius:18px;border:1px solid var(--line2);background:#fff;font-family:'Noto Sans JP',sans-serif;font-size:15px;font-weight:700;cursor:pointer">やめる</button>
+      <button class="primary" data-act="swap-ok" data-src="${src}" data-id="${esc(id)}" data-k="${k}" style="height:58px;font-size:16px">${ICON.ok}この内容で決定</button>
+    </div>
+  </div></div>`;
+}
+
+function agoText(ts){
+  const d = Math.floor((Date.now() - ts) / 86400000);
+  if (d < 1) return '今日'; if (d < 7) return `${d}日前`; if (d < 30) return `${Math.floor(d/7)}週間前`; return `${Math.floor(d/30)}か月前`;
+}
+function viewSaved(){
+  const b = state.budget;
+  const all = state.saved.map(s => ({ s, c: makeCombo(s.items) }));
+  const list = all.filter(({c}) => (state.savedFilter === 'all' || c.st === state.savedFilter) && (!state.savedFit || c.price <= b + allowance()));
+  const filters = [['all','すべて'], ...Object.entries(STORES).map(([k,s]) => [k, s.short])]
+    .map(([k,l]) => `<button class="filter" data-act="sfilter" data-k="${k}" aria-pressed="${state.savedFilter===k}">${l}</button>`).join('');
+  const rows = list.map(({s, c}, i) => {
+    const over = c.price - b;
+    const tag = over <= 0 ? '<span class="chip g" style="font-size:11px">予算内</span>'
+      : over <= ALLOW ? `<span class="chip o" style="font-size:11px">許容 ＋${over}円</span>`
+      : `<span class="chip n" style="font-size:11px">今日は＋${over}円</span>`;
+    return `<a class="srow rise" style="--d:${(i*.07).toFixed(2)}s" href="#detail/s/${encodeURIComponent(s.id)}">
+      ${photo(c.items[0], `width:96px;height:96px;flex-shrink:0;border-radius:14px;align-items:center;padding:4px;opacity:${over > ALLOW ? .62 : 1}`)}
+      <div style="flex-grow:1;min-width:0;display:flex;flex-direction:column;gap:6px">
+        <div class="jp" style="display:flex;align-items:center;justify-content:space-between;gap:6px"><span style="font-size:12px;font-weight:600;color:#3B4A40">${STORES[c.st].name}</span><span style="font-size:11px;color:var(--sub)">${agoText(s.savedAt)}</span></div>
+        <span class="jp" style="font-size:15px;font-weight:700;line-height:1.35;display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden">${esc(comboName(c))}</span>
+        <div style="display:flex;align-items:center;justify-content:space-between;margin-top:auto">
+          <div style="display:flex;align-items:baseline;gap:8px"><span style="font-size:20px;font-weight:800;letter-spacing:-0.02em">${c.price}<span class="jp" style="font-size:12px;font-weight:700">円</span></span>${tag}</div>
+          <span style="display:flex;align-items:center;gap:4px;font-size:13px;font-weight:800">${ring(38, c.score/100, 22)}${c.score}</span>
+        </div>
+      </div>
+    </a>`;
+  }).join('');
+  const empty = `<div class="card jp" style="padding:24px;text-align:center;color:var(--sub);font-size:14px;line-height:1.7">${state.saved.length ? '条件に合う保存はありません。' : 'まだ保存した1食はありません。<br>提案結果の右上のしおりで保存できます。'}</div>`;
+  return `<div class="screen">${DECO}
+    <header style="position:relative;padding:20px 20px 12px" class="jp">
+      <h1 style="margin:0;font-size:24px;font-weight:700">保存した1食</h1>
+      <span style="font-size:12px;color:var(--sub)">${state.saved.length}件 ・ タップで詳細</span>
+    </header>
+    <div role="group" aria-label="お店で絞り込む" style="position:relative;display:flex;gap:8px;padding:0 20px 12px;overflow-x:auto">${filters}</div>
+    <label class="switchrow card" style="position:relative;margin:0 20px 14px;padding:8px 12px 8px 14px;min-height:52px;border-radius:16px">
+      <svg aria-hidden="true" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="#178A4F" stroke-width="2" stroke-linecap="round"><circle cx="12" cy="12" r="9"/><path d="M9 12h6"/></svg>
+      <span style="flex-grow:1;font-size:14px;font-weight:700">今日の予算（<span class="num">${b}</span>円）に合うものだけ</span>
+      <input type="checkbox" role="switch" data-act="sfit" ${state.savedFit?'checked':''}>
+      <span class="sw" aria-hidden="true"><i><svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"><path d="M5 12l5 5 9-10"/></svg></i></span>
+    </label>
+    <div style="position:relative;display:flex;flex-direction:column;gap:10px;padding:0 20px 20px">${list.length ? rows : empty}</div>
+    ${tabs('saved')}
+  </div>`;
+}
+
+// TODO(未確定): 「履歴」タブの画面は未確定。中身は作らずに置いておく
+function viewHistory(){
+  return `<div class="screen">${DECO}
+    <header class="jp" style="position:relative;padding:20px 20px 12px"><h1 style="margin:0;font-size:24px;font-weight:700">履歴</h1></header>
+    <div class="card jp" style="position:relative;margin:0 20px;padding:24px;text-align:center;color:var(--sub);font-size:14px;line-height:1.7">履歴の画面は準備中です。</div>
+    ${tabs('history')}
+  </div>`;
+}
+
+function viewProfile(){
+  const pr = draft || profile(), first = !state.profile, t = targets(pr);
+  const goal = Object.entries(GOALS).map(([k,g]) => `<label class="goal">
+      <input type="radio" name="goal" data-act="pf" data-k="goal" value="${k}" ${pr.goal===k?'checked':''}>
+      <span style="flex-grow:1;display:flex;flex-direction:column;gap:6px">
+        <span style="display:flex;align-items:baseline;gap:8px;flex-wrap:wrap"><span style="font-size:15px;font-weight:700">${g.label}</span><span style="font-size:12px;color:var(--sub)">${g.desc}</span></span>
+        ${pfcBar(g.pfc, 6)}
+      </span></label>`).join('');
+  const num = (k, label, unit, mode) => `<label style="display:flex;flex-direction:column;gap:6px;font-size:13px;font-weight:700;color:var(--sub2)">${label}
+      <span class="field"><input type="text" inputmode="${mode}" data-act="pf" data-k="${k}" value="${pr[k]}" autocomplete="off"><span style="font-size:13px;color:var(--sub);font-weight:400">${unit}</span></span></label>`;
+  return `<div class="screen jp">${DECO}
+    <header style="position:relative;display:flex;align-items:center;gap:4px;padding:12px 20px 12px ${first?'20px':'8px'}">
+      ${first ? '' : `<a href="#home" class="iconbtn" aria-label="ホームに戻る">${ICON.back}</a>`}
+      <h1 style="margin:0;font-size:18px;font-weight:700">あなたのバランス設定</h1>
+    </header>
+    <p style="position:relative;margin:0;padding:0 20px 16px;font-size:13px;color:var(--sub)">最初に一度だけ。あとから変更できます。</p>
+    <div style="position:relative;display:flex;flex-direction:column;gap:14px;padding:0 20px 16px">
+      <section class="card rise" style="padding:16px;display:flex;flex-direction:column;gap:12px">
+        <h2 style="margin:0;font-size:15px;font-weight:700">体格</h2>
+        <div style="display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:12px">
+          ${num('height','身長','cm','numeric')}${num('weight','体重','kg','decimal')}${num('age','年齢','歳','numeric')}
+          <div style="display:flex;flex-direction:column;gap:6px">
+            <span id="sexLabel" style="font-size:13px;font-weight:700;color:var(--sub2)">性別</span>
+            <div class="seg" role="group" aria-labelledby="sexLabel" style="grid-template-columns:repeat(2,minmax(0,1fr));height:48px;border-radius:12px">
+              <button data-act="sex" data-k="m" aria-pressed="${pr.sex==='m'}" style="font-size:14px">男性</button>
+              <button data-act="sex" data-k="f" aria-pressed="${pr.sex==='f'}" style="font-size:14px">女性</button>
+            </div>
+          </div>
+        </div>
+      </section>
+      <section class="card rise" style="--d:.1s;padding:16px;display:flex;flex-direction:column;gap:10px">
+        <div style="display:flex;align-items:baseline;justify-content:space-between"><h2 style="margin:0;font-size:15px;font-weight:700">目的</h2><span style="font-size:11px;color:var(--sub)"><span class="num">P F C</span> のバランス</span></div>
+        ${goal}
+      </section>
+      <div class="rise" style="--d:.2s;background:var(--green-bg2);border-radius:20px;padding:14px 16px;display:flex;flex-direction:column;gap:4px" aria-live="polite">
+        <span style="font-size:12px;font-weight:700;color:var(--green-ink)">この設定での1食の目標（1日3食で計算）</span>
+        <span id="pfTarget" style="font-family:'Sora','Noto Sans JP',sans-serif;font-size:16px;font-weight:700">約${t.kcal}kcal ・ P ${t.p}g以上 ・ 食物繊維 ${t.fib}g</span>
+      </div>
+    </div>
+    <div class="bottombar" style="display:flex;flex-direction:column;gap:8px;padding-bottom:calc(20px + env(safe-area-inset-bottom))">
+      <button class="primary" data-act="pf-save" style="height:58px;font-size:16px">${ICON.ok}この設定で保存</button>
+      <span style="text-align:center;font-size:12px;color:var(--sub)">ホームの「バランスの目標」からいつでも変更できます</span>
+    </div>
+  </div>`;
+}
+function viewMissing(){
+  return `<div class="screen">${DECO}<div class="card jp" style="position:relative;margin:40px 20px;padding:24px;text-align:center;color:var(--sub);font-size:14px">この組み合わせは見つかりませんでした。<br><a href="#home">ホームへ戻る</a></div></div>`;
+}
+
+/* =========================================================
+   ルーター・操作
+   ========================================================= */
+const app = document.getElementById('app');
+let draft = null;       // プロフィール編集中の値
+let pendingHash = null; // 差し替え決定後に移る先
+let lastName = '';
+function route(){
+  if (pendingHash && !location.hash.startsWith('#swap')) { const p = pendingHash; pendingHash = null; if (location.hash !== p) { location.replace(p); return; } }
+  const h = location.hash.slice(1) || 'home';
+  const [name, ...a] = h.split('/').map(decodeURIComponent);
+  const fromSwap = lastName === 'swap' && name === 'detail';
+  lastName = name;
+  if (name !== 'profile') draft = null;
+  if (name !== 'swap') swapPick = null;
+  if (!state.profile && name !== 'profile') { location.replace('#profile'); return; }
+  let html;
+  if (name === 'results') { if (!state.results.length && !state.searched) search(); html = viewResults(); }
+  else if (name === 'detail') html = viewDetail(a[0], a[1]);
+  else if (name === 'swap') html = viewSwap(a[0], a[1], a[2]);
+  else if (name === 'saved') html = viewSaved();
+  else if (name === 'history') html = viewHistory();
+  else if (name === 'profile') { if (!draft) draft = { ...profile() }; html = viewProfile(); }
+  else html = viewHome();
+  const keepScroll = name === 'swap' || fromSwap || app.dataset.keep === '1';
+  const y = window.scrollY;
+  app.innerHTML = html; app.dataset.keep = '';
+  if (keepScroll) window.scrollTo(0, y); else window.scrollTo(0, 0);
+  document.body.style.overflow = name === 'swap' ? 'hidden' : '';
+  const focusEl = app.querySelector(name === 'swap' ? '.sheet h1' : 'h1');
+  if (focusEl && name === 'swap') { focusEl.tabIndex = -1; focusEl.focus({preventScroll:true}); }
+}
+// 同じ画面のまま描き直す（スクロール位置を保つ）
+function rerender(){ app.dataset.keep = '1'; route(); }
+
+app.addEventListener('click', e => {
+  const el = e.target.closest('[data-act]'); if (!el) return;
+  const act = el.dataset.act;
+  if (act === 'budget') { state.budget = Math.max(300, Math.min(3000, state.budget + +el.dataset.d)); persist(); rerender(); }
+  else if (act === 'preset') { state.budget = +el.dataset.v; persist(); rerender(); }
+  else if (act === 'search') { search(); state.searched = true; state.sort = 'balance'; location.hash = '#results'; }
+  else if (act === 'sort') { state.sort = el.dataset.k; rerender(); }
+  else if (act === 'showall') { state.showAll = true; rerender(); }
+  else if (act === 'save') { toggleSave(state.results[+el.dataset.i]); rerender(); }
+  else if (act === 'save-detail') { const c = getCombo(el.dataset.src, el.dataset.id); if (c) { toggleSave(c); if (el.dataset.src === 's') { location.hash = '#saved'; return; } rerender(); } }
+  else if (act === 'swap-close') { history.back(); }
+  else if (act === 'swap-ok') {
+    const { src, id, k } = el.dataset, c = getCombo(src, id);
+    if (c && swapPick) {
+      const items = c.items.map((x, j) => j === +k ? swapPick : x);
+      if (src === 'r') { state.results[+id] = makeCombo(items); pendingHash = `#detail/r/${id}`; }
+      else { const s = state.saved.find(x => x.id === id); s.items = items; s.id = items.join('+'); persist(); pendingHash = `#detail/s/${encodeURIComponent(s.id)}`; }
+      history.back();
+    }
+  }
+  else if (act === 'sfilter') { state.savedFilter = el.dataset.k; rerender(); }
+  else if (act === 'sex') { draft.sex = el.dataset.k; rerender(); }
+  else if (act === 'pf-save') {
+    const d = draft, ok = d.height >= 100 && d.height <= 250 && d.weight >= 25 && d.weight <= 250 && d.age >= 15 && d.age <= 100;
+    if (!ok) { alert('身長・体重・年齢を確認してください（身長100〜250cm、体重25〜250kg、年齢15〜100歳）'); return; }
+    state.profile = { ...d }; store.set('profile', state.profile); state.results = []; state.searched = false; location.hash = '#home';
+  }
+});
+app.addEventListener('change', e => {
+  const el = e.target, act = el.dataset.act; if (!act) return;
+  if (act === 'allow') { state.allowOver = el.checked; persist(); rerender(); }
+  else if (act === 'store') {
+    const k = el.dataset.k; state.stores = el.checked ? [...new Set([...state.stores, k])] : state.stores.filter(x => x !== k);
+    persist(); rerender();
+  }
+  else if (act === 'pick') { swapPick = el.dataset.id; rerender(); }
+  else if (act === 'sfit') { state.savedFit = el.checked; rerender(); }
+  else if (act === 'pf' && el.dataset.k === 'goal') { draft.goal = el.value; rerender(); }
+});
+app.addEventListener('input', e => {
+  const el = e.target; if (el.dataset.act !== 'pf' || el.dataset.k === 'goal') return;
+  const v = parseFloat(el.value.replace(/[^\d.]/g, ''));
+  if (!isNaN(v)) draft[el.dataset.k] = v;
+  const d = draft, valid = d.height >= 100 && d.weight >= 25 && d.age >= 15;
+  if (valid) { const t = targets(d); document.getElementById('pfTarget').textContent = `約${t.kcal}kcal ・ P ${t.p}g以上 ・ 食物繊維 ${t.fib}g`; }
+});
+document.addEventListener('keydown', e => { if (e.key === 'Escape' && location.hash.startsWith('#swap')) history.back(); });
+
+window.addEventListener('hashchange', route);
+
+/* ---------- スプラッシュ（起動時に一度だけ、約2.5秒） ---------- */
+(function(){
+  const sp = document.getElementById('splash');
+  const reduce = matchMedia('(prefers-reduced-motion: reduce)').matches;
+  route();
+  setTimeout(() => { sp.classList.add('out'); setTimeout(() => sp.remove(), 400); }, reduce ? 600 : 2500);
+})();
+
+if ('serviceWorker' in navigator) {
+  window.addEventListener('load', () => navigator.serviceWorker.register('sw.js').catch(() => {}));
+}
+</script>
+</body>
+</html>

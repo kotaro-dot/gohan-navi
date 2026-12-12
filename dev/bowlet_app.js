@@ -15,8 +15,8 @@ const store = {
 };
 
 /* ---------- 定数 ---------- */
-const SHORT = { seven:'セブン', lawson:'ローソン', mcd:'マック', sukiya:'すき家', saizeriya:'サイゼ' };
-const ALIAS = { seven:'セブン せぶん 7 イレブン コンビニ', lawson:'ローソン ろーそん lawson コンビニ', saizeriya:'サイゼリヤ サイゼリア さいぜりや サイゼ ファミレス イタリアン', mcd:'マック マクド まっく mcdonald ハンバーガー', sukiya:'すきや スキヤ 牛丼' };
+const SHORT = { seven:'セブン', lawson:'ローソン', mcd:'マック', sukiya:'すき家', saizeriya:'サイゼ', matsuya:'松屋', mos:'モス' };
+const ALIAS = { seven:'セブン せぶん 7 イレブン コンビニ', lawson:'ローソン ろーそん lawson コンビニ', saizeriya:'サイゼリヤ サイゼリア さいぜりや サイゼ ファミレス イタリアン', mcd:'マック マクド まっく mcdonald ハンバーガー', sukiya:'すきや スキヤ 牛丼', matsuya:'まつや マツヤ 牛めし 牛丼 定食 カレー', mos:'もす モス もすばーがー モスバーガー mos ハンバーガー' };
 const GOALS = { lose:{label:'減量', desc:'カロリー控えめ・たんぱく質しっかり'}, keep:{label:'維持', desc:'今の体重をキープ'}, gain:{label:'増量', desc:'カロリー多め・しっかり食べる'} };
 const ACTS = { low:'低め', mid:'ふつう', high:'高め' };
 const MEAL_KEYS = ['breakfast','lunch','dinner','snack','late'];
@@ -47,6 +47,19 @@ const MOODS = {
     { k:'curry', label:'カレー', test:i => i.cat === 'curry' },
     { k:'don', label:'ほかの丼', test:i => i.cat === 'don' || i.cat === 'unagi' },
     { k:'teishoku', label:'定食', test:i => ['morning','dinner','gyusuki','special'].includes(i.cat) },
+  ],
+  matsuya: [
+    { k:'gyumeshi', label:'牛めし', test:i => /牛めし/.test(i.name) || i.cat === 'gyumeshi' },
+    { k:'curry', label:'カレー', test:i => /カレー/.test(i.name) || i.cat === 'curry' || i.cat === 'currylunch' },
+    { k:'don', label:'丼', test:i => i.cat === 'don' || (/丼/.test(i.name) && !/牛めし/.test(i.name)) },
+    { k:'teishoku', label:'定食', test:i => /定食/.test(i.name) || i.cat === 'teishoku' || i.cat === 'morning' },
+  ],
+  mos: [
+    { k:'beef', label:'ビーフ', test:i => /モスバーガー|モスチーズ|ハンバーガー|チーズバーガー|テリヤキバーガー|野菜バーガー|とびきり|黒毛和牛|白いモス/.test(i.name) && !/ソイ|チキン/.test(i.name) },
+    { k:'chicken', label:'チキン', test:i => /チキン/.test(i.name) },
+    { k:'fish', label:'フィッシュ・海老', test:i => /フィッシュ|海老/.test(i.name) },
+    { k:'rice', label:'ライスバーガー・ドッグ', test:i => /ライスバーガー|ドッグ/.test(i.name) },
+    { k:'natsumi', label:'菜摘（パンなし）', test:i => /菜摘/.test(i.name) },
   ],
   saizeriya: [
     { k:'pasta', label:'パスタ', test:i => /スパゲ|ペペロン|カルボ|ボロニア|シシリー|アラビアータ|セピア|タラコソース/.test(i.name) },
@@ -181,11 +194,12 @@ const GENRE = { wa:'和食', western:'洋食', asia:'中華・アジア', rice:'
 function tagsOf(c){
   const ch = state.chains[c.chain], out = [ch ? ch.name : c.chain];
   if (c.chain === 'seven' || c.chain === 'lawson') { const g = c.items.map(i => i.genre).find(Boolean); if (g) out.push(GENRE[g]); }
-  if (c.chain === 'mcd' && c.items.some(i => i.role === '__set')) out.push('セット');
+  if ((c.chain === 'mcd' && c.items.some(i => i.role === '__set')) || c.items.some(i => i.role === '__mosset')) out.push('セット');
   if (c.chain === 'saizeriya') out.push('PFCは推定');
   return out;
 }
-const comboName = c => c.items.map(i => i.parts ? `${i.name}（${i.parts.slice(1).join('・')}）` : nameOf(i)).join(' ＋ ');
+// マックのセットは parts[0] がバーガー。モスのセットは parts がサイドとドリンク
+const comboName = c => c.items.map(i => i.parts ? `${i.name}（${(i.role === '__mosset' ? i.parts : i.parts.slice(1)).join('・')}）` : nameOf(i)).join(' ＋ ');
 const isSaved = key => state.saved.some(s => s.id === key);
 function toggleSave(c, meal, budget){
   if (isSaved(c.key)) { state.saved = state.saved.filter(s => s.id !== c.key); toast('保存を外しました'); }
@@ -500,7 +514,7 @@ function viewSwap(src, id, k){
   const list = rows.map(row => {
     const it = row.item, isCur = it.id === cur.id;
     const dp = it.price - cur.price, nb = balance(row.score), db = nb - c.bal;
-    const meta = [isCur ? 'いまの商品' : null, it.parts ? it.parts.slice(1).join('・') : null, `${r0(it.kcal)}kcal`, `P ${r0(it.p)}g`, it.fiber >= 2 ? `食物繊維 ${r0(it.fiber)}g` : null].filter(Boolean).join(' ・ ');
+    const meta = [isCur ? 'いまの商品' : null, it.parts ? (it.role === '__mosset' ? it.parts : it.parts.slice(1)).join('・') : null, `${r0(it.kcal)}kcal`, `P ${r0(it.p)}g`, it.fiber >= 2 ? `食物繊維 ${r0(it.fiber)}g` : null].filter(Boolean).join(' ・ ');
     return `<label class="cand">
       <input type="radio" name="swap" data-act="pick" data-id="${esc(it.id)}" ${pick.item.id===it.id?'checked':''} aria-label="${esc(nameOf(it))} ${r0(it.price)}円">
       ${pic(it, 'width:52px;height:52px;flex-shrink:0;border-radius:12px;align-items:center;padding:3px;font-size:10px', c.chain, true)}

@@ -133,6 +133,34 @@
         daypart: (i.cat === "morning" && /^(ベーコン|牛小鉢)$/.test(i.name)) ? ["朝"] : i.daypart }));
       chains.sukiya = { key: "sukiya", name: C.sukiya.name, short: "す", color: "#c92a2a", logo: "https://www.sukiya.jp/apple-touch-icon.png", logoFit: { scale: 0.86, x: 0.9, y: 0.8 }, sub: "サイズ別", items, setsByCat: C.sukiya.sets || {} };
     }
+    if (C.matsuya) {
+      // サイズごとに1商品。牛めしなどの栄養は店内で付くみそ汁込み（miso）
+      const items = C.matsuya.items.filter(i => i.role !== "トッピング").map(i => ({ ...i, chain: "matsuya",
+        displayName: i.size ? `${i.name}（${i.size}）` : i.name }));
+      chains.matsuya = { key: "matsuya", name: C.matsuya.name, short: "松", color: "#1d4fa3",
+        logo: "https://www.matsuyafoods.co.jp/matsuya/img/common/logo.png", logoFit: { scale: 0.86, x: 0, y: 0 },
+        sub: "サイズ別", items, sets: [] };
+    }
+    if (C.mos) {
+      const items = C.mos.items.map(i => ({ ...i, chain: "mos", displayName: i.size ? `${i.name}（${i.size}）` : i.name }));
+      const byId = Object.fromEntries(items.map(i => [i.id, i]));
+      // セット：バーガーに「セット料金」を足すと、サイド＋ドリンクが付く。1つの商品として扱う
+      const setItems = [];
+      for (const st of C.mos.sets || []) {
+        const side = byId[st.side]; if (!side) continue;
+        for (const did of st.drinks || []) {
+          const d = byId[did]; if (!d) continue;
+          const parts = [side, d];
+          setItems.push({ id: `mosset-${st.name}-${side.id}-${d.id}`, role: "__mosset", chain: "mos", name: st.name, displayName: st.name,
+            parts: parts.map(x => x.displayName || x.name), sideId: side.id, price: st.add,
+            kcal: sum(parts, "kcal"), p: sum(parts, "p"), f: sum(parts, "f"), c: sum(parts, "c"), salt: sum(parts, "salt"),
+            fiber: sum(parts, "fiber"), drinkKcal: d.kcal, img: side.img || "" });
+        }
+      }
+      chains.mos = { key: "mos", name: C.mos.name, short: "モ", color: "#c8102e",
+        logo: "https://www.mos.jp/common/svg/logo.svg", logoFit: { scale: 0.8, x: 0, y: 0 },
+        sub: "単品・セット", items, setItems, sets: [] };
+    }
     return chains;
   }
 
@@ -152,6 +180,12 @@
       if (dp.includes("昼")) return meal === "lunch";
       return meal !== "breakfast";
     }
+    if (chain === "matsuya" || chain === "mos") {
+      if (dp.includes("朝")) return meal === "breakfast";
+      if (dp.includes("昼")) return meal === "lunch";
+      if (dp.includes("夕")) return meal === "dinner" || meal === "late" || meal === "snack";   // 15時から販売など
+      return true;
+    }
     if (chain === "sukiya") {
       if (dp.includes("朝")) return meal === "breakfast";
       if (dp.includes("夜")) return meal === "dinner" || meal === "late";
@@ -168,6 +202,8 @@
       if (chainKey === "seven" || chainKey === "lawson") return [[{ roles: ["主食", "主菜", "副菜", "デザート", "汁物"], min: 1, max: 2 }]];
       if (chainKey === "mcd") return [[{ roles: ["サイド", "デザート・カフェ", "バーガー"], min: 1, max: 2 }]];
       if (chainKey === "saizeriya") return [[{ roles: ["副菜", "汁物", "デザート", "主食"], min: 1, max: 2 }]];
+      if (chainKey === "matsuya") return [[{ roles: ["サイド", "汁物", "デザート"], min: 1, max: 2 }]];
+      if (chainKey === "mos") return [[{ roles: ["サイド", "汁物", "デザート", "バーガー"], min: 1, max: 2 }]];
       return [[{ roles: ["サイド", "汁物", "飲み物"], min: 1, max: 2 }]];
     }
     if (chainKey === "seven" || chainKey === "lawson") return [
@@ -182,6 +218,16 @@
     if (chainKey === "saizeriya") return [
       // 料理1品＋サラダ・前菜・スープ。肉料理にはライスかフォッカチオを付けられる
       [{ roles: ["メイン"], min: 1, max: 1 }, { roles: ["副菜"], min: 0, max: 2 }, { roles: ["汁物"], min: 0, max: 1 }, { roles: ["主食"], min: 0, max: 1, needNoRice: true }, ...dessert],
+    ];
+    if (chainKey === "matsuya") return [
+      // メイン1つ＋（生野菜生玉子セットなどのサイドセット）か（汁物・サイド）。単品・皿にはライスを付けられる
+      [{ roles: ["メイン"], min: 1, max: 1 }, { roles: ["サイドセット"], min: 0, max: 1 }, { roles: ["ごはん"], min: 0, max: 1, needNoRice: true }, { roles: ["飲み物"], min: 0, max: 1 }, ...dessert],
+      [{ roles: ["メイン"], min: 1, max: 1 }, { roles: ["汁物"], min: 0, max: 1 }, { roles: ["サイド"], min: 0, max: 2 }, { roles: ["ごはん"], min: 0, max: 1, needNoRice: true }, { roles: ["飲み物"], min: 0, max: 1 }, ...dessert],
+    ];
+    if (chainKey === "mos") return [
+      // マックと同じく、バーガー1つ＋セット（サイド＋ドリンク）が基本。スープやもう1品のサイドも付けられる
+      [{ roles: ["バーガー"], min: 1, max: 1 }, { roles: ["__mosset"], min: 1, max: 1 }, { roles: ["サイド"], min: 0, max: 1 }, { roles: ["汁物"], min: 0, max: 1 }, ...dessert],
+      ...(opt.flexible ? [[{ roles: ["バーガー"], min: 1, max: 1 }, { roles: ["サイド"], min: 0, max: 2 }, { roles: ["汁物"], min: 0, max: 1 }, { roles: ["飲み物"], min: 0, max: 1 }, ...dessert]] : []),
     ];
     // すき家
     return [
@@ -279,6 +325,7 @@
     const byRole = {};
     for (const it of avail) (byRole[it.role] = byRole[it.role] || []).push(it);
     if (chain.key === "mcd") byRole.__set = expandMcdSets(chain, meal, { okDrink, allowDessert, flexible });
+    if (chain.key === "mos") byRole.__mosset = (chain.setItems || []).filter(s => okDrink({ kcal: s.drinkKcal }));
     if (chain.key === "sukiya") {
       byRole.__sukiset = [];
       for (const [cat, list] of Object.entries(chain.setsByCat || {}))
@@ -355,6 +402,8 @@
       keys.push("n:" + n.replace(/[(（](S|M|L|ジャンボ)[)）]$/, "").replace(/^倍/, ""));
       if (c.chain === "mcd" && /ナゲット|チキン(?!.*(バーガー|マフィン|フィレオ|マック$))|ももチキン/.test(n) && !/バーガー|マフィン|マックチキン|フィレオ/.test(n)) keys.push("meatside");
       if (c.chain === "mcd" && /ポテト/.test(n)) keys.push("potato");
+      if (c.chain === "mos" && /ポテト|オニポテ|オニオンフライ/.test(n)) keys.push("potato");   // モス：ポテト類は1つまで
+      if (c.chain === "mos" && /モスチキン|ナゲット/.test(n)) keys.push("meatside");
     }
     return keys;
   }
@@ -374,6 +423,8 @@
       if (kindKeys(c).some(k => usedKeys.has(k))) continue;
       if (c.genre !== undefined && !genresOk(st.items.map(x => x.genre).concat([c.genre]))) continue;
       if (slot.needNoRice && hasRiceMain) continue;
+      if (c.isMiso && st.items.some(i => i.miso)) continue;                 // 松屋：みそ汁付きのメインにみそ汁は足さない
+      if (c.role === "サイド" && st.items.some(i => i.sideId === c.id)) continue;   // モス：セットのサイドと同じものは足さない
       const slotLast = Object.assign({}, st.slotLast); slotLast[slot.sid] = ci;
       next.push({ items: st.items.concat([c]), price: st.price + c.price, n: st.n + 1, slotLast });
     }
@@ -421,6 +472,7 @@
     const okDrink = d => caloricDrinks || d.kcal <= 15;
     let pool;
     if (cur.role === "__set") pool = expandMcdSets(chain, meal, { okDrink, allowDessert: false, flexible: false });
+    else if (cur.role === "__mosset") pool = (chain.setItems || []).filter(s => okDrink({ kcal: s.drinkKcal }));
     else if (cur.role === "__sukiset") pool = (chain.setsByCat && chain.setsByCat[cur.setCat] || []).map(s => ({ id: `sukiset-${cur.setCat}-${s.name}`, role: "__sukiset", chain: "sukiya", setCat: cur.setCat,
       name: s.name, displayName: s.name, price: s.add, kcal: s.kcal, p: s.p, f: s.f, c: s.c, salt: s.salt }));
     else pool = chain.items.filter(i => i.role === cur.role && availableAt(i, chain.key, meal) && (i.role !== "飲み物" || okDrink(i))
@@ -428,14 +480,18 @@
     const usedIds = new Set(others.map(i => i.id));
     const othersPrice = sum(others, "price");
     const conbini = chain.key === "seven" || chain.key === "lawson";
+    const otherKinds = new Set(others.flatMap(kindKeys));            // ポテト2つ・同じ商品2つなどを防ぐ
     const list = pool.filter(c => c.id === cur.id || (!usedIds.has(c.id) && othersPrice + c.price <= limit
-      && (!conbini || genresOk([...others, c].map(i => i.genre)))));
+      && (!conbini || genresOk([...others, c].map(i => i.genre)))
+      && !(c.isMiso && others.some(i => i.miso)) && !(c.miso && others.some(i => i.isMiso))
+      && !(c.role === "サイド" && others.some(i => i.sideId === c.id)) && !(c.sideId && others.some(i => i.id === c.sideId))
+      && !kindKeys(c).some(k => otherKinds.has(k))));
     const rows = dedupe(list, c => c.id).map(c => {
       const next = items.map((x, j) => j === k ? c : x);
       return { item: c, items: next, ...totals(next), score: evaluate(next, target, profile.goal, budget) };
     });
     // マックのセットは「セット名＋バーガー」ごとに一番良い1つだけ（飲み物違いを並べない）
-    const keyOf = c => c.role === "__set" ? c.name + "|" + (c.parts || [])[0] : c.id;
+    const keyOf = c => c.role === "__set" ? c.name + "|" + (c.parts || [])[0] : c.role === "__mosset" ? c.name + "|" + c.sideId : c.id;
     const now = rows.find(r => r.item.id === cur.id);
     const seenK = new Set([keyOf(cur)]);
     const rest = rows.filter(r => r.item.id !== cur.id).sort((a, b) => a.score - b.score)

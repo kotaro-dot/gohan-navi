@@ -21,6 +21,42 @@ const GOALS = { lose:{label:'減量', desc:'カロリー控えめ・たんぱく
 const ACTS = { low:'低め', mid:'ふつう', high:'高め' };
 const MEAL_KEYS = ['breakfast','lunch','dinner','snack','late'];
 const ALLOW = 50; // 許容額（初期値50円）
+// 気分で絞る：主役（最初に選ぶ商品）を絞る条件。お店ごとに用意
+const RX_NOODLE = /そば|うどん|ラーメン|らーめん|パスタ|スパゲ|ペペロン|カルボ|ナポリタン|焼そば|焼きそば|まぜそば|油そば|麺|ちゃんぽん|ビーフン|フォー|冷し中華|冷やし中華|ボロネーゼ/;
+const RX_RICE = /丼|ご飯|ごはん|御飯|ライス|チャーハン|炒飯|カレー|ドリア|おにぎり|おむすび|寿司|すし|いなり|弁当|幕の内/;
+const RX_BREAD = /パン|サンド|バーガー|ロール|ドッグ|ブレッド|エピ|マフィン|ベーグル|クロワッサン|フランス|パニーニ|バンズ/;
+const conbiniMoods = [
+  { k:'wa', label:'和食', test:i => i.genre === 'wa' || i.genre === 'rice' },
+  { k:'western', label:'洋食', test:i => i.genre === 'western' },
+  { k:'asia', label:'中華・アジア', test:i => i.genre === 'asia' },
+  { k:'noodle', label:'麺', test:i => RX_NOODLE.test(i.name) && !/サラダ/.test(i.name) },
+  { k:'rice', label:'ごはん', test:i => RX_RICE.test(i.name + ' ' + (i.cat || '')) && !RX_NOODLE.test(i.name) },
+  { k:'bread', label:'パン', test:i => RX_BREAD.test(i.name + ' ' + (i.cat || '')) },
+];
+const burgerOf = i => (i.parts && i.parts[0]) || i.name;
+const MOODS = {
+  seven: conbiniMoods, lawson: conbiniMoods,
+  mcd: [
+    { k:'chicken', label:'チキン', test:i => /チキン|ナゲット/.test(burgerOf(i)) },
+    { k:'beef', label:'ビーフ', test:i => /ハンバーガー|チーズバーガー|ビッグマック|ビーフ|ベーコンレタス/.test(burgerOf(i)) && !/てりやき/.test(burgerOf(i)) },
+    { k:'pork', label:'ポーク', test:i => /てりやきマック|マックポーク|ソーセージ|グリドル/.test(burgerOf(i)) },
+    { k:'fish', label:'フィッシュ・えび', test:i => /フィレオ|えび/.test(burgerOf(i)) },
+  ],
+  sukiya: [
+    { k:'gyudon', label:'牛丼', test:i => i.cat === 'gyudon' },
+    { k:'curry', label:'カレー', test:i => i.cat === 'curry' },
+    { k:'don', label:'ほかの丼', test:i => i.cat === 'don' || i.cat === 'unagi' },
+    { k:'teishoku', label:'定食', test:i => ['morning','dinner','gyusuki','special'].includes(i.cat) },
+  ],
+  saizeriya: [
+    { k:'pasta', label:'パスタ', test:i => /スパゲ|ペペロン|カルボ|ボロニア|シシリー|アラビアータ|セピア|タラコソース/.test(i.name) },
+    { k:'doria', label:'ドリア・グラタン', test:i => /ドリア|グラタン/.test(i.name) },
+    { k:'pizza', label:'ピザ', test:i => /ピザ/.test(i.name) },
+    { k:'meat', label:'肉料理', test:i => /ハンバーグ|ステーキ|チキン|若鶏|グリル/.test(i.name) },
+  ],
+};
+const moodsOf = ck => MOODS[ck] || [];
+const moodOf = ck => moodsOf(ck).find(m => m.k === (state.mood[ck] || 'any')) || null;
 const defaultBudget = m => ({ breakfast:500, lunch:800, dinner:1000, snack:300, late:600 }[m] || 800);
 const presetsFor = m => m === 'snack' ? [200,300,500,700] : [500,700,1000,1500];
 function guessMeal(){
@@ -42,6 +78,7 @@ const state = {
   meal: guessMeal(),
   res: null,                              // {chain, meal, budget, limit, list:[組み合わせ]}
   sort: 'balance', showAll: false, savedFilter: 'all', savedFit: false, q: '',
+  mood: {},                               // {chain: 気分のキー}（その日だけ。保存しない）
 };
 const persist = () => { store.set('budgets', state.budgets); store.set('allowOver', state.allowOver); store.set('recent', state.recent); store.set('saved', state.saved); store.set('lastBudget', state.lastBudget); };
 const allowance = () => state.allowOver ? ALLOW : 0;
@@ -213,6 +250,16 @@ function viewHome(ck){
       <div class="meal" role="group" aria-label="食べるタイミング">${meals}</div>
     </section>
 
+    ${moodsOf(ck).length ? `<section class="rise" style="--d:.06s;position:relative;margin:14px 0 0">
+      <div class="jp" style="display:flex;align-items:baseline;justify-content:space-between;padding:0 20px 8px">
+        <h2 style="margin:0;font-size:13px;font-weight:700;color:var(--green)">今日の気分</h2>
+        <span style="font-size:12px;color:var(--sub)">メインを絞れます</span>
+      </div>
+      <div role="group" aria-label="今日の気分" style="display:flex;gap:8px;overflow-x:auto;padding:0 20px 2px;scrollbar-width:none">
+        ${[{ k:'any', label:'おまかせ' }, ...moodsOf(ck)].map(md => `<button class="filter" data-act="mood" data-k="${md.k}" aria-pressed="${(state.mood[ck] || 'any') === md.k}">${md.label}</button>`).join('')}
+      </div>
+    </section>` : ''}
+
     <section class="rise card" style="--d:.08s;position:relative;margin:12px 20px 0;padding:16px;border-radius:24px;display:flex;flex-direction:column;gap:12px;box-shadow:var(--shadow)">
       <div class="jp" style="display:flex;align-items:center;justify-content:space-between">
         <h2 style="margin:0;font-size:13px;font-weight:700;color:var(--green)">今回の予算</h2>
@@ -252,7 +299,7 @@ function viewHome(ck){
 
     <div class="bottombar" style="bottom:calc(68px + env(safe-area-inset-bottom));display:flex;flex-direction:column;gap:10px;padding-bottom:12px">
       <div class="jp" style="display:flex;align-items:center;justify-content:space-between;font-size:12px;color:var(--sub2)">
-        <span><b class="num" style="font-size:14px;color:var(--ink)">${b}</b>円 ・ ${E.MEALS[m].label} ・ ${g.label}バランス</span>
+        <span><b class="num" style="font-size:14px;color:var(--ink)">${b}</b>円 ・ ${E.MEALS[m].label}${moodOf(ck) ? ' ・ ' + moodOf(ck).label : ''} ・ ${g.label}バランス</span>
         <span>${state.allowOver ? `＋${ALLOW}円OK` : 'オーバーなし'}</span>
       </div>
       <button class="primary" data-act="search" data-k="${ck}">${ICON.search}バランスのいい1食を探す</button>
@@ -261,13 +308,18 @@ function viewHome(ck){
   </div>`;
 }
 
-function runSearch(ck){
-  const ch = state.chains[ck], m = state.meal, b = budgetOf(ck, m), limit = b + allowance();
-  const r = E.suggest(ch, { meal:m, budget:b, profile:profile(), ratio:state.ratio, limit, topN:5 });
-  state.res = { chain:ck, meal:m, budget:b, limit, list: r.results.map(x => makeCombo(ck, x.items, m, b)) };
+function runSearch(ck, more){
+  const ch = state.chains[ck], m = more ? state.res.meal : state.meal, b = more ? state.res.budget : budgetOf(ck, m), limit = b + allowance();
+  const mood = more ? state.res.mood : moodOf(ck);
+  const seen = more ? state.res.seen : [];
+  const r = E.suggest(ch, { meal:m, budget:b, profile:profile(), ratio:state.ratio, limit, topN:5, mainFilter: mood ? mood.test : null, excludeMains: seen });
+  if (more && !r.results.length) { toast('ほかの案はもうありません'); return false; }
+  const list = r.results.map(x => Object.assign(makeCombo(ck, x.items, m, b), { mainKey: x.mainKey }));
+  state.res = { chain:ck, meal:m, budget:b, limit, mood, list, page: more ? state.res.page + 1 : 1, seen: seen.concat(list.map(x => x.mainKey)) };
   state.sort = 'balance'; state.showAll = false; state.lastBudget = b;
   state.recent = [ck, ...state.recent.filter(x => x !== ck)].slice(0, 10);
   persist();
+  return true;
 }
 function sortedResults(){
   const r = [...(state.res ? state.res.list : [])];
@@ -316,19 +368,19 @@ function viewResults(){
     </article>`;
   }).join('');
   const rest = list.length - shown.length;
-  const empty = `<div class="card jp" style="padding:24px;text-align:center;color:var(--sub);font-size:14px;line-height:1.7">この予算に合う組み合わせが見つかりませんでした。<br>予算を上げるか、「少しのオーバーはOK」をオンにしてみてください。</div>`;
+  const empty = `<div class="card jp" style="padding:24px;text-align:center;color:var(--sub);font-size:14px;line-height:1.7">この条件に合う組み合わせが見つかりませんでした。<br>${R.mood ? `気分を「おまかせ」にするか、` : ''}予算を上げるか、「少しのオーバーはOK」をオンにしてみてください。</div>`;
   return `<div class="screen">${DECO}
     <header style="position:relative;display:flex;align-items:center;gap:4px;padding:12px 20px 8px 8px">
       <a href="#home/${R.chain}" class="iconbtn" aria-label="条件に戻る">${ICON.back}</a>
       <div class="jp" style="display:flex;flex-direction:column;gap:2px">
         <h1 style="margin:0;font-size:18px;font-weight:700">${R.budget}円で、バランスよく</h1>
-        <span style="font-size:12px;color:var(--sub)">${esc(ch.name)} ・ ${list.length}件の組み合わせが見つかりました</span>
+        <span style="font-size:12px;color:var(--sub)">${esc(ch.name)} ・ ${list.length}件の組み合わせが見つかりました${R.page > 1 ? `（${R.page}回目の案）` : ''}</span>
       </div>
     </header>
     <div style="position:relative;padding:0 20px 12px">
       <a href="#home/${R.chain}" class="jp" style="min-height:48px;padding:6px 6px 6px 14px;border-radius:16px;background:#fff;border:1px solid var(--line);display:flex;align-items:center;gap:8px;color:var(--ink);text-decoration:none">
         <span style="flex-grow:1;display:flex;gap:6px;flex-wrap:wrap">
-          <span class="chip g">${R.budget}円${R.limit > R.budget ? ` ＋${R.limit - R.budget}円OK` : ''}</span><span class="chip">${E.MEALS[R.meal].label}</span><span class="chip">${g.label}</span>
+          <span class="chip g">${R.budget}円${R.limit > R.budget ? ` ＋${R.limit - R.budget}円OK` : ''}</span><span class="chip">${E.MEALS[R.meal].label}</span>${R.mood ? `<span class="chip">${R.mood.label}</span>` : ''}<span class="chip">${g.label}</span>
         </span>
         <span style="height:36px;padding:0 12px;border-radius:10px;background:var(--sep);display:flex;align-items:center;gap:4px;font-size:13px;font-weight:700;white-space:nowrap">${ICON.edit}条件を変更</span>
       </a>
@@ -339,8 +391,11 @@ function viewResults(){
       </div>
     </div>` : ''}
     <div style="position:relative;display:flex;flex-direction:column;gap:14px;padding:0 20px">${list.length ? cards : empty}</div>
-    <div style="position:relative;padding:16px 20px calc(24px + env(safe-area-inset-bottom))">
+    <div style="position:relative;padding:16px 20px calc(24px + env(safe-area-inset-bottom));display:flex;flex-direction:column;gap:10px">
       ${rest > 0 ? `<button class="outline" data-act="showall">#4以降を見る（${rest}件）</button>` : ''}
+      ${list.length ? `<button class="outline" data-act="more" style="display:flex;align-items:center;justify-content:center;gap:8px"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M20 11a8 8 0 1 0-2.3 5.7"/><path d="M20 4v7h-7"/></svg>ほかの案を見る</button>
+      <span class="jp" style="font-size:12px;color:var(--sub);text-align:center">今出ているメインを除いて、次の候補を出します</span>` : ''}
+      ${R.page > 1 ? `<button data-act="restart" class="jp" style="height:44px;border:none;background:none;color:var(--green-ink);font-size:14px;font-weight:700;cursor:pointer">最初の案に戻す</button>` : ''}
     </div>
   </div>`;
 }
@@ -633,6 +688,9 @@ function route(){
   window.scrollTo(0, keepScroll ? y : 0);
   document.body.style.overflow = name === 'swap' ? 'hidden' : '';
   if (name === 'swap') { const f = document.getElementById('swapTitle'); if (f) f.focus({ preventScroll:true }); }
+  // 気分のボタンが横にはみ出しているときは、選んでいるものが見える位置へ
+  const md = app.querySelector('[data-act=mood][aria-pressed=true]');
+  if (md) { const row = md.parentNode; row.scrollLeft = md.offsetLeft - (row.clientWidth - md.offsetWidth) / 2; }
   const q = document.getElementById('q');
   if (q) q.addEventListener('input', () => { state.q = q.value; document.getElementById('grid').innerHTML = storeGrid(); });
 }
@@ -647,6 +705,9 @@ app.addEventListener('click', e => {
   if (act === 'budget') { const v = Math.max(100, Math.min(5000, budgetOf(ck, state.meal) + +el.dataset.d)); setBudget(ck, state.meal, v); rerender(); }
   else if (act === 'preset') { setBudget(ck, state.meal, +el.dataset.v); rerender(); }
   else if (act === 'meal') { state.meal = el.dataset.k; rerender(); }
+  else if (act === 'mood') { state.mood[ck] = el.dataset.k; rerender(); }
+  else if (act === 'more') { if (runSearch(state.res.chain, true)) { route(); window.scrollTo(0, 0); } }
+  else if (act === 'restart') { runSearch(state.res.chain); route(); }
   else if (act === 'search') {
     el.disabled = true; el.lastChild.textContent = '考え中…';
     setTimeout(() => { runSearch(el.dataset.k); location.hash = '#results'; }, 30);

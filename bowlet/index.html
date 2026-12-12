@@ -273,8 +273,8 @@ a{color:var(--green)}
   // ---------- 料理の系統（和・洋・アジア）----------
   // null は何とでも合う（サラダ・ゆで卵・唐揚げ・飲み物など）。"rice" はおにぎり等で、和にもアジアにも合う
   const RX = {
-    asia: /麻婆|担々|坦々|酢豚|回鍋肉|ホイコーロー|餃子|焼売|シュウマイ|しゅうまい|春巻|炒飯|チャーハン|中華|ラーメン|らーめん|ちゃんぽん|油淋鶏|エビチリ|青椒|チンジャオ|ジャージャ|肉まん|あんまん|ピザまん|中華まん|まぜそば|汁なし|冷麺|ビビンバ|チャプチェ|キムチ|チヂミ|トッポギ|ヤンニョム|ガパオ|グリーンカレー|フォー|ナシゴレン|トムヤム|タイ風|ルーロー|魯肉|台湾|参鶏湯|サムゲタン|八宝菜|天津|棒棒鶏|バンバンジー|メンマ|ザーサイ|焼きそば|焼そば|あんかけ|レバニラ|野菜炒め|スンドゥブ|ホルモン|チョレギ|春雨|ナーン|タンドリー|ビリヤニ|ルーロ/,
-    western: /パスタ|スパゲ|ペペロン|カルボ|ボロネーゼ|ミートソース|ナポリタン|グラタン|ドリア|ラザニア|ピザ|サンド|バーガー|パン|ブレッド|クロワッサン|ドーナツ|マフィン|ベーグル|ホットドッグ|ハンバーグ|シチュー|ポタージュ|チャウダー|ミネストローネ|コンソメ|オムライス|オムレツ|リゾット|ハヤシ|カレー|ローストチキン|ローストビーフ|ソーセージ|ウインナー|ベーコン|ハム|チーズ|コロッケ|メンチ|ポテト|エビフライ|ピラフ|デミ|クリーム|ワッフル|パンケーキ|ホットケーキ|ケーキ|プリン|シュー|タルト|スープ|ポトフ|ミートボール|マカロニ|バジル|イタリアン|シーザー|コールスロー|マッシュ|パストラミ|スコーン|クレープ|エクレア|ゼリー|フレンチ|パイ|バウム|フラン|スフレ|デニッシュ|ロールキャベツ|トマト/,
+    asia: /麻婆|担々|坦々|酢豚|回鍋肉|ホイコーロー|餃子|焼売|シュウマイ|しゅうまい|春巻|炒飯|チャーハン|中華|ラーメン|らーめん|ちゃんぽん|油淋鶏|エビチリ|青椒|チンジャオ|ジャージャ|肉まん|あんまん|ピザまん|中華まん|まぜそば|汁なし|冷麺|ビビンバ|チャプチェ|キムチ|チヂミ|トッポギ|ヤンニョム|ガパオ|グリーンカレー|フォー|ナシゴレン|トムヤム|タイ風|ルーロー|魯肉|台湾|参鶏湯|サムゲタン|八宝菜|天津|棒棒鶏|バンバンジー|メンマ|ザーサイ|焼きそば|焼そば|あんかけ|レバニラ|野菜炒め|スンドゥブ|ホルモン|チョレギ|春雨|ナーン|タンドリー|ビリヤニ|ルーロ|よだれ鶏|口水鶏|担担|ユーリンチー|回鍋|麻辣|豆板醤/,
+    western: /パスタ|スパゲ|ペペロン|カルボ|ボロネーゼ|ミートソース|ナポリタン|グラタン|ドリア|ラザニア|ピザ|サンド|バーガー|パン|ブレッド|クロワッサン|ドーナツ|マフィン|ベーグル|ホットドッグ|ドッグ|ハンバーグ|シチュー|ポタージュ|チャウダー|ミネストローネ|コンソメ|オムライス|オムレツ|リゾット|ハヤシ|カレー|ローストチキン|ローストビーフ|ソーセージ|ウインナー|ベーコン|ハム|チーズ|コロッケ|メンチ|ポテト|エビフライ|ピラフ|デミ|クリーム|ワッフル|パンケーキ|ホットケーキ|ケーキ|プリン|シュー|タルト|スープ|ポトフ|ミートボール|マカロニ|バジル|イタリアン|シーザー|コールスロー|マッシュ|パストラミ|スコーン|クレープ|エクレア|ゼリー|フレンチ|パイ|バウム|フラン|スフレ|デニッシュ|ロールキャベツ|トマト/,
     wa: /おにぎり|おむすび|寿司|すし|いなり|手巻|御飯|ご飯|ごはん|弁当|幕の内|そば|うどん|焼魚|塩焼|煮付|煮魚|鮭|さば|サバ|鯖|ほっけ|にしん|かれい|ぶり|銀だら|西京|ししゃも|筑前煮|ひじき|きんぴら|煮物|煮しめ|煮込み|角煮|肉じゃが|だし巻|玉子焼|卵焼|厚焼|豆腐|納豆|味噌|みそ|豚汁|とん汁|けんちん|すいとん|おでん|焼き鳥|焼鳥|つくね|丼|牛皿|親子|かつ|天ぷら|天丼|とろろ|山かけ|漬|梅|おから|うの花|白和え|和え|和風|照焼|照り焼|生姜焼|しょうが焼|すき焼|茶碗蒸|だんご|団子|大福|おはぎ|まんじゅう|羊羹|わらび|和菓子|餅|赤飯|雑炊|茶漬|しらす|明太|たらこ|昆布|わかめ|切干|五目|炊込|炊き込み|れんこん|ごぼう|里芋|黒豆|金時豆|らっきょう|大根|チャンプルー|南蛮|ぽん酢|ポン酢|枝豆|ちくわ|はんぺん|こんにゃく|まぐろ|マグロ|ばくだん|刺身|ねばねば|オクラ|山芋|白滝|しらたき/,
     neutral: /サラダ(?!巻)|カット野菜|カットフルーツ|千切りキャベツ|キャベツミックス|もやし|ブロッコリー|ゆで卵|ゆでたまご|温泉たまご|味玉|煮たまご|半熟|サラダチキン|サラダ豆|野菜豆|ヨーグルト|フルーツ|バナナ|コーヒー|ラテ|ななチキ|からあげ|唐揚|揚げ鶏|フライドチキン|チキンステーキ|チキン$|フランク|ザクチキ|極みチキン|スパイスチキン/,
   };
@@ -484,6 +484,8 @@ a{color:var(--green)}
   // ---------- 提案 ----------
   function suggest(chain, opts) {
     const { meal, budget, profile, ratio, pinned = [], allowDessert = false, caloricDrinks = false, flexible = false, topN = 5 } = opts;
+    const mainFilter = opts.mainFilter || null;               // 気分で絞る：主役の候補を絞る関数
+    const excludeMains = new Set(opts.excludeMains || []);   // ほかの案：もう出した主役を除く
     const okDrink = d => caloricDrinks || d.kcal <= 15;
     const target = { ...mealTarget(profile, meal, ratio), pfcWeight: chain.pfcEstimated ? 0.5 : 1 };
     const limit = opts.limit != null ? opts.limit : budget * 1.1;   // 指定がなければ1割までの超過はOK
@@ -522,6 +524,7 @@ a{color:var(--green)}
       for (const slot of steps) {
         let cands = [];
         for (const r of slot.roles) cands = cands.concat(byRole[r] || []);
+        if (mainFilter && slot.sid === 0) cands = cands.filter(mainFilter);
         if (pinnedHasDrink && chain.key === "mcd" && slot.roles.includes("__set")) {
           // ドリンクを固定したら、セットのドリンクは0kcalのものに限定
           cands = cands.filter(c => c.drinkKcal <= 15);
@@ -553,8 +556,9 @@ a{color:var(--green)}
       if (usedKey.has(key)) continue;
       const main = (r.items.find(i => !pinned.includes(i.id)) || r.items[0]);
       const mk = main.role === "__set" ? main.name : (main.name || main.id);
-      if (usedMain.has(mk)) continue;
+      if (usedMain.has(mk) || excludeMains.has(mk)) continue;
       usedKey.add(key); usedMain.add(mk);
+      r.mainKey = mk;
       out.push(r);
       if (out.length >= topN) break;
     }
@@ -686,6 +690,42 @@ const GOALS = { lose:{label:'減量', desc:'カロリー控えめ・たんぱく
 const ACTS = { low:'低め', mid:'ふつう', high:'高め' };
 const MEAL_KEYS = ['breakfast','lunch','dinner','snack','late'];
 const ALLOW = 50; // 許容額（初期値50円）
+// 気分で絞る：主役（最初に選ぶ商品）を絞る条件。お店ごとに用意
+const RX_NOODLE = /そば|うどん|ラーメン|らーめん|パスタ|スパゲ|ペペロン|カルボ|ナポリタン|焼そば|焼きそば|まぜそば|油そば|麺|ちゃんぽん|ビーフン|フォー|冷し中華|冷やし中華|ボロネーゼ/;
+const RX_RICE = /丼|ご飯|ごはん|御飯|ライス|チャーハン|炒飯|カレー|ドリア|おにぎり|おむすび|寿司|すし|いなり|弁当|幕の内/;
+const RX_BREAD = /パン|サンド|バーガー|ロール|ドッグ|ブレッド|エピ|マフィン|ベーグル|クロワッサン|フランス|パニーニ|バンズ/;
+const conbiniMoods = [
+  { k:'wa', label:'和食', test:i => i.genre === 'wa' || i.genre === 'rice' },
+  { k:'western', label:'洋食', test:i => i.genre === 'western' },
+  { k:'asia', label:'中華・アジア', test:i => i.genre === 'asia' },
+  { k:'noodle', label:'麺', test:i => RX_NOODLE.test(i.name) && !/サラダ/.test(i.name) },
+  { k:'rice', label:'ごはん', test:i => RX_RICE.test(i.name + ' ' + (i.cat || '')) && !RX_NOODLE.test(i.name) },
+  { k:'bread', label:'パン', test:i => RX_BREAD.test(i.name + ' ' + (i.cat || '')) },
+];
+const burgerOf = i => (i.parts && i.parts[0]) || i.name;
+const MOODS = {
+  seven: conbiniMoods, lawson: conbiniMoods,
+  mcd: [
+    { k:'chicken', label:'チキン', test:i => /チキン|ナゲット/.test(burgerOf(i)) },
+    { k:'beef', label:'ビーフ', test:i => /ハンバーガー|チーズバーガー|ビッグマック|ビーフ|ベーコンレタス/.test(burgerOf(i)) && !/てりやき/.test(burgerOf(i)) },
+    { k:'pork', label:'ポーク', test:i => /てりやきマック|マックポーク|ソーセージ|グリドル/.test(burgerOf(i)) },
+    { k:'fish', label:'フィッシュ・えび', test:i => /フィレオ|えび/.test(burgerOf(i)) },
+  ],
+  sukiya: [
+    { k:'gyudon', label:'牛丼', test:i => i.cat === 'gyudon' },
+    { k:'curry', label:'カレー', test:i => i.cat === 'curry' },
+    { k:'don', label:'ほかの丼', test:i => i.cat === 'don' || i.cat === 'unagi' },
+    { k:'teishoku', label:'定食', test:i => ['morning','dinner','gyusuki','special'].includes(i.cat) },
+  ],
+  saizeriya: [
+    { k:'pasta', label:'パスタ', test:i => /スパゲ|ペペロン|カルボ|ボロニア|シシリー|アラビアータ|セピア|タラコソース/.test(i.name) },
+    { k:'doria', label:'ドリア・グラタン', test:i => /ドリア|グラタン/.test(i.name) },
+    { k:'pizza', label:'ピザ', test:i => /ピザ/.test(i.name) },
+    { k:'meat', label:'肉料理', test:i => /ハンバーグ|ステーキ|チキン|若鶏|グリル/.test(i.name) },
+  ],
+};
+const moodsOf = ck => MOODS[ck] || [];
+const moodOf = ck => moodsOf(ck).find(m => m.k === (state.mood[ck] || 'any')) || null;
 const defaultBudget = m => ({ breakfast:500, lunch:800, dinner:1000, snack:300, late:600 }[m] || 800);
 const presetsFor = m => m === 'snack' ? [200,300,500,700] : [500,700,1000,1500];
 function guessMeal(){
@@ -707,6 +747,7 @@ const state = {
   meal: guessMeal(),
   res: null,                              // {chain, meal, budget, limit, list:[組み合わせ]}
   sort: 'balance', showAll: false, savedFilter: 'all', savedFit: false, q: '',
+  mood: {},                               // {chain: 気分のキー}（その日だけ。保存しない）
 };
 const persist = () => { store.set('budgets', state.budgets); store.set('allowOver', state.allowOver); store.set('recent', state.recent); store.set('saved', state.saved); store.set('lastBudget', state.lastBudget); };
 const allowance = () => state.allowOver ? ALLOW : 0;
@@ -878,6 +919,16 @@ function viewHome(ck){
       <div class="meal" role="group" aria-label="食べるタイミング">${meals}</div>
     </section>
 
+    ${moodsOf(ck).length ? `<section class="rise" style="--d:.06s;position:relative;margin:14px 0 0">
+      <div class="jp" style="display:flex;align-items:baseline;justify-content:space-between;padding:0 20px 8px">
+        <h2 style="margin:0;font-size:13px;font-weight:700;color:var(--green)">今日の気分</h2>
+        <span style="font-size:12px;color:var(--sub)">メインを絞れます</span>
+      </div>
+      <div role="group" aria-label="今日の気分" style="display:flex;gap:8px;overflow-x:auto;padding:0 20px 2px;scrollbar-width:none">
+        ${[{ k:'any', label:'おまかせ' }, ...moodsOf(ck)].map(md => `<button class="filter" data-act="mood" data-k="${md.k}" aria-pressed="${(state.mood[ck] || 'any') === md.k}">${md.label}</button>`).join('')}
+      </div>
+    </section>` : ''}
+
     <section class="rise card" style="--d:.08s;position:relative;margin:12px 20px 0;padding:16px;border-radius:24px;display:flex;flex-direction:column;gap:12px;box-shadow:var(--shadow)">
       <div class="jp" style="display:flex;align-items:center;justify-content:space-between">
         <h2 style="margin:0;font-size:13px;font-weight:700;color:var(--green)">今回の予算</h2>
@@ -917,7 +968,7 @@ function viewHome(ck){
 
     <div class="bottombar" style="bottom:calc(68px + env(safe-area-inset-bottom));display:flex;flex-direction:column;gap:10px;padding-bottom:12px">
       <div class="jp" style="display:flex;align-items:center;justify-content:space-between;font-size:12px;color:var(--sub2)">
-        <span><b class="num" style="font-size:14px;color:var(--ink)">${b}</b>円 ・ ${E.MEALS[m].label} ・ ${g.label}バランス</span>
+        <span><b class="num" style="font-size:14px;color:var(--ink)">${b}</b>円 ・ ${E.MEALS[m].label}${moodOf(ck) ? ' ・ ' + moodOf(ck).label : ''} ・ ${g.label}バランス</span>
         <span>${state.allowOver ? `＋${ALLOW}円OK` : 'オーバーなし'}</span>
       </div>
       <button class="primary" data-act="search" data-k="${ck}">${ICON.search}バランスのいい1食を探す</button>
@@ -926,13 +977,18 @@ function viewHome(ck){
   </div>`;
 }
 
-function runSearch(ck){
-  const ch = state.chains[ck], m = state.meal, b = budgetOf(ck, m), limit = b + allowance();
-  const r = E.suggest(ch, { meal:m, budget:b, profile:profile(), ratio:state.ratio, limit, topN:5 });
-  state.res = { chain:ck, meal:m, budget:b, limit, list: r.results.map(x => makeCombo(ck, x.items, m, b)) };
+function runSearch(ck, more){
+  const ch = state.chains[ck], m = more ? state.res.meal : state.meal, b = more ? state.res.budget : budgetOf(ck, m), limit = b + allowance();
+  const mood = more ? state.res.mood : moodOf(ck);
+  const seen = more ? state.res.seen : [];
+  const r = E.suggest(ch, { meal:m, budget:b, profile:profile(), ratio:state.ratio, limit, topN:5, mainFilter: mood ? mood.test : null, excludeMains: seen });
+  if (more && !r.results.length) { toast('ほかの案はもうありません'); return false; }
+  const list = r.results.map(x => Object.assign(makeCombo(ck, x.items, m, b), { mainKey: x.mainKey }));
+  state.res = { chain:ck, meal:m, budget:b, limit, mood, list, page: more ? state.res.page + 1 : 1, seen: seen.concat(list.map(x => x.mainKey)) };
   state.sort = 'balance'; state.showAll = false; state.lastBudget = b;
   state.recent = [ck, ...state.recent.filter(x => x !== ck)].slice(0, 10);
   persist();
+  return true;
 }
 function sortedResults(){
   const r = [...(state.res ? state.res.list : [])];
@@ -981,19 +1037,19 @@ function viewResults(){
     </article>`;
   }).join('');
   const rest = list.length - shown.length;
-  const empty = `<div class="card jp" style="padding:24px;text-align:center;color:var(--sub);font-size:14px;line-height:1.7">この予算に合う組み合わせが見つかりませんでした。<br>予算を上げるか、「少しのオーバーはOK」をオンにしてみてください。</div>`;
+  const empty = `<div class="card jp" style="padding:24px;text-align:center;color:var(--sub);font-size:14px;line-height:1.7">この条件に合う組み合わせが見つかりませんでした。<br>${R.mood ? `気分を「おまかせ」にするか、` : ''}予算を上げるか、「少しのオーバーはOK」をオンにしてみてください。</div>`;
   return `<div class="screen">${DECO}
     <header style="position:relative;display:flex;align-items:center;gap:4px;padding:12px 20px 8px 8px">
       <a href="#home/${R.chain}" class="iconbtn" aria-label="条件に戻る">${ICON.back}</a>
       <div class="jp" style="display:flex;flex-direction:column;gap:2px">
         <h1 style="margin:0;font-size:18px;font-weight:700">${R.budget}円で、バランスよく</h1>
-        <span style="font-size:12px;color:var(--sub)">${esc(ch.name)} ・ ${list.length}件の組み合わせが見つかりました</span>
+        <span style="font-size:12px;color:var(--sub)">${esc(ch.name)} ・ ${list.length}件の組み合わせが見つかりました${R.page > 1 ? `（${R.page}回目の案）` : ''}</span>
       </div>
     </header>
     <div style="position:relative;padding:0 20px 12px">
       <a href="#home/${R.chain}" class="jp" style="min-height:48px;padding:6px 6px 6px 14px;border-radius:16px;background:#fff;border:1px solid var(--line);display:flex;align-items:center;gap:8px;color:var(--ink);text-decoration:none">
         <span style="flex-grow:1;display:flex;gap:6px;flex-wrap:wrap">
-          <span class="chip g">${R.budget}円${R.limit > R.budget ? ` ＋${R.limit - R.budget}円OK` : ''}</span><span class="chip">${E.MEALS[R.meal].label}</span><span class="chip">${g.label}</span>
+          <span class="chip g">${R.budget}円${R.limit > R.budget ? ` ＋${R.limit - R.budget}円OK` : ''}</span><span class="chip">${E.MEALS[R.meal].label}</span>${R.mood ? `<span class="chip">${R.mood.label}</span>` : ''}<span class="chip">${g.label}</span>
         </span>
         <span style="height:36px;padding:0 12px;border-radius:10px;background:var(--sep);display:flex;align-items:center;gap:4px;font-size:13px;font-weight:700;white-space:nowrap">${ICON.edit}条件を変更</span>
       </a>
@@ -1004,8 +1060,11 @@ function viewResults(){
       </div>
     </div>` : ''}
     <div style="position:relative;display:flex;flex-direction:column;gap:14px;padding:0 20px">${list.length ? cards : empty}</div>
-    <div style="position:relative;padding:16px 20px calc(24px + env(safe-area-inset-bottom))">
+    <div style="position:relative;padding:16px 20px calc(24px + env(safe-area-inset-bottom));display:flex;flex-direction:column;gap:10px">
       ${rest > 0 ? `<button class="outline" data-act="showall">#4以降を見る（${rest}件）</button>` : ''}
+      ${list.length ? `<button class="outline" data-act="more" style="display:flex;align-items:center;justify-content:center;gap:8px"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M20 11a8 8 0 1 0-2.3 5.7"/><path d="M20 4v7h-7"/></svg>ほかの案を見る</button>
+      <span class="jp" style="font-size:12px;color:var(--sub);text-align:center">今出ているメインを除いて、次の候補を出します</span>` : ''}
+      ${R.page > 1 ? `<button data-act="restart" class="jp" style="height:44px;border:none;background:none;color:var(--green-ink);font-size:14px;font-weight:700;cursor:pointer">最初の案に戻す</button>` : ''}
     </div>
   </div>`;
 }
@@ -1298,6 +1357,9 @@ function route(){
   window.scrollTo(0, keepScroll ? y : 0);
   document.body.style.overflow = name === 'swap' ? 'hidden' : '';
   if (name === 'swap') { const f = document.getElementById('swapTitle'); if (f) f.focus({ preventScroll:true }); }
+  // 気分のボタンが横にはみ出しているときは、選んでいるものが見える位置へ
+  const md = app.querySelector('[data-act=mood][aria-pressed=true]');
+  if (md) { const row = md.parentNode; row.scrollLeft = md.offsetLeft - (row.clientWidth - md.offsetWidth) / 2; }
   const q = document.getElementById('q');
   if (q) q.addEventListener('input', () => { state.q = q.value; document.getElementById('grid').innerHTML = storeGrid(); });
 }
@@ -1312,6 +1374,9 @@ app.addEventListener('click', e => {
   if (act === 'budget') { const v = Math.max(100, Math.min(5000, budgetOf(ck, state.meal) + +el.dataset.d)); setBudget(ck, state.meal, v); rerender(); }
   else if (act === 'preset') { setBudget(ck, state.meal, +el.dataset.v); rerender(); }
   else if (act === 'meal') { state.meal = el.dataset.k; rerender(); }
+  else if (act === 'mood') { state.mood[ck] = el.dataset.k; rerender(); }
+  else if (act === 'more') { if (runSearch(state.res.chain, true)) { route(); window.scrollTo(0, 0); } }
+  else if (act === 'restart') { runSearch(state.res.chain); route(); }
   else if (act === 'search') {
     el.disabled = true; el.lastChild.textContent = '考え中…';
     setTimeout(() => { runSearch(el.dataset.k); location.hash = '#results'; }, 30);

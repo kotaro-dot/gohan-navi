@@ -15,8 +15,8 @@ const store = {
 };
 
 /* ---------- 定数 ---------- */
-const SHORT = { seven:'セブン', lawson:'ローソン', mcd:'マック', sukiya:'すき家', saizeriya:'サイゼ', matsuya:'松屋', mos:'モス', hottomotto:'ほっともっと', nakau:'なか卯', yoshinoya:'吉野家', coco:'ココイチ' };
-const ALIAS = { seven:'セブン せぶん 7 イレブン コンビニ', lawson:'ローソン ろーそん lawson コンビニ', saizeriya:'サイゼリヤ サイゼリア さいぜりや サイゼ ファミレス イタリアン', mcd:'マック マクド まっく mcdonald ハンバーガー', sukiya:'すきや スキヤ 牛丼', matsuya:'まつや マツヤ 牛めし 牛丼 定食 カレー', mos:'もす モス もすばーがー モスバーガー mos ハンバーガー', hottomotto:'ほっともっと ホットモット ほっと hotto 弁当 お弁当', nakau:'なかう ナカウ なか卯 親子丼 うどん 丼', yoshinoya:'よしのや ヨシノヤ 吉野家 牛丼 定食', coco:'ここいち ココイチ coco 壱番屋 カレー' };
+const SHORT = { seven:'セブン', lawson:'ローソン', mcd:'マック', sukiya:'すき家', saizeriya:'サイゼ', matsuya:'松屋', mos:'モス', hottomotto:'ほっともっと', nakau:'なか卯', yoshinoya:'吉野家', coco:'ココイチ', yayoiken:'やよい軒', ootoya:'大戸屋' };
+const ALIAS = { seven:'セブン せぶん 7 イレブン コンビニ', lawson:'ローソン ろーそん lawson コンビニ', saizeriya:'サイゼリヤ サイゼリア さいぜりや サイゼ ファミレス イタリアン', mcd:'マック マクド まっく mcdonald ハンバーガー', sukiya:'すきや スキヤ 牛丼', matsuya:'まつや マツヤ 牛めし 牛丼 定食 カレー', mos:'もす モス もすばーがー モスバーガー mos ハンバーガー', hottomotto:'ほっともっと ホットモット ほっと hotto 弁当 お弁当', nakau:'なかう ナカウ なか卯 親子丼 うどん 丼', yoshinoya:'よしのや ヨシノヤ 吉野家 牛丼 定食', coco:'ここいち ココイチ coco 壱番屋 カレー', yayoiken:'やよいけん ヤヨイケン やよい軒 定食', ootoya:'おおとや オオトヤ 大戸屋 定食' };
 const GOALS = { lose:{label:'減量', desc:'カロリー控えめ・たんぱく質しっかり'}, keep:{label:'維持', desc:'今の体重をキープ'}, gain:{label:'増量', desc:'カロリー多め・しっかり食べる'} };
 const ACTS = { low:'低め', mid:'ふつう', high:'高め' };
 const MEAL_KEYS = ['breakfast','lunch','dinner','snack','late'];
@@ -87,6 +87,20 @@ const MOODS = {
     { k:'sea', label:'魚介', test:i => /エビ|えび|あさり|イカ|海の幸|フィッシュ|カキ/.test(i.name) },
     { k:'veg', label:'野菜・チーズ', test:i => /やさい|野菜|なす|ほうれん草|きのこ|チーズ|ベジ|納豆|スクランブル|かぼちゃ/.test(i.name) },
     { k:'noodle', label:'麺', test:i => i.cat === 'noodle' },
+  ],
+  yayoiken: [
+    { k:'meat', label:'肉', test:i => /しょうが焼|肉野菜|すき焼|ポーク|ステーキ|ビーフ|味噌かつ|とじ/.test(i.name) },
+    { k:'chicken', label:'から揚げ・チキン', test:i => /から揚げ|チキン|とり天|親子/.test(i.name) },
+    { k:'hamburg', label:'ハンバーグ', test:i => /ハンバーグ/.test(i.name) },
+    { k:'fish', label:'魚', test:i => /サバ|鮭|しゃけ|ほっけ|焼魚|かき|エビ|まぐろ|アジ/.test(i.name) },
+    { k:'morning', label:'朝食', test:i => /朝食$/.test(i.name) },
+  ],
+  ootoya: [
+    { k:'chicken', label:'鶏', test:i => /鶏|チキン|唐揚|油淋|親子/.test(i.name) },
+    { k:'pork', label:'豚・牛', test:i => /豚|ポーク|かつ|牛|生姜焼/.test(i.name) && !/チキン/.test(i.name) },
+    { k:'fish', label:'魚', test:i => /ほっけ|さば|鯖|鱈|メヌケ|アジ|まぐろ|海老|牡蠣/.test(i.name) },
+    { k:'don', label:'丼・麺', test:i => /丼|重|麺|蕎麦|うどん/.test(i.name) },
+    { k:'light', label:'軽め・単品', test:i => i.single === true },
   ],
   saizeriya: [
     { k:'pasta', label:'パスタ', test:i => /スパゲ|ペペロン|カルボ|ボロニア|シシリー|アラビアータ|セピア|タラコソース/.test(i.name) },

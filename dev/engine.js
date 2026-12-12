@@ -298,6 +298,21 @@
         logo: "https://www.ichibanya.co.jp/assets/images/common/ogp.png", logoBg: "#f4f1e9",
         logoFit: { scale: 2.1, x: 0, y: 0 }, sub: "ライス300g", items, sets: [] };
     }
+    if (C.yayoiken) {
+      // 定食はごはん（白米・おかわり自由）とみそ汁付き（miso）。価格は都道府県ごと
+      const items = C.yayoiken.items.map(i => ({ ...i, chain: "yayoiken", displayName: i.name }));
+      chains.yayoiken = { key: "yayoiken", name: C.yayoiken.name, short: "や", color: "#e60012",
+        logo: "https://www.yayoiken.com/img/logo.svg", logoFit: { scale: 0.88, x: 0, y: 0 },
+        sub: (C.yayoiken.region || "東京都") + "の価格", items, sets: [] };
+    }
+    if (C.ootoya) {
+      // 定食（ご飯・味噌汁・漬物付き）と単品を別の商品にしている。価格は店舗ごと
+      const items = C.ootoya.items.map(i => ({ ...i, chain: "ootoya", displayName: i.displayName || i.name }));
+      chains.ootoya = { key: "ootoya", name: C.ootoya.name, short: "大", color: "#0b196e",
+        // ロゴはフッターのSVG（上に「からだにうまい。」の文字）。紺の四角がタイルいっぱいになるよう拡大して中心を合わせる
+        logo: "https://www.ootoya.com/img/logo-footer-ootoya.svg", logoBg: "#0b196e", logoFit: { scale: 1.6, x: 0.5, y: -6.5 },
+        sub: (C.ootoya.store || "東京都の店舗") + "の価格", items, sets: [] };
+    }
     return chains;
   }
 
@@ -317,7 +332,7 @@
       if (dp.includes("昼")) return meal === "lunch";
       return meal !== "breakfast";
     }
-    if (chain === "matsuya" || chain === "mos" || chain === "nakau" || chain === "yoshinoya") {
+    if (chain === "matsuya" || chain === "mos" || chain === "nakau" || chain === "yoshinoya" || chain === "yayoiken" || chain === "ootoya") {
       if (dp.includes("朝")) return meal === "breakfast";
       if (dp.includes("昼")) return meal === "lunch";
       if (dp.includes("夕")) return meal === "dinner" || meal === "late" || meal === "snack";   // 15時から販売など
@@ -342,7 +357,7 @@
       if (chainKey === "matsuya") return [[{ roles: ["サイド", "汁物", "デザート"], min: 1, max: 2 }]];
       if (chainKey === "mos") return [[{ roles: ["サイド", "汁物", "デザート", "バーガー"], min: 1, max: 2 }]];
       if (chainKey === "hottomotto") return [[{ roles: ["サイド", "汁物", "デザート"], min: 1, max: 2 }]];
-      if (chainKey === "nakau" || chainKey === "yoshinoya") return [[{ roles: ["サイド", "汁物", "デザート"], min: 1, max: 2 }]];
+      if (chainKey === "nakau" || chainKey === "yoshinoya" || chainKey === "yayoiken" || chainKey === "ootoya") return [[{ roles: ["サイド", "汁物", "デザート"], min: 1, max: 2 }]];
       if (chainKey === "coco") return [[{ roles: ["サイド", "デザート", "飲み物"], min: 1, max: 2 }]];
       return [[{ roles: ["サイド", "汁物", "飲み物"], min: 1, max: 2 }]];
     }
@@ -396,6 +411,10 @@
     if (chainKey === "coco") return [
       // カレー（麺）1つ＋トッピング1つまで＋サラダ・サイド
       [{ roles: ["メイン"], min: 1, max: 1 }, { roles: ["カレートッピング"], min: 0, max: 1 }, { roles: ["サイド"], min: 0, max: 2 }, { roles: ["飲み物"], min: 0, max: 1 }, ...dessert],
+    ];
+    if (chainKey === "yayoiken" || chainKey === "ootoya") return [
+      // 定食（ごはん・みそ汁付き）か単品・丼1つ＋小鉢・おかず。単品にはご飯・汁物を付けられる
+      [{ roles: ["メイン"], min: 1, max: 1 }, { roles: ["汁物"], min: 0, max: 1 }, { roles: ["サイド"], min: 0, max: 2 }, { roles: ["ごはん"], min: 0, max: 1, needNoRice: true }, ...dessert],
     ];
     if (chainKey === "hottomotto") return [
       // お弁当（ごはん付き）かおかずのみ＋白ごはん。カップスープ・サイドを足せる

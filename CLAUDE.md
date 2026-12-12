@@ -3,7 +3,7 @@
 ## 構成
 - `index.html` は **生成物**。編集するのは `dev/src.html`（画面）と `dev/engine.js`（提案エンジン）で、`python3 dev/build.py` で作り直す
 - `food_data.json` は `tools/meal_data_fetch.ipynb`（Google Colab）で作る。**ノートブック本体が正**（`dev/build_notebook.py` は初版の生成スクリプトで、以降の追加はノートブックを直接編集している）
-- ローソンの取得処理：`dev/lawson/lawson.py`、サイゼリヤ：`dev/saizeriya/saizeriya.py`、松屋：`dev/matsuya/matsuya.py`、モス：`dev/mos/mos.py`、ほっともっと：`dev/hottomotto/hottomotto.py`、なか卯：`dev/nakau/nakau.py`、吉野家：`dev/yoshinoya/yoshinoya.py`（PDFの読み取りだけは `yoshinoya_pdf.py` にも）、ココイチ：`dev/coco/coco.py`（ノートブックに同じコード）
+- ローソンの取得処理：`dev/lawson/lawson.py`、サイゼリヤ：`dev/saizeriya/saizeriya.py`、松屋：`dev/matsuya/matsuya.py`、モス：`dev/mos/mos.py`、ほっともっと：`dev/hottomotto/hottomotto.py`、なか卯：`dev/nakau/nakau.py`、吉野家：`dev/yoshinoya/yoshinoya.py`（PDFの読み取りだけは `yoshinoya_pdf.py` にも）、ココイチ：`dev/coco/coco.py`、やよい軒：`dev/yayoiken/yayoiken.py`、大戸屋：`dev/ootoya/ootoya.py`（ノートブックに同じコード）
 - ノートブックは「設定」セルの `UPDATE` に書いた店舗だけ取得し、ほかの店舗は公開中の `food_data.json` を引き継ぐ
 - すき家の栄養PDF読み取り：`dev/sukiya/parse_pdf.py`、Webの価格との結びつけ：`dev/sukiya/match.py`（ノートブックに同じコードが入っている）
 - 動作確認：`node dev/test.js`（提案結果をコンソールに出す）
@@ -28,4 +28,6 @@
 - なか卯：栄養は公式PDF（images.zensho.co.jp/materials/nakau/allergen/nutrition.pdf、すき家と同じ表なので読み取り方も同じ）、価格・写真は商品ページ（/jp/menu/detail/in/<id>.html：tbody.size にサイズ別価格、tbody.setmenu にセット、写真は spo-contents.zensho.com）。丼のセット（温小うどん＆とり天など）とうどんのセット（親子丼(小盛)など）は、部品の栄養を足して `role:"サイドセット"`・`setCat:"don"/"udon"` の商品にする。朝食の「〜納豆朝食」などPDFにない組み合わせは、元の朝食＋小鉢で計算。ロゴは /jp/resource/img/logo.png（3093px）
 - 吉野家：栄養は公式PDF（/pdf/allergy/ の日本語のページ。名前とカテゴリが縦書きなので、文字の位置（x座標）で列を分ける）、価格（1つ目の .menu__price__table が店内価格）・写真（og:image）は商品ページ（/menu/<カテゴリ>/<名前>/）。「チーズ牛丼」などは元の丼＋トッピング、「キムチセット」は キムチ＋みそ汁。定食・膳・朝食はみそ汁付き（`miso`）、汁物と「〜セット」は `isMiso`（重ねない）。沖縄だけの商品・ファミリーパック・お酒・お子様は除く。ロゴは公式SVG（/assets/images/logo.svg）
 - CoCo壱番屋：栄養は公式PDF（/menu/pdf/nutrition.pdf、文字の行で読める）。カレーはライス300g（店の標準・Webの価格も300g）。ほかのライス量はソースの量も変わり公式の栄養がないので扱わない。価格・写真はメニュー一覧（/menu/list.html?cid=…、写真は _370 を _1200 にした大きい版）とトッピングのページ（/menu/topping.html）。トッピングは `role:"カレートッピング"`（engine側で付け替え）でカレーに1つまで。スモールカレー・夜定食・お子さま・テイクアウト専用は除く。ロゴは公式の ogp.png（1200×630、丸いロゴが真ん中）を `logoBg:"#f4f1e9"`・scale 2.1 で拡大して表示
+- やよい軒：ほっともっとと同じ会社でサイトの作りも近い。メニュー一覧（/menu_list/index/<都道府県番号>、ノートブックの `YK_PREF`）→商品ページ（/menu_list/view/<都道府県>/<id>）に税込価格（.c-page-sub__menu-detail-price-num）・栄養（#nutrition の1つ目のタブ＝白米。項目名に「⽩」などの互換文字があるので NFKC でそろえる、食物繊維まで）・写真（/files/menu_img/<id>.jpg、500px）。定食・御膳・朝食はごはん（おかわり自由）とみそ汁付き（`miso`）。テイクアウト・おかずのみ・お子様・お酒は除く。ロゴは公式SVG（/img/logo.svg）
+- 大戸屋：メニューは店舗ごと（/menu_list/index/<店舗番号>、ノートブックの `OD_STORE`、初期値27186＝池袋東口店）。一覧のカード（a.c-card-01）に定食の価格と単品の価格、商品ページに栄養（タブ「ご飯」「五穀ご飯」「単品」、炭水化物は糖質＋食物繊維で計算）、写真は /files/menu_img/<id>.jpg（1000px）。定食（ご飯・味噌汁・漬物付き、`miso`）と単品（`single:true`、displayName に「（単品）」）を別の商品にする。朝定食は栄養の掲載がないので入らない。キッズ・お酒は除く。ロゴはフッターのSVG（/img/logo-footer-ootoya.svg、上に「からだにうまい。」の文字）を紺の背景（logoBg #0b196e）で拡大し、紺の四角がタイルいっぱいになるようにしている（scale 1.6、y -6.5%）
 - ケンタッキー：公式の栄養PDFはあるが robots で自動取得が禁止。入れるならPDFを手動でアップロードしてもらう。デニーズ：2026-12時点で公式サイトに栄養の掲載が見当たらない

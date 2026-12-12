@@ -172,7 +172,7 @@ function renderHome() {
       <p class="note" style="margin-top:18px">データ更新日：${esc(state.updated)}<br>価格・栄養は各社公式サイトの掲載値です。店舗により異なる場合があります。</p>
     </div>`;
   const grid = document.getElementById("grid");
-  const ALIAS = { seven: "セブン せぶん 7 イレブン コンビニ", lawson: "ローソン ろーそん lawson コンビニ", saizeriya: "サイゼリヤ サイゼリア さいぜりや サイゼ ファミレス イタリアン", mcd: "マック マクド まっく mcdonald ハンバーガー", sukiya: "すきや スキヤ 牛丼", matsuya: "まつや マツヤ 牛めし 牛丼 定食 カレー", mos: "もす モス もすばーがー モスバーガー mos ハンバーガー", hottomotto: "ほっともっと ホットモット ほっと hotto 弁当 お弁当", nakau: "なかう ナカウ なか卯 親子丼 うどん 丼", yoshinoya: "よしのや ヨシノヤ 吉野家 牛丼 定食", coco: "ここいち ココイチ coco 壱番屋 カレー" };
+  const ALIAS = { seven: "セブン せぶん 7 イレブン コンビニ", lawson: "ローソン ろーそん lawson コンビニ", saizeriya: "サイゼリヤ サイゼリア さいぜりや サイゼ ファミレス イタリアン", mcd: "マック マクド まっく mcdonald ハンバーガー", sukiya: "すきや スキヤ 牛丼", matsuya: "まつや マツヤ 牛めし 牛丼 定食 カレー", mos: "もす モス もすばーがー モスバーガー mos ハンバーガー", hottomotto: "ほっともっと ホットモット ほっと hotto 弁当 お弁当", nakau: "なかう ナカウ なか卯 親子丼 うどん 丼", yoshinoya: "よしのや ヨシノヤ 吉野家 牛丼 定食", coco: "ここいち ココイチ coco 壱番屋 カレー", yayoiken: "やよいけん ヤヨイケン やよい軒 定食", ootoya: "おおとや オオトヤ 大戸屋 定食" };
   const draw = q => {
     const qq = q.trim().toLowerCase();
     const shown = list.filter(c => !qq || (c.name + " " + (ALIAS[c.key] || "")).toLowerCase().includes(qq));

@@ -385,7 +385,7 @@ header.bar h1{font-size:18px;line-height:1.4;margin:0;flex:1;min-width:0;white-s
     const { meal, budget, profile, ratio, pinned = [], allowDessert = false, caloricDrinks = false, flexible = false, topN = 5 } = opts;
     const okDrink = d => caloricDrinks || d.kcal <= 15;
     const target = { ...mealTarget(profile, meal, ratio), pfcWeight: chain.pfcEstimated ? 0.5 : 1 };
-    const limit = budget * 1.1;                     // 1割までの超過はOK
+    const limit = opts.limit != null ? opts.limit : budget * 1.1;   // 指定がなければ1割までの超過はOK
     const tpls = templates(chain.key, meal, { allowDessert, flexible });
 
     // 使える商品
@@ -518,7 +518,44 @@ header.bar h1{font-size:18px;line-height:1.4;margin:0;flex:1;min-width:0;white-s
     return out;
   }
 
-  const API = { dailyTarget, mealTarget, prepare, suggest, MEALS, DEFAULT_RATIO, availableAt };
+  // ---------- 組み合わせの評価（suggest と同じ式。小さいほど良い） ----------
+  function evaluate(items, target, goal, budget) {
+    const t = totals(items);
+    return score(t, target, goal) + 0.015 * items.length + 0.6 * Math.max(0, t.price - budget) / budget;
+  }
+
+  // ---------- 1品だけ差し替えの候補 ----------
+  // items の k 番目と入れ替えられる商品を、評価の良い順に返す（今の商品を先頭に含む）
+  function swapCandidates(chain, items, k, opts) {
+    const { meal, budget, profile, ratio, limit = budget * 1.1, caloricDrinks = false, max = 8 } = opts;
+    const target = { ...mealTarget(profile, meal, ratio), pfcWeight: chain.pfcEstimated ? 0.5 : 1 };
+    const cur = items[k], others = items.filter((_, j) => j !== k);
+    const okDrink = d => caloricDrinks || d.kcal <= 15;
+    let pool;
+    if (cur.role === "__set") pool = expandMcdSets(chain, meal, { okDrink, allowDessert: false, flexible: false });
+    else if (cur.role === "__sukiset") pool = (chain.setsByCat && chain.setsByCat[cur.setCat] || []).map(s => ({ id: `sukiset-${cur.setCat}-${s.name}`, role: "__sukiset", chain: "sukiya", setCat: cur.setCat,
+      name: s.name, displayName: s.name, price: s.add, kcal: s.kcal, p: s.p, f: s.f, c: s.c, salt: s.salt }));
+    else pool = chain.items.filter(i => i.role === cur.role && availableAt(i, chain.key, meal) && (i.role !== "飲み物" || okDrink(i))
+      && (chain.key !== "sukiya" || i.cat === cur.cat));
+    const usedIds = new Set(others.map(i => i.id));
+    const othersPrice = sum(others, "price");
+    const conbini = chain.key === "seven" || chain.key === "lawson";
+    const list = pool.filter(c => c.id === cur.id || (!usedIds.has(c.id) && othersPrice + c.price <= limit
+      && (!conbini || genresOk([...others, c].map(i => i.genre)))));
+    const rows = dedupe(list, c => c.id).map(c => {
+      const next = items.map((x, j) => j === k ? c : x);
+      return { item: c, items: next, ...totals(next), score: evaluate(next, target, profile.goal, budget) };
+    });
+    // マックのセットは「セット名＋バーガー」ごとに一番良い1つだけ（飲み物違いを並べない）
+    const keyOf = c => c.role === "__set" ? c.name + "|" + (c.parts || [])[0] : c.id;
+    const now = rows.find(r => r.item.id === cur.id);
+    const seenK = new Set([keyOf(cur)]);
+    const rest = rows.filter(r => r.item.id !== cur.id).sort((a, b) => a.score - b.score)
+      .filter(r => { const kk = keyOf(r.item); if (seenK.has(kk)) return false; seenK.add(kk); return true; }).slice(0, max);
+    return { target, current: now || { item: cur, items, ...totals(items), score: evaluate(items, target, profile.goal, budget) }, candidates: rest };
+  }
+
+  const API = { dailyTarget, mealTarget, prepare, suggest, MEALS, DEFAULT_RATIO, availableAt, evaluate, totals, swapCandidates };
   if (typeof module !== "undefined") module.exports = API; else root.MealEngine = API;
 })(typeof window !== "undefined" ? window : globalThis);
 

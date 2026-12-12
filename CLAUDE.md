@@ -7,7 +7,7 @@
 - ノートブックは「設定」セルの `UPDATE` に書いた店舗だけ取得し、ほかの店舗は公開中の `food_data.json` を引き継ぐ
 - すき家の栄養PDF読み取り：`dev/sukiya/parse_pdf.py`、Webの価格との結びつけ：`dev/sukiya/match.py`（ノートブックに同じコードが入っている）
 - 動作確認：`node dev/test.js`（提案結果をコンソールに出す）
-- **新UI「Bowlet」**：`bowlet/`（index.html 1ファイル＋manifest・sw・アイコン）。デザイン仕様は Bowlet デザイン仕様書（原本：Claudeのデザインキャンバス）。今は**仮データ**で動く。`TODO(データ接続)` が実データ・engine.js につなぐ場所、`TODO(未確定)` は仕様が未確定の項目（スコアの式・履歴・商品画像）。つなぎ終わったらトップの index.html と入れ替える
+- **新UI「Bowlet」**：`bowlet/index.html` は**生成物**。編集するのは `dev/bowlet_head.html`（見た目・スプラッシュ）と `dev/bowlet_app.js`（画面と操作）で、`python3 dev/build.py` で engine.js と一緒に組み立てる（トップの index.html も同時に作られる）。データは `../food_data.json` を読む。流れは「お店を選ぶ（現行アプリと同じ検索バー＋ロゴタイル）→条件（食事の時間・予算）→提案→詳細→1品差し替え」。差し替え候補は engine.js の `swapCandidates()`。`TODO(未確定)` はスコアの式（今はエンジンの評価を仮に0〜100へ変換）と履歴。現行アプリの「必ず入れる」・ジュース等の設定・メニュー一覧はまだ移していない
 
 ## 店舗（チェーン）を追加するときの決まり
 - **店舗アイコンは必ず高画質の画像を使う**（SVGが最優先。なければ公式サイトの一番大きいPNG、目安256px以上）。低解像度のfaviconは使わない

@@ -1,0 +1,698 @@
+/* =========================================================
+   Bowlet UI（実データ版）
+   データ：../food_data.json　提案：engine.js（MealEngine）
+   ========================================================= */
+(function () {
+'use strict';
+const E = window.MealEngine;
+
+/* ---------- 保存（localStorage が使えないときはメモリだけ） ---------- */
+const store = {
+  get(k, d){ try{ const v = localStorage.getItem('bowlet.'+k); return v ? JSON.parse(v) : d; }catch(e){ return d; } },
+  set(k, v){ try{ localStorage.setItem('bowlet.'+k, JSON.stringify(v)); }catch(e){} },
+  // 現行アプリ（ごはん予算ナビ）の保存データ。同じサイトなので読める
+  old(k, d){ try{ const v = localStorage.getItem('gyn_'+k); return v ? JSON.parse(v) : d; }catch(e){ return d; } },
+};
+
+/* ---------- 定数 ---------- */
+const SHORT = { seven:'セブン', lawson:'ローソン', mcd:'マック', sukiya:'すき家', saizeriya:'サイゼ' };
+const ALIAS = { seven:'セブン せぶん 7 イレブン コンビニ', lawson:'ローソン ろーそん lawson コンビニ', saizeriya:'サイゼリヤ サイゼリア さいぜりや サイゼ ファミレス イタリアン', mcd:'マック マクド まっく mcdonald ハンバーガー', sukiya:'すきや スキヤ 牛丼' };
+const GOALS = { lose:{label:'減量', desc:'カロリー控えめ・たんぱく質しっかり'}, keep:{label:'維持', desc:'今の体重をキープ'}, gain:{label:'増量', desc:'カロリー多め・しっかり食べる'} };
+const ACTS = { low:'低め', mid:'ふつう', high:'高め' };
+const MEAL_KEYS = ['breakfast','lunch','dinner','snack','late'];
+const ALLOW = 50; // 許容額（初期値50円）
+const defaultBudget = m => ({ breakfast:500, lunch:800, dinner:1000, snack:300, late:600 }[m] || 800);
+const presetsFor = m => m === 'snack' ? [200,300,500,700] : [500,700,1000,1500];
+function guessMeal(){
+  const h = new Date().getHours();
+  if (h >= 4 && h < 10) return 'breakfast'; if (h >= 10 && h < 15) return 'lunch';
+  if (h >= 15 && h < 17) return 'snack'; if (h >= 17 && h < 22) return 'dinner'; return 'late';
+}
+
+/* ---------- 状態 ---------- */
+const state = {
+  chains: {}, updated: '', loaded: false, error: false,
+  profile: store.get('profile', null) || store.old('profile', null),
+  ratio: store.old('ratio', null) || { ...E.DEFAULT_RATIO },
+  budgets: store.get('budgets', {}),      // {chain:{meal:円}}
+  allowOver: store.get('allowOver', true),
+  recent: store.get('recent', []),
+  saved: store.get('saved', []),          // [{id, chain, meal, budget, items:[商品], savedAt}]
+  lastBudget: store.get('lastBudget', 700),
+  meal: guessMeal(),
+  res: null,                              // {chain, meal, budget, limit, list:[組み合わせ]}
+  sort: 'balance', showAll: false, savedFilter: 'all', savedFit: false, q: '',
+};
+const persist = () => { store.set('budgets', state.budgets); store.set('allowOver', state.allowOver); store.set('recent', state.recent); store.set('saved', state.saved); store.set('lastBudget', state.lastBudget); };
+const allowance = () => state.allowOver ? ALLOW : 0;
+const budgetOf = (ck, m) => (state.budgets[ck] && state.budgets[ck][m]) || defaultBudget(m);
+const setBudget = (ck, m, v) => { (state.budgets[ck] = state.budgets[ck] || {})[m] = v; persist(); };
+const profile = () => state.profile || { sex:'male', age:21, height:170, weight:65, activity:'mid', goal:'lose' };
+
+/* ---------- 目標・評価 ---------- */
+const mealTarget = (m) => E.mealTarget(profile(), m, state.ratio);
+const pct = t => { const e = t.P*4 + t.F*9 + t.C*4 || 1; const P = Math.round(t.P*4/e*100), F = Math.round(t.F*9/e*100); return [P, F, 100-P-F]; };
+const ratio = c => { const e = c.p*4 + c.f*9 + c.c*4 || 1; const P = Math.round(c.p*4/e*100), F = Math.round(c.f*9/e*100); return [P, F, 100-P-F]; };
+// TODO(未確定): バランスのスコア（0〜100）の計算式は未確定。今はエンジンの評価（小さいほど良い）を仮に0〜100へ置き換えている
+const balance = s => Math.max(0, Math.min(100, Math.round(100 * Math.exp(-0.6 * s))));
+function makeCombo(ck, items, meal, budget){
+  const t = E.totals(items), tg = { ...mealTarget(meal), pfcWeight: state.chains[ck] && state.chains[ck].pfcEstimated ? 0.5 : 1 };
+  const s = E.evaluate(items, tg, profile().goal, budget);
+  return { key: ck + ':' + items.map(i => i.id).join('+'), chain: ck, items, ...t, s, bal: balance(s) };
+}
+// 保存用に商品を小さく写す
+const snap = i => { const o = {}; for (const k of ['id','role','name','displayName','parts','price','kcal','p','f','c','fiber','salt','img','genre','setCat','cat','chain','pfc_est']) if (i[k] !== undefined) o[k] = i[k]; return o; };
+
+/* ---------- 表示の部品 ---------- */
+const esc = s => String(s ?? '').replace(/[&<>"']/g, m => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[m]));
+const r0 = n => Math.round(n || 0);
+const yen = n => `${r0(n)}<span class="jp" style="font-size:.45em;font-weight:700;margin-left:2px">円</span>`;
+const nameOf = i => i.displayName || i.name;
+const ICON = {
+  back:'<svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M15 18l-6-6 6-6"/></svg>',
+  chev:'<svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M9 6l6 6-6 6"/></svg>',
+  bookmark:f => `<svg width="20" height="20" viewBox="0 0 24 24" fill="${f?'currentColor':'none'}" stroke="currentColor" stroke-width="1.8" stroke-linejoin="round" aria-hidden="true"><path d="M6 3h12v18l-6-4-6 4z"/></svg>`,
+  swap:'<svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M7 4L3 8l4 4"/><path d="M3 8h13a4 4 0 0 1 4 4"/><path d="M17 20l4-4-4-4"/><path d="M21 16H8a4 4 0 0 1-4-4"/></svg>',
+  close:'<svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" aria-hidden="true"><path d="M6 6l12 12M18 6L6 18"/></svg>',
+  user:'<svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" aria-hidden="true"><circle cx="12" cy="8" r="4"/><path d="M4 21c0-4 3.6-7 8-7s8 3 8 7"/></svg>',
+  search:'<svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="11" cy="11" r="7"/><path d="M20 20l-3.5-3.5"/></svg>',
+  ok:'<svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 12l5 5 9-10"/></svg>',
+  edit:'<svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 20h4L19 9l-4-4L4 16z"/></svg>',
+  check:'<svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 12l5 5 9-10"/></svg>',
+};
+const LOGO = s => `<svg aria-hidden="true" width="${s}" height="${s}" viewBox="0 0 100 100"><circle cx="50" cy="50" r="33" fill="none" stroke="#178A4F" stroke-width="5"/><circle cx="41" cy="47" r="7" fill="#E8664D"/><circle cx="59" cy="47" r="7" fill="#3D6FD8"/><circle cx="50" cy="35" r="7" fill="#F2B33D"/><path d="M27 54 H73 A23 20 0 0 1 27 54 Z" fill="#178A4F" stroke="#F5F8F5" stroke-width="3"/></svg>`;
+const DECO = `<svg aria-hidden="true" width="300" height="300" viewBox="0 0 300 300" class="deco" style="right:-150px;top:-110px"><circle cx="150" cy="150" r="140"/><circle cx="150" cy="150" r="95"/></svg>`;
+// チェーンのロゴ（現行アプリと同じ：logoFit で大きさと位置を補正。読み込めないときは文字のマス）
+function logoStyle(c){ const f = c.logoFit || { scale:0.8, x:0, y:0 }; return `width:${f.scale*100}%;height:${f.scale*100}%;transform:translate(${f.x}%,${f.y}%)`; }
+function logoTile(c, cls){
+  const fb = `<div class="logo ${cls||''}" style="background:${c.color}">${esc(c.short)}</div>`;
+  if (!c.logo) return fb;
+  return `<div class="logo img ${cls||''}"><img src="${esc(c.logo)}" alt="" style="${logoStyle(c)}" onerror="this.parentNode.outerHTML='${fb.replace(/"/g,'&quot;')}'"></div>`;
+}
+// 商品写真（読み込めないときは商品名）
+function pic(it, style, ck){
+  const cls = 'ph' + (it.img ? ' has' : '') + ((ck || it.chain) === 'mcd' ? ' contain' : '');
+  return `<div class="${cls}" style="${style}">${it.img ? `<img src="${esc(it.img)}" alt="" loading="lazy" decoding="async" onerror="this.parentNode.classList.remove('has');this.remove()">` : ''}<span>${esc(nameOf(it))}</span></div>`;
+}
+function ring(kind, val, size){
+  const big = kind === 84, r = big ? 34 : 15, vb = big ? 84 : 38, C = big ? 213.6 : 94.25, cx = vb/2, w = big ? 84 : size;
+  return `<svg aria-hidden="true" width="${w}" height="${w}" viewBox="0 0 ${vb} ${vb}"><circle cx="${cx}" cy="${cx}" r="${r}" fill="none" stroke="#E3EEE6" stroke-width="${big?8:5}"/><circle class="${big?'ring84':'ring38'}" cx="${cx}" cy="${cx}" r="${r}" fill="none" stroke="#178A4F" stroke-width="${big?8:5}" stroke-linecap="round" stroke-dasharray="${C}" stroke-dashoffset="${(C*(1-Math.max(0,Math.min(1,val)))).toFixed(1)}" transform="rotate(-90 ${cx} ${cx})"/></svg>`;
+}
+function pfcBar(r, h, grow){
+  return `<div class="pfc ${grow?'grow':''}" style="height:${h}px" role="img" aria-label="P ${r[0]}% F ${r[1]}% C ${r[2]}%"><span style="width:${r[0]}%;background:var(--p)"></span><span style="width:${r[1]}%;background:var(--f)"></span><span style="width:${r[2]}%;background:var(--c)"></span></div>`;
+}
+function tabs(cur){
+  const a = (k, href, label, svg) => `<a href="${href}" ${cur===k?'aria-current="page"':''}><span>${svg(cur===k)}</span>${label}</a>`;
+  return `<nav class="tabs" aria-label="メイン">
+    ${a('home','#stores','ホーム', () => '<svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 11l9-7 9 7v9a1 1 0 0 1-1 1h-5v-6h-6v6H4a1 1 0 0 1-1-1z"/></svg>')}
+    ${a('saved','#saved','保存', f => `<svg width="22" height="22" viewBox="0 0 24 24" fill="${f?'currentColor':'none'}" stroke="currentColor" stroke-width="2" stroke-linejoin="round" aria-hidden="true"><path d="M6 3h12v18l-6-4-6 4z"/></svg>`)}
+    ${a('history','#history','履歴', () => '<svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="9"/><path d="M12 7v5l3 2"/></svg>')}
+  </nav>`;
+}
+function budgetLabel(price, b){
+  if (price <= b) return `<span class="chip g">予算内 あと${r0(b - price)}円</span>`;
+  return `<span class="chip o">＋${r0(price - b)}円（許容内）</span>`;
+}
+function budgetBar(price, b, allow){
+  const max = b + Math.max(allow, price - b, 0) || 1;
+  const inW = Math.min(price, b) / max * 100, overW = Math.max(0, price - b) / max * 100, mark = b / max * 100;
+  return `<div style="position:relative;height:10px;border-radius:5px;background:var(--sep)" role="img" aria-label="予算${b}円のうち${r0(price)}円">
+    <div class="grow" style="position:absolute;left:0;top:0;width:${inW}%;height:10px;border-radius:${overW?'5px 0 0 5px':'5px'};background:var(--green)"></div>
+    ${overW ? `<div class="grow" style="position:absolute;left:${mark}%;top:0;width:${overW}%;height:10px;border-radius:0 5px 5px 0;background:var(--over-bar)"></div>` : ''}
+    ${mark < 100 ? `<div style="position:absolute;left:calc(${mark}% - 1px);top:-3px;width:2px;height:16px;border-radius:1px;background:var(--ink)"></div>` : ''}
+  </div>`;
+}
+const GENRE = { wa:'和食', western:'洋食', asia:'中華・アジア', rice:'和食' };
+function tagsOf(c){
+  const ch = state.chains[c.chain], out = [ch ? ch.name : c.chain];
+  if (c.chain === 'seven' || c.chain === 'lawson') { const g = c.items.map(i => i.genre).find(Boolean); if (g) out.push(GENRE[g]); }
+  if (c.chain === 'mcd' && c.items.some(i => i.role === '__set')) out.push('セット');
+  if (c.chain === 'saizeriya') out.push('PFCは推定');
+  return out;
+}
+const comboName = c => c.items.map(i => i.parts ? `${i.name}（${i.parts.slice(1).join('・')}）` : nameOf(i)).join(' ＋ ');
+const isSaved = key => state.saved.some(s => s.id === key);
+function toggleSave(c, meal, budget){
+  if (isSaved(c.key)) { state.saved = state.saved.filter(s => s.id !== c.key); toast('保存を外しました'); }
+  else { state.saved.unshift({ id:c.key, chain:c.chain, meal, budget, items:c.items.map(snap), savedAt:Date.now() }); toast('保存しました'); }
+  persist();
+}
+function toast(msg){ const t = document.getElementById('toast'); if (!t) return; t.textContent = msg; t.classList.add('show'); clearTimeout(toast._t); toast._t = setTimeout(() => t.classList.remove('show'), 1600); }
+
+/* =========================================================
+   画面
+   ========================================================= */
+// お店を選ぶ（現行アプリと同じ：検索バー＋ロゴのタイル）
+function viewStores(){
+  return `<div class="screen">
+    <svg aria-hidden="true" width="340" height="340" viewBox="0 0 340 340" class="deco" style="right:-150px;top:20px"><circle cx="170" cy="170" r="160"/><circle cx="170" cy="170" r="110"/><g class="orbit"><circle cx="170" cy="10" r="5" fill="#178A4F" stroke="none"/></g></svg>
+    <header class="rise" style="position:relative;display:flex;align-items:center;justify-content:space-between;padding:14px 12px 0 20px">
+      <div style="display:flex;align-items:center;gap:8px">${LOGO(30)}<span style="font-size:20px;font-weight:800;letter-spacing:-0.02em">Bowlet</span></div>
+      <a href="#profile" class="iconbtn" aria-label="プロフィール設定" style="background:#fff;border:1px solid var(--line)">${ICON.user}</a>
+    </header>
+    <div class="rise jp" style="--d:.08s;position:relative;padding:22px 20px 14px">
+      <h1 style="margin:0 0 4px;font-size:22px;font-weight:700">どのお店で食べる？</h1>
+      <p style="margin:0;font-size:13px;color:var(--sub)">お店を選ぶと、予算に合う1食を探せます</p>
+    </div>
+    <div class="rise" style="--d:.16s;position:relative;padding:0 20px 14px">
+      <label style="position:relative;display:block">
+        <span class="sr">チェーン名で探す</span>
+        <span style="position:absolute;left:13px;top:14px;color:var(--sub)">${ICON.search}</span>
+        <input class="search" id="q" type="search" placeholder="チェーン名で探す（例：マック）" autocomplete="off" value="${esc(state.q)}">
+      </label>
+    </div>
+    <div class="rise" style="--d:.24s;position:relative;padding:0 20px 20px"><div class="cgrid" id="grid">${storeGrid()}</div>
+      <p class="jp" style="margin:18px 0 0;font-size:12px;color:var(--sub);line-height:1.6">データ更新：${esc(state.updated)}<br>価格・栄養は各社公式サイトの掲載値です（サイゼリヤのPFCは推定）。</p>
+    </div>
+    ${tabs('home')}
+  </div>`;
+}
+function storeGrid(){
+  const qq = state.q.trim().toLowerCase();
+  const list = Object.values(state.chains)
+    .sort((a, b) => (state.recent.indexOf(a.key) + 1 || 99) - (state.recent.indexOf(b.key) + 1 || 99))
+    .filter(c => !qq || (c.name + ' ' + (ALIAS[c.key] || '')).toLowerCase().includes(qq));
+  return list.length ? list.map(c => `<a class="chainbtn" href="#home/${c.key}">${logoTile(c)}<span class="nm">${esc(c.name)}</span></a>`).join('')
+    : `<div class="card jp" style="grid-column:1/-1;padding:20px;text-align:center;color:var(--sub);font-size:14px">見つかりませんでした</div>`;
+}
+
+// 条件を決める（Bowletのホーム）
+function viewHome(ck){
+  const ch = state.chains[ck]; if (!ch) return viewMissing();
+  const m = state.meal, b = budgetOf(ck, m), t = mealTarget(m), tp = pct(t), g = GOALS[profile().goal];
+  const presets = presetsFor(m).map(v => `<button class="preset num" data-act="preset" data-v="${v}" aria-pressed="${b===v}">${v}<span class="jp" style="font-size:11px">円</span></button>`).join('');
+  const meals = MEAL_KEYS.map(k => `<button data-act="meal" data-k="${k}" aria-pressed="${m===k}">${E.MEALS[k].label}</button>`).join('');
+  return `<div class="screen">${DECO}
+    <header class="rise" style="position:relative;display:flex;align-items:center;gap:8px;padding:12px 12px 0 8px">
+      <a href="#stores" class="iconbtn" aria-label="お店を選び直す">${ICON.back}</a>
+      ${logoTile(ch, 'sm')}
+      <span class="jp" style="flex-grow:1;font-size:17px;font-weight:700">${esc(ch.name)}</span>
+      <a href="#profile" class="iconbtn" aria-label="プロフィール設定" style="background:#fff;border:1px solid var(--line)">${ICON.user}</a>
+    </header>
+
+    <section class="rise" style="--d:.04s;position:relative;margin:14px 20px 0">
+      <h2 class="sr">食べるタイミング</h2>
+      <div class="meal" role="group" aria-label="食べるタイミング">${meals}</div>
+    </section>
+
+    <section class="rise card" style="--d:.08s;position:relative;margin:12px 20px 0;padding:16px;border-radius:24px;display:flex;flex-direction:column;gap:12px;box-shadow:var(--shadow)">
+      <div class="jp" style="display:flex;align-items:center;justify-content:space-between">
+        <h2 style="margin:0;font-size:13px;font-weight:700;color:var(--green)">今回の予算</h2>
+        <span style="font-size:12px;color:var(--sub)">±ボタンで50円ずつ</span>
+      </div>
+      <div style="display:flex;align-items:center;justify-content:space-between">
+        <button class="budgetbtn" data-act="budget" data-d="-50" aria-label="予算を50円下げる" style="background:var(--sep);color:var(--ink)"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" aria-hidden="true"><path d="M5 12h14"/></svg></button>
+        <div style="display:flex;align-items:baseline;gap:4px" aria-live="polite">
+          <span style="font-size:${b >= 1000 ? 72 : 84}px;font-weight:800;line-height:1;letter-spacing:-0.05em">${b}</span>
+          <span class="jp" style="font-size:22px;font-weight:700">円</span>
+        </div>
+        <button class="budgetbtn" data-act="budget" data-d="50" aria-label="予算を50円上げる" style="background:var(--green);color:#fff"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" aria-hidden="true"><path d="M12 5v14M5 12h14"/></svg></button>
+      </div>
+      <div role="group" aria-label="よく使う予算" style="display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:6px">${presets}</div>
+      <div style="height:1px;background:var(--sep)"></div>
+      <label class="switchrow">
+        <span style="flex-grow:1;display:flex;flex-direction:column;gap:1px">
+          <span style="font-size:14px;font-weight:700">少しのオーバーはOK</span>
+          <span style="font-size:12px;color:var(--sub)">＋${ALLOW}円までの組み合わせも出す</span>
+        </span>
+        <input type="checkbox" role="switch" data-act="allow" ${state.allowOver?'checked':''}>
+        <span class="sw" aria-hidden="true"><i>${ICON.check}</i></span>
+      </label>
+    </section>
+
+    <a href="#profile" class="rise card" style="--d:.16s;position:relative;margin:12px 20px 16px;padding:14px 12px 14px 16px;display:flex;align-items:center;gap:12px;color:var(--ink);text-decoration:none">
+      <span style="flex-grow:1;display:flex;flex-direction:column;gap:8px">
+        <span class="jp" style="display:flex;align-items:baseline;justify-content:space-between">
+          <span style="font-size:14px;font-weight:700">バランスの目標 ・ ${g.label}</span>
+          <span style="font-size:12px;color:var(--sub)">${E.MEALS[m].label} ${r0(t.kcal)}kcal</span>
+        </span>
+        ${pfcBar(tp, 8, true)}
+        <span class="legend"><span>P ${tp[0]}%</span><span>F ${tp[1]}%</span><span>C ${tp[2]}%</span></span>
+      </span>
+      <svg aria-hidden="true" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="#56635A" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M9 6l6 6-6 6"/></svg>
+    </a>
+
+    <div class="bottombar" style="bottom:calc(68px + env(safe-area-inset-bottom));display:flex;flex-direction:column;gap:10px;padding-bottom:12px">
+      <div class="jp" style="display:flex;align-items:center;justify-content:space-between;font-size:12px;color:var(--sub2)">
+        <span><b class="num" style="font-size:14px;color:var(--ink)">${b}</b>円 ・ ${E.MEALS[m].label} ・ ${g.label}バランス</span>
+        <span>${state.allowOver ? `＋${ALLOW}円OK` : 'オーバーなし'}</span>
+      </div>
+      <button class="primary" data-act="search" data-k="${ck}">${ICON.search}バランスのいい1食を探す</button>
+    </div>
+    ${tabs('home')}
+  </div>`;
+}
+
+function runSearch(ck){
+  const ch = state.chains[ck], m = state.meal, b = budgetOf(ck, m), limit = b + allowance();
+  const r = E.suggest(ch, { meal:m, budget:b, profile:profile(), ratio:state.ratio, limit, topN:5 });
+  state.res = { chain:ck, meal:m, budget:b, limit, list: r.results.map(x => makeCombo(ck, x.items, m, b)) };
+  state.sort = 'balance'; state.showAll = false; state.lastBudget = b;
+  state.recent = [ck, ...state.recent.filter(x => x !== ck)].slice(0, 10);
+  persist();
+}
+function sortedResults(){
+  const r = [...(state.res ? state.res.list : [])];
+  if (state.sort === 'cheap') r.sort((a,b) => a.price - b.price);
+  else if (state.sort === 'protein') r.sort((a,b) => b.p - a.p);
+  else r.sort((a,b) => a.s - b.s);
+  return r;
+}
+
+function viewResults(){
+  const R = state.res; if (!R) return viewMissing('まだ探していません。');
+  const ch = state.chains[R.chain], list = sortedResults(), shown = state.showAll ? list : list.slice(0, 3), g = GOALS[profile().goal];
+  const cards = shown.map((c, i) => {
+    const r = ratio(c), saved = isSaved(c.key), idx = R.list.indexOf(c);
+    return `<article class="rcard rise" style="--d:${(.05 + i*.1).toFixed(2)}s">
+      <div class="photos" style="grid-template-columns:repeat(${Math.min(c.items.length, 4)},minmax(0,1fr))">
+        ${c.items.slice(0, 4).map(it => pic(it, 'height:150px;align-items:flex-end;padding-bottom:0', c.chain)).join('')}
+        <span class="chip rank" style="position:absolute;top:12px;left:12px;font-size:13px;padding:5px 10px;border-radius:10px">#${i+1}</span>
+        <button class="savebtn" data-act="save" data-i="${idx}" aria-pressed="${saved}" aria-label="${saved?'保存済み':'保存'}">${ICON.bookmark(saved)}</button>
+      </div>
+      <div style="padding:14px 16px;display:flex;flex-direction:column;gap:10px">
+        <div style="display:flex;gap:6px;flex-wrap:wrap">${tagsOf(c).map(x => `<span class="chip">${esc(x)}</span>`).join('')}</div>
+        <h2 class="jp" style="margin:0;font-size:16px;font-weight:700;line-height:1.4">${esc(comboName(c))}</h2>
+        <div style="display:flex;align-items:center;justify-content:space-between">
+          <span style="font-size:30px;font-weight:800;letter-spacing:-0.03em;line-height:1">${yen(c.price)}</span>
+          <div style="display:flex;align-items:center;gap:8px">
+            <div style="display:flex;flex-direction:column;align-items:flex-end">
+              <span class="jp" style="font-size:12px;color:var(--sub)">バランス</span>
+              <span style="font-size:18px;font-weight:800;line-height:1.1">${c.bal}</span>
+            </div>
+            ${ring(38, c.bal/100, 40)}
+          </div>
+        </div>
+        <div style="display:flex;flex-direction:column;gap:6px">
+          <div style="display:flex;align-items:center;justify-content:space-between;font-size:12px;color:var(--sub2)">
+            <span class="jp">予算 <b class="num" style="color:var(--ink)">${r0(c.price)}</b> / ${R.budget}円</span>${budgetLabel(c.price, R.budget)}
+          </div>
+          ${budgetBar(c.price, R.budget, R.limit - R.budget)}
+        </div>
+        <div style="display:flex;flex-direction:column;gap:6px">
+          ${pfcBar(r, 10, true)}
+          <div class="legend"><span>${r0(c.kcal)}kcal</span><span>P ${r[0]}%</span><span>F ${r[1]}%</span><span>C ${r[2]}%</span></div>
+        </div>
+      </div>
+      <a class="more" href="#detail/r/${idx}">詳しく見る${ICON.chev}</a>
+    </article>`;
+  }).join('');
+  const rest = list.length - shown.length;
+  const empty = `<div class="card jp" style="padding:24px;text-align:center;color:var(--sub);font-size:14px;line-height:1.7">この予算に合う組み合わせが見つかりませんでした。<br>予算を上げるか、「少しのオーバーはOK」をオンにしてみてください。</div>`;
+  return `<div class="screen">${DECO}
+    <header style="position:relative;display:flex;align-items:center;gap:4px;padding:12px 20px 8px 8px">
+      <a href="#home/${R.chain}" class="iconbtn" aria-label="条件に戻る">${ICON.back}</a>
+      <div class="jp" style="display:flex;flex-direction:column;gap:2px">
+        <h1 style="margin:0;font-size:18px;font-weight:700">${R.budget}円で、バランスよく</h1>
+        <span style="font-size:12px;color:var(--sub)">${esc(ch.name)} ・ ${list.length}件の組み合わせが見つかりました</span>
+      </div>
+    </header>
+    <div style="position:relative;padding:0 20px 12px">
+      <a href="#home/${R.chain}" class="jp" style="min-height:48px;padding:6px 6px 6px 14px;border-radius:16px;background:#fff;border:1px solid var(--line);display:flex;align-items:center;gap:8px;color:var(--ink);text-decoration:none">
+        <span style="flex-grow:1;display:flex;gap:6px;flex-wrap:wrap">
+          <span class="chip g">${R.budget}円${R.limit > R.budget ? ` ＋${R.limit - R.budget}円OK` : ''}</span><span class="chip">${E.MEALS[R.meal].label}</span><span class="chip">${g.label}</span>
+        </span>
+        <span style="height:36px;padding:0 12px;border-radius:10px;background:var(--sep);display:flex;align-items:center;gap:4px;font-size:13px;font-weight:700;white-space:nowrap">${ICON.edit}条件を変更</span>
+      </a>
+    </div>
+    ${list.length ? `<div style="position:relative;padding:0 20px 14px">
+      <div class="seg" role="tablist" aria-label="並び順">
+        ${[['balance','バランス順'],['cheap','安い順'],['protein','たんぱく質']].map(([k,l]) => `<button role="tab" data-act="sort" data-k="${k}" aria-selected="${state.sort===k}">${l}</button>`).join('')}
+      </div>
+    </div>` : ''}
+    <div style="position:relative;display:flex;flex-direction:column;gap:14px;padding:0 20px">${list.length ? cards : empty}</div>
+    <div style="position:relative;padding:16px 20px calc(24px + env(safe-area-inset-bottom))">
+      ${rest > 0 ? `<button class="outline" data-act="showall">#4以降を見る（${rest}件）</button>` : ''}
+    </div>
+  </div>`;
+}
+
+// 詳細で使う組み合わせ（r=結果、s=保存）
+function getEntry(src, id){
+  if (src === 'r') { const c = state.res && state.res.list[+id]; return c ? { c, meal: state.res.meal, budget: state.res.budget, limit: state.res.limit } : null; }
+  const s = state.saved.find(x => x.id === id); if (!s || !state.chains[s.chain]) return null;
+  return { c: makeCombo(s.chain, s.items, s.meal, s.budget), meal: s.meal, budget: s.budget, limit: s.budget + allowance(), saved: s };
+}
+function rankOf(c){ const i = sortedResults().indexOf(c); return i >= 0 ? i + 1 : null; }
+
+function viewDetail(src, id){
+  const en = getEntry(src, id); if (!en) return viewMissing();
+  const { c, meal, budget } = en, ch = state.chains[c.chain], t = mealTarget(meal), saved = isSaved(c.key), rank = src === 'r' ? rankOf(c) : null;
+  const rest = budget - c.price;
+  const nut = (label, v, target, color) => {
+    const done = (label === 'たんぱく質' || label === '食物繊維') && v >= target;
+    return `<div style="display:flex;flex-direction:column;gap:6px">
+      <div style="display:flex;justify-content:space-between;font-size:13px"><span style="font-weight:700">${label}</span><span style="color:var(--sub)"><b class="num" style="color:var(--ink)">${r0(v)}</b> / ${r0(target)}g${done ? ' <b style="color:var(--green-ink);margin-left:4px">達成</b>' : ''}</span></div>
+      <div class="bar8"><i class="grow" style="width:${Math.min(100, v/(target||1)*100)}%;background:${color}"></i></div>
+    </div>`;
+  };
+  const rows = c.items.map((it, k) => `
+    <div style="display:flex;align-items:center;gap:14px;padding:8px 0;${k < c.items.length-1 ? 'border-bottom:1px solid var(--sep)' : ''}">
+      ${pic(it, 'width:72px;height:72px;flex-shrink:0;border-radius:14px;align-items:center;padding:4px;font-size:10px', c.chain)}
+      <div style="flex-grow:1;min-width:0;display:flex;flex-direction:column;gap:3px">
+        <span class="jp" style="font-size:15px;font-weight:700;line-height:1.35">${esc(nameOf(it))}</span>
+        ${it.parts ? `<span class="jp" style="font-size:12px;color:var(--sub2)">${esc(it.parts.join(' ＋ '))}</span>` : ''}
+        <span style="font-size:12px;color:var(--sub)">${r0(it.kcal)}kcal ・ P ${r0(it.p)}g${it.pfc_est ? '（推定）' : ''}</span>
+      </div>
+      <span style="font-size:17px;font-weight:700;white-space:nowrap">${r0(it.price)}<span class="jp" style="font-size:12px">円</span></span>
+      <a class="swapbtn" href="#swap/${src}/${encodeURIComponent(id)}/${k}" aria-label="${esc(nameOf(it))}を差し替え">${ICON.swap}</a>
+    </div>`).join('');
+  return `<div class="screen">${DECO}
+    <header style="position:relative;display:flex;align-items:center;gap:4px;padding:12px 20px 12px 8px">
+      <a href="${src === 'r' ? '#results' : '#saved'}" class="iconbtn" aria-label="${src === 'r' ? '提案結果' : '保存した1食'}に戻る">${ICON.back}</a>
+      <span class="jp" style="font-size:15px;font-weight:600;color:var(--sub2)">組み合わせ詳細</span>
+    </header>
+    <div class="rise" style="position:relative;padding:4px 20px 16px;display:flex;flex-direction:column;gap:8px">
+      <div style="display:flex;gap:6px;flex-wrap:wrap">${rank ? `<span class="chip rank" style="padding:3px 9px;border-radius:8px">#${rank}</span>` : ''}${tagsOf(c).map(x => `<span class="chip" style="background:#E6EDE7">${esc(x)}</span>`).join('')}<span class="chip" style="background:#E6EDE7">${E.MEALS[meal].label}</span></div>
+      <h1 class="jp" style="margin:0;font-size:21px;font-weight:700;line-height:1.4">${esc(comboName(c))}</h1>
+    </div>
+    <div class="rise" style="--d:.1s;position:relative;display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:12px;padding:0 20px">
+      <div class="card" style="padding:16px;display:flex;flex-direction:column;align-items:center;gap:8px">
+        <span class="jp" style="align-self:flex-start;font-size:13px;font-weight:700;color:var(--green)">予算</span>
+        <div style="position:relative;width:84px;height:84px">${ring(84, c.price/budget)}<span style="position:absolute;inset:0;display:flex;align-items:center;justify-content:center;font-size:20px;font-weight:800;letter-spacing:-0.03em">${r0(c.price)}</span></div>
+        <span class="jp" style="font-size:12px;color:var(--sub)">${budget}円中 ・ ${rest >= 0 ? `<b style="color:var(--green-ink)">あと${r0(rest)}円</b>` : `<b style="color:var(--over-ink)">＋${r0(-rest)}円</b>`}</span>
+      </div>
+      <div class="card" style="padding:16px;display:flex;flex-direction:column;align-items:center;gap:8px">
+        <span class="jp" style="align-self:flex-start;font-size:13px;font-weight:700;color:var(--green)">バランス</span>
+        <div style="position:relative;width:84px;height:84px">${ring(84, c.bal/100)}<span style="position:absolute;inset:0;display:flex;align-items:center;justify-content:center;font-size:20px;font-weight:800;letter-spacing:-0.03em">${c.bal}</span></div>
+        <span class="jp" style="font-size:12px;color:var(--sub)">${c.bal >= 80 ? '目標に近いPFC' : c.bal >= 60 ? 'まずまずのPFC' : '目標から少し遠い'}</span>
+      </div>
+    </div>
+    <section class="rise card" style="--d:.2s;position:relative;margin:14px 20px 0;padding:12px 12px 4px 16px">
+      <div class="jp" style="display:flex;align-items:center;justify-content:space-between;padding-right:4px"><h2 style="margin:0;font-size:15px;font-weight:700">中身</h2><span style="font-size:12px;color:var(--sub)">⇄ で1品だけ差し替え</span></div>
+      ${rows}
+    </section>
+    <section class="rise card" style="--d:.3s;position:relative;margin:14px 20px 16px;padding:18px 16px;display:flex;flex-direction:column;gap:16px">
+      <div class="jp" style="display:flex;align-items:baseline;justify-content:space-between"><h2 style="margin:0;font-size:15px;font-weight:700">栄養</h2><span style="font-size:12px;color:var(--sub)">${E.MEALS[meal].label}の目標に対して</span></div>
+      ${ch && ch.pfcEstimated ? '<span class="jp" style="font-size:12px;color:var(--over-ink);background:var(--over-bg);padding:6px 10px;border-radius:8px">PFCは外部サイトの推定値です（カロリーは公式）</span>' : ''}
+      <div style="display:flex;flex-direction:column;gap:8px">
+        <div style="display:flex;justify-content:space-between;align-items:baseline"><span class="jp" style="font-size:14px;font-weight:700">エネルギー</span><span style="font-size:13px;color:var(--sub)"><b style="font-size:20px;color:var(--ink)">${r0(c.kcal)}</b> / ${r0(t.kcal)}kcal</span></div>
+        <div class="bar8" style="height:10px;border-radius:5px"><i class="grow" style="width:${Math.min(100, c.kcal/t.kcal*100)}%;height:10px;border-radius:5px;background:var(--green)"></i></div>
+      </div>
+      <div class="jp" style="display:flex;flex-direction:column;gap:14px">
+        ${nut('たんぱく質', c.p, t.P, 'var(--p)')}
+        ${nut('脂質', c.f, t.F, 'var(--f)')}
+        ${nut('炭水化物', c.c, t.C, 'var(--c)')}
+        ${c.fiber != null ? nut('食物繊維', c.fiber, t.fiber, 'var(--fib)') : '<span style="font-size:12px;color:var(--sub)">食物繊維：このお店は公式の表示がないため計算していません</span>'}
+      </div>
+    </section>
+    <div class="bottombar" style="display:flex;gap:10px;padding-bottom:calc(20px + env(safe-area-inset-bottom))">
+      <button data-act="save-detail" data-src="${src}" data-id="${esc(id)}" aria-pressed="${saved}" style="width:112px;height:58px;flex-shrink:0;border-radius:18px;border:1.5px solid ${saved?'var(--green)':'var(--line2)'};background:${saved?'var(--green-bg)':'#fff'};color:${saved?'var(--green-ink)':'var(--ink)'};display:flex;align-items:center;justify-content:center;gap:6px;font-family:'Noto Sans JP',sans-serif;font-size:15px;font-weight:700;cursor:pointer">${ICON.bookmark(saved)}${saved?'保存済み':'保存'}</button>
+      <a class="primary" href="${src === 'r' ? '#results' : '#saved'}" style="height:58px;font-size:16px">${src === 'r' ? 'ほかの候補を見る' : '保存した1食に戻る'}${ICON.chev}</a>
+    </div>
+  </div>`;
+}
+
+// 1品だけ差し替え（詳細の上にシートを重ねる）
+let swapPick = null, swapData = null;
+function viewSwap(src, id, k){
+  const en = getEntry(src, id); if (!en || !en.c.items[k]) return viewMissing();
+  const { c, meal, budget, limit } = en, ch = state.chains[c.chain], cur = c.items[k];
+  const key = `${src}|${id}|${k}`;
+  if (!swapData || swapData.key !== key) {
+    const r = E.swapCandidates(ch, c.items, +k, { meal, budget, limit, profile:profile(), ratio:state.ratio });
+    swapData = { key, rows: [r.current, ...r.candidates] };
+    swapPick = cur.id;
+  }
+  const rows = swapData.rows, pick = rows.find(x => x.item.id === swapPick) || rows[0];
+  const after = makeCombo(c.chain, pick.items, meal, budget), changed = pick.item.id !== cur.id, rest = budget - after.price;
+  // 理由の一言：良くなるときは良くなった点、悪くなるときは目標から離れた点
+  const t0 = mealTarget(meal), up = after.bal >= c.bal;
+  const why = !changed ? '今の組み合わせ' : up
+    ? (after.p > c.p + 2 ? 'たんぱく質が増えて ↑' : (after.fiber || 0) > (c.fiber || 0) + 0.5 ? '食物繊維が増えて ↑' : Math.abs(after.kcal - t0.kcal) < Math.abs(c.kcal - t0.kcal) ? 'カロリーが目標に近づいて ↑' : 'PFCが目標に近づいて ↑')
+    : (after.p < c.p - 2 ? 'たんぱく質が減って ↓' : Math.abs(after.kcal - t0.kcal) > Math.abs(c.kcal - t0.kcal) ? 'カロリーが目標から離れて ↓' : 'PFCが目標から離れて ↓');
+  const conbini = c.chain === 'seven' || c.chain === 'lawson';
+  const g = conbini && cur.genre ? GENRE[cur.genre] : '';
+  const label = `同じお店${g ? '・' + g : ''}から、予算${limit > budget ? '＋' + (limit - budget) + '円' : ''}までで選べます`;
+  const list = rows.map(row => {
+    const it = row.item, isCur = it.id === cur.id;
+    const dp = it.price - cur.price, nb = balance(row.score), db = nb - c.bal;
+    const meta = [isCur ? 'いまの商品' : null, it.parts ? it.parts.slice(1).join('・') : null, `${r0(it.kcal)}kcal`, `P ${r0(it.p)}g`, it.fiber >= 2 ? `食物繊維 ${r0(it.fiber)}g` : null].filter(Boolean).join(' ・ ');
+    return `<label class="cand">
+      <input type="radio" name="swap" data-act="pick" data-id="${esc(it.id)}" ${pick.item.id===it.id?'checked':''} aria-label="${esc(nameOf(it))} ${r0(it.price)}円">
+      ${pic(it, 'width:52px;height:52px;flex-shrink:0;border-radius:12px;align-items:center;padding:3px;font-size:10px', c.chain)}
+      <span style="flex-grow:1;min-width:0;display:flex;flex-direction:column;gap:3px">
+        <span class="jp" style="font-size:15px;font-weight:700;line-height:1.35">${esc(nameOf(it))}</span>
+        <span class="jp" style="font-size:12px;color:var(--sub)">${esc(meta)}</span>
+      </span>
+      <span style="display:flex;flex-direction:column;align-items:flex-end;gap:4px;flex-shrink:0">
+        <span style="font-size:16px;font-weight:800">${r0(it.price)}<span class="jp" style="font-size:11px;font-weight:700">円</span></span>
+        ${isCur ? '<span class="chip n">現在</span>' : `<span class="jp" style="display:flex;flex-direction:column;align-items:flex-end;gap:2px"><span style="font-size:13px;font-weight:700;color:${dp<=0?'var(--green-ink)':'var(--over-ink)'}">${r0(dp)===0?'±0':(dp<0?'−':'＋')+Math.abs(r0(dp))}円</span><span style="font-size:11px;font-weight:700;color:${db>=0?'var(--green-ink)':'var(--over-ink)'}">バランス ${db>=0?'+':'−'}${Math.abs(db)} ${db>=0?'↑':'↓'}</span></span>`}
+      </span>
+      <span class="radio" aria-hidden="true"></span>
+    </label>`;
+  }).join('');
+  return viewDetail(src, id) + `
+  <div class="overlay" data-act="swap-close" aria-hidden="true"></div>
+  <div class="sheet" role="dialog" aria-modal="true" aria-labelledby="swapTitle"><div>
+    <div aria-hidden="true" style="align-self:center;width:40px;height:5px;border-radius:3px;background:#C5CFC7;margin:10px 0 4px;flex-shrink:0"></div>
+    <div style="display:flex;align-items:center;justify-content:space-between;gap:8px;padding:4px 12px 8px 20px">
+      <div class="jp" style="display:flex;flex-direction:column;gap:2px;min-width:0">
+        <h1 id="swapTitle" tabindex="-1" style="margin:0;font-size:19px;font-weight:700;line-height:1.35">${esc(nameOf(cur))}を差し替え</h1>
+        <span style="font-size:12px;color:var(--sub)">${esc(label)}</span>
+      </div>
+      <button class="iconbtn" data-act="swap-close" aria-label="閉じる" style="background:#E6EDE7">${ICON.close}</button>
+    </div>
+    <div style="margin:4px 20px 14px;display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px" aria-live="polite">
+      <div class="card" style="border-radius:16px;padding:12px 14px;display:flex;flex-direction:column;gap:4px">
+        <span class="jp" style="font-size:12px;font-weight:700;color:var(--green)">予算</span>
+        <span style="display:flex;align-items:baseline;gap:6px">${changed ? `<span style="font-size:14px;color:var(--sub);text-decoration:line-through">${r0(c.price)}</span><span style="font-size:12px;color:var(--sub)">→</span>` : ''}<span style="font-size:24px;font-weight:800;letter-spacing:-0.02em">${r0(after.price)}</span><span class="jp" style="font-size:12px;font-weight:700">円</span></span>
+        <span class="jp" style="font-size:12px;font-weight:700;color:${rest>=0?'var(--green-ink)':'var(--over-ink)'}">${rest>=0?`あと${r0(rest)}円`:`＋${r0(-rest)}円（許容内）`}</span>
+      </div>
+      <div class="card" style="border-radius:16px;padding:12px 14px;display:flex;flex-direction:column;gap:4px">
+        <span class="jp" style="font-size:12px;font-weight:700;color:var(--green)">バランス</span>
+        <span style="display:flex;align-items:baseline;gap:6px">${changed ? `<span style="font-size:14px;color:var(--sub);text-decoration:line-through">${c.bal}</span><span style="font-size:12px;color:var(--sub)">→</span>` : ''}<span class="${changed?'pulse':''}" style="font-size:24px;font-weight:800;letter-spacing:-0.02em">${after.bal}</span></span>
+        <span class="jp" style="font-size:12px;font-weight:700;color:${after.bal>=c.bal?'var(--green-ink)':'var(--over-ink)'}">${why}</span>
+      </div>
+    </div>
+    <div role="radiogroup" aria-label="差し替え候補" style="flex-grow:1;overflow-y:auto;display:flex;flex-direction:column;gap:8px;padding:0 20px 16px">${list}
+      ${rows.length < 2 ? '<p class="jp" style="margin:4px 0;font-size:13px;color:var(--sub);text-align:center">予算内で差し替えられる商品がありません</p>' : ''}
+    </div>
+    <div style="padding:12px 20px calc(20px + env(safe-area-inset-bottom));background:#fff;border-top:1px solid var(--line);display:flex;gap:10px">
+      <button data-act="swap-close" style="width:112px;height:58px;flex-shrink:0;border-radius:18px;border:1px solid var(--line2);background:#fff;font-family:'Noto Sans JP',sans-serif;font-size:15px;font-weight:700;cursor:pointer">やめる</button>
+      <button class="primary" data-act="swap-ok" data-src="${src}" data-id="${esc(id)}" data-k="${k}" style="height:58px;font-size:16px">${ICON.ok}この内容で決定</button>
+    </div>
+  </div></div>`;
+}
+
+function agoText(ts){
+  const d = Math.floor((Date.now() - ts) / 86400000);
+  if (d < 1) return '今日'; if (d < 7) return `${d}日前`; if (d < 30) return `${Math.floor(d/7)}週間前`; return `${Math.floor(d/30)}か月前`;
+}
+function viewSaved(){
+  const b = state.lastBudget;
+  const all = state.saved.filter(s => state.chains[s.chain]).map(s => ({ s, c: makeCombo(s.chain, s.items, s.meal, s.budget) }));
+  const list = all.filter(({c}) => (state.savedFilter === 'all' || c.chain === state.savedFilter) && (!state.savedFit || c.price <= b + allowance()));
+  const used = [...new Set(state.saved.map(s => s.chain))].filter(k => state.chains[k]);
+  const filters = [['all','すべて'], ...used.map(k => [k, SHORT[k] || state.chains[k].name])]
+    .map(([k,l]) => `<button class="filter" data-act="sfilter" data-k="${k}" aria-pressed="${state.savedFilter===k}">${esc(l)}</button>`).join('');
+  const rows = list.map(({s, c}, i) => {
+    const over = c.price - b;
+    const tag = over <= 0 ? '<span class="chip g" style="font-size:11px">予算内</span>'
+      : over <= ALLOW ? `<span class="chip o" style="font-size:11px">許容 ＋${r0(over)}円</span>`
+      : `<span class="chip n" style="font-size:11px">今日は＋${r0(over)}円</span>`;
+    return `<a class="srow rise" style="--d:${(Math.min(i, 6)*.07).toFixed(2)}s" href="#detail/s/${encodeURIComponent(s.id)}">
+      ${pic(c.items[0], `width:96px;height:96px;flex-shrink:0;border-radius:14px;align-items:center;padding:4px;opacity:${over > ALLOW ? .62 : 1}`, c.chain)}
+      <div style="flex-grow:1;min-width:0;display:flex;flex-direction:column;gap:6px">
+        <div class="jp" style="display:flex;align-items:center;justify-content:space-between;gap:6px"><span style="font-size:12px;font-weight:600;color:#3B4A40">${esc(state.chains[c.chain].name)} ・ ${E.MEALS[s.meal].label}</span><span style="font-size:11px;color:var(--sub)">${agoText(s.savedAt)}</span></div>
+        <span class="jp" style="font-size:15px;font-weight:700;line-height:1.35;display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden">${esc(comboName(c))}</span>
+        <div style="display:flex;align-items:center;justify-content:space-between;margin-top:auto">
+          <div style="display:flex;align-items:baseline;gap:8px"><span style="font-size:20px;font-weight:800;letter-spacing:-0.02em">${r0(c.price)}<span class="jp" style="font-size:12px;font-weight:700">円</span></span>${tag}</div>
+          <span style="display:flex;align-items:center;gap:4px;font-size:13px;font-weight:800">${ring(38, c.bal/100, 22)}${c.bal}</span>
+        </div>
+      </div>
+    </a>`;
+  }).join('');
+  const empty = `<div class="card jp" style="padding:24px;text-align:center;color:var(--sub);font-size:14px;line-height:1.7">${state.saved.length ? '条件に合う保存はありません。' : 'まだ保存した1食はありません。<br>提案結果の右上のしおりで保存できます。'}</div>`;
+  return `<div class="screen">${DECO}
+    <header style="position:relative;padding:20px 20px 12px" class="jp">
+      <h1 style="margin:0;font-size:24px;font-weight:700">保存した1食</h1>
+      <span style="font-size:12px;color:var(--sub)">${state.saved.length}件 ・ タップで詳細</span>
+    </header>
+    <div role="group" aria-label="お店で絞り込む" style="position:relative;display:flex;gap:8px;padding:0 20px 12px;overflow-x:auto">${filters}</div>
+    <label class="switchrow card" style="position:relative;margin:0 20px 14px;padding:8px 12px 8px 14px;min-height:52px;border-radius:16px">
+      <svg aria-hidden="true" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="#178A4F" stroke-width="2" stroke-linecap="round"><circle cx="12" cy="12" r="9"/><path d="M9 12h6"/></svg>
+      <span style="flex-grow:1;font-size:14px;font-weight:700">今日の予算（<span class="num">${b}</span>円）に合うものだけ</span>
+      <input type="checkbox" role="switch" data-act="sfit" ${state.savedFit?'checked':''}>
+      <span class="sw" aria-hidden="true"><i>${ICON.check}</i></span>
+    </label>
+    <div style="position:relative;display:flex;flex-direction:column;gap:10px;padding:0 20px 20px">${list.length ? rows : empty}</div>
+    ${tabs('saved')}
+  </div>`;
+}
+
+// TODO(未確定): 「履歴」タブの画面は未確定。中身は作らずに置いておく
+function viewHistory(){
+  return `<div class="screen">${DECO}
+    <header class="jp" style="position:relative;padding:20px 20px 12px"><h1 style="margin:0;font-size:24px;font-weight:700">履歴</h1></header>
+    <div class="card jp" style="position:relative;margin:0 20px;padding:24px;text-align:center;color:var(--sub);font-size:14px;line-height:1.7">履歴の画面は準備中です。</div>
+    ${tabs('history')}
+  </div>`;
+}
+
+let draft = null; // プロフィール編集中の値
+const dayPct = p => { const d = E.dailyTarget(p); return pct(d); };
+function viewProfile(){
+  const pr = draft, first = !state.profile, d = E.dailyTarget(pr);
+  const goal = Object.entries(GOALS).map(([k,g]) => `<label class="goal">
+      <input type="radio" name="goal" data-act="pf" data-k="goal" value="${k}" ${pr.goal===k?'checked':''}>
+      <span style="flex-grow:1;display:flex;flex-direction:column;gap:6px">
+        <span style="display:flex;align-items:baseline;gap:8px;flex-wrap:wrap"><span style="font-size:15px;font-weight:700">${g.label}</span><span style="font-size:12px;color:var(--sub)">${g.desc}</span></span>
+        ${pfcBar(dayPct({ ...pr, goal:k }), 6)}
+      </span></label>`).join('');
+  const num = (k, label, unit, mode) => `<label style="display:flex;flex-direction:column;gap:6px;font-size:13px;font-weight:700;color:var(--sub2)">${label}
+      <span class="field"><input type="text" inputmode="${mode}" data-act="pf" data-k="${k}" value="${pr[k]}" autocomplete="off"><span style="font-size:13px;color:var(--sub);font-weight:400">${unit}</span></span></label>`;
+  const seg2 = (k, opts, lbl) => `<div style="display:flex;flex-direction:column;gap:6px">
+      <span id="lbl-${k}" style="font-size:13px;font-weight:700;color:var(--sub2)">${lbl}</span>
+      <div class="seg" role="group" aria-labelledby="lbl-${k}" style="grid-template-columns:repeat(${opts.length},minmax(0,1fr));height:48px;border-radius:12px">
+        ${opts.map(([v,l]) => `<button data-act="pfseg" data-k="${k}" data-v="${v}" aria-pressed="${pr[k]===v}" style="font-size:14px">${l}</button>`).join('')}
+      </div></div>`;
+  return `<div class="screen jp">${DECO}
+    <header style="position:relative;display:flex;align-items:center;gap:4px;padding:12px 20px 12px ${first?'20px':'8px'}">
+      ${first ? '' : `<a href="#stores" class="iconbtn" aria-label="ホームに戻る" data-act="pf-back">${ICON.back}</a>`}
+      <h1 style="margin:0;font-size:18px;font-weight:700">あなたのバランス設定</h1>
+    </header>
+    <p style="position:relative;margin:0;padding:0 20px 16px;font-size:13px;color:var(--sub)">最初に一度だけ。あとから変更できます。</p>
+    <div style="position:relative;display:flex;flex-direction:column;gap:14px;padding:0 20px 16px">
+      <section class="card rise" style="padding:16px;display:flex;flex-direction:column;gap:12px">
+        <h2 style="margin:0;font-size:15px;font-weight:700">体格</h2>
+        <div style="display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:12px">
+          ${num('height','身長','cm','numeric')}${num('weight','体重','kg','decimal')}${num('age','年齢','歳','numeric')}
+          ${seg2('sex', [['male','男性'],['female','女性']], '性別')}
+        </div>
+        ${seg2('activity', Object.entries(ACTS), '活動量（ふだんの運動・仕事）')}
+      </section>
+      <section class="card rise" style="--d:.1s;padding:16px;display:flex;flex-direction:column;gap:10px">
+        <div style="display:flex;align-items:baseline;justify-content:space-between"><h2 style="margin:0;font-size:15px;font-weight:700">目的</h2><span style="font-size:11px;color:var(--sub)"><span class="num">P F C</span> のバランス</span></div>
+        ${goal}
+      </section>
+      <div class="rise" style="--d:.2s;background:var(--green-bg2);border-radius:20px;padding:14px 16px;display:flex;flex-direction:column;gap:4px" aria-live="polite">
+        <span style="font-size:12px;font-weight:700;color:var(--green-ink)">この設定での1食の目標（1日3食で計算）</span>
+        <span id="pfTarget" style="font-family:'Sora','Noto Sans JP',sans-serif;font-size:16px;font-weight:700">${targetText(d)}</span>
+      </div>
+    </div>
+    <div class="bottombar" style="display:flex;flex-direction:column;gap:8px;padding-bottom:calc(20px + env(safe-area-inset-bottom))">
+      <button class="primary" data-act="pf-save" style="height:58px;font-size:16px">${ICON.ok}この設定で保存</button>
+      <span style="text-align:center;font-size:12px;color:var(--sub)">お店の画面の「バランスの目標」からいつでも変更できます</span>
+    </div>
+  </div>`;
+}
+const targetText = d => `約${r0(d.kcal/3/10)*10}kcal ・ P ${r0(d.P/3)}g以上 ・ 食物繊維 ${r0(d.fiber/3)}g`;
+function viewMissing(msg){
+  return `<div class="screen">${DECO}<div class="card jp" style="position:relative;margin:40px 20px;padding:24px;text-align:center;color:var(--sub);font-size:14px;line-height:1.7">${msg || 'この組み合わせは見つかりませんでした。'}<br><a href="#stores">ホームへ戻る</a></div></div>`;
+}
+function viewLoading(){
+  return `<div class="screen"><div class="jp" style="margin:auto;text-align:center;color:var(--sub);font-size:14px;line-height:1.7;padding:24px">${state.error ? 'データを読み込めませんでした。<br>通信を確認して、もう一度開いてください。' : '読み込み中…'}</div></div>`;
+}
+
+/* =========================================================
+   ルーター・操作
+   ========================================================= */
+const app = document.getElementById('app');
+let pendingHash = null, lastName = '';
+function route(){
+  if (pendingHash && !location.hash.startsWith('#swap')) { const p = pendingHash; pendingHash = null; if (location.hash !== p) { location.replace(p); return; } }
+  const h = location.hash.slice(1) || 'stores';
+  const [name, ...a] = h.split('/').map(decodeURIComponent);
+  const fromSwap = lastName === 'swap' && name === 'detail';
+  lastName = name;
+  if (name !== 'profile') draft = null;
+  if (name !== 'swap') { swapPick = null; swapData = null; }
+  let html;
+  if (!state.loaded) html = viewLoading();
+  else if (!state.profile && name !== 'profile') { location.replace('#profile'); return; }
+  else if (name === 'home') html = viewHome(a[0]);
+  else if (name === 'results') html = viewResults();
+  else if (name === 'detail') html = viewDetail(a[0], a[1]);
+  else if (name === 'swap') html = viewSwap(a[0], a[1], a[2]);
+  else if (name === 'saved') html = viewSaved();
+  else if (name === 'history') html = viewHistory();
+  else if (name === 'profile') { if (!draft) draft = { ...profile() }; html = viewProfile(); }
+  else html = viewStores();
+  const keepScroll = name === 'swap' || fromSwap || app.dataset.keep === '1';
+  const y = window.scrollY;
+  app.innerHTML = html; app.dataset.keep = '';
+  window.scrollTo(0, keepScroll ? y : 0);
+  document.body.style.overflow = name === 'swap' ? 'hidden' : '';
+  if (name === 'swap') { const f = document.getElementById('swapTitle'); if (f) f.focus({ preventScroll:true }); }
+  const q = document.getElementById('q');
+  if (q) q.addEventListener('input', () => { state.q = q.value; document.getElementById('grid').innerHTML = storeGrid(); });
+}
+// 同じ画面のまま描き直す（スクロール位置を保つ）
+function rerender(){ app.dataset.keep = '1'; route(); }
+const curChain = () => { const m = location.hash.match(/^#home\/([^/]+)/); return m ? m[1] : null; };
+const valid = d => d.height >= 100 && d.height <= 250 && d.weight >= 25 && d.weight <= 250 && d.age >= 15 && d.age <= 100;
+
+app.addEventListener('click', e => {
+  const el = e.target.closest('[data-act]'); if (!el) return;
+  const act = el.dataset.act, ck = curChain();
+  if (act === 'budget') { const v = Math.max(100, Math.min(5000, budgetOf(ck, state.meal) + +el.dataset.d)); setBudget(ck, state.meal, v); rerender(); }
+  else if (act === 'preset') { setBudget(ck, state.meal, +el.dataset.v); rerender(); }
+  else if (act === 'meal') { state.meal = el.dataset.k; rerender(); }
+  else if (act === 'search') {
+    el.disabled = true; el.lastChild.textContent = '考え中…';
+    setTimeout(() => { runSearch(el.dataset.k); location.hash = '#results'; }, 30);
+  }
+  else if (act === 'sort') { state.sort = el.dataset.k; rerender(); }
+  else if (act === 'showall') { state.showAll = true; rerender(); }
+  else if (act === 'save') { const c = state.res.list[+el.dataset.i]; toggleSave(c, state.res.meal, state.res.budget); rerender(); }
+  else if (act === 'save-detail') {
+    const en = getEntry(el.dataset.src, el.dataset.id); if (!en) return;
+    toggleSave(en.c, en.meal, en.budget);
+    if (el.dataset.src === 's' && !isSaved(en.c.key)) { location.hash = '#saved'; return; }
+    rerender();
+  }
+  else if (act === 'swap-close') { history.back(); }
+  else if (act === 'swap-ok') {
+    const { src, id } = el.dataset, en = getEntry(src, id); if (!en || !swapData) return;
+    const row = swapData.rows.find(x => x.item.id === swapPick);
+    if (row && row.item.id !== en.c.items[+el.dataset.k].id) {
+      const nc = makeCombo(en.c.chain, row.items, en.meal, en.budget);
+      if (src === 'r') { state.res.list[+id] = nc; pendingHash = `#detail/r/${id}`; }
+      else { const s = en.saved; s.items = row.items.map(snap); s.id = nc.key; persist(); pendingHash = `#detail/s/${encodeURIComponent(s.id)}`; }
+      toast('差し替えました');
+    }
+    history.back();
+  }
+  else if (act === 'sfilter') { state.savedFilter = el.dataset.k; rerender(); }
+  else if (act === 'pfseg') { draft[el.dataset.k] = el.dataset.v; rerender(); }
+  else if (act === 'pf-save') {
+    if (!valid(draft)) { alert('身長・体重・年齢を確認してください（身長100〜250cm、体重25〜250kg、年齢15〜100歳）'); return; }
+    state.profile = { ...draft }; store.set('profile', state.profile); state.res = null;
+    toast('保存しました'); location.hash = '#stores';
+  }
+});
+app.addEventListener('change', e => {
+  const el = e.target, act = el.dataset.act; if (!act) return;
+  if (act === 'allow') { state.allowOver = el.checked; persist(); rerender(); }
+  else if (act === 'pick') { swapPick = el.dataset.id; rerender(); }
+  else if (act === 'sfit') { state.savedFit = el.checked; rerender(); }
+  else if (act === 'pf' && el.dataset.k === 'goal') { draft.goal = el.value; rerender(); }
+});
+app.addEventListener('input', e => {
+  const el = e.target; if (el.dataset.act !== 'pf' || el.dataset.k === 'goal') return;
+  const v = parseFloat(el.value.replace(/[^\d.]/g, ''));
+  if (!isNaN(v)) draft[el.dataset.k] = v;
+  if (valid(draft)) document.getElementById('pfTarget').textContent = targetText(E.dailyTarget(draft));
+});
+document.addEventListener('keydown', e => { if (e.key === 'Escape' && location.hash.startsWith('#swap')) history.back(); });
+window.addEventListener('hashchange', route);
+
+/* ---------- 起動：スプラッシュ（約2.5秒、一度だけ）とデータの読み込み ---------- */
+(async function(){
+  const sp = document.getElementById('splash');
+  const reduce = matchMedia('(prefers-reduced-motion: reduce)').matches;
+  route();
+  setTimeout(() => { sp.classList.add('out'); setTimeout(() => sp.remove(), 400); }, reduce ? 600 : 2500);
+  try {
+    const res = await fetch('../food_data.json', { cache: 'no-cache' });
+    const data = await res.json();
+    state.chains = E.prepare(data); state.updated = data.updated || ''; state.loaded = true;
+  } catch (err) { state.error = true; }
+  route();
+})();
+
+if ('serviceWorker' in navigator && location.protocol === 'https:') {
+  window.addEventListener('load', () => navigator.serviceWorker.register('sw.js').catch(() => {}));
+}
+})();

@@ -1,0 +1,212 @@
+<!doctype html>
+<html lang="ja">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="theme-color" content="#178A4F">
+<title>Bowlet</title>
+<link rel="manifest" href="manifest.json">
+<link rel="icon" href="icon.svg" type="image/svg+xml">
+<link rel="apple-touch-icon" href="icon-192.png">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Sora:wght@400;600;700;800&family=Noto+Sans+JP:wght@400;500;700&display=swap" rel="stylesheet">
+<style>
+:root{
+  --bg:#F5F8F5; --card:#FFFFFF; --line:#E1E8E2; --line2:#D3DDD5; --sep:#EEF3EF;
+  --ink:#16211A; --sub:#56635A; --sub2:#46524A;
+  --green:#178A4F; --green-bg:#EAF6EE; --green-bg2:#E3F3E8; --green-ink:#0F6B3B;
+  --over-ink:#A4470A; --over-bg:#FDEEE2; --over-bar:#E58A2E;
+  --ring:#E3EEE6; --p:#E8664D; --f:#F2B33D; --c:#3D6FD8; --fib:#8E6BD8;
+  --shadow:0 6px 20px rgba(22,33,26,0.05); --shadow-btn:0 8px 20px rgba(23,138,79,0.28);
+  --ease:cubic-bezier(.2,.7,.2,1);
+}
+*{box-sizing:border-box}
+html,body{margin:0;background:var(--bg);color:var(--ink)}
+body{font-family:'Sora','Noto Sans JP',sans-serif;-webkit-tap-highlight-color:transparent}
+.jp{font-family:'Noto Sans JP',sans-serif}
+.num{font-family:'Sora',sans-serif}
+button{font:inherit;color:inherit}
+a{color:var(--green)}
+#app{max-width:430px;margin:0 auto;min-height:100dvh;position:relative;overflow-x:hidden}
+.screen{min-height:100dvh;display:flex;flex-direction:column;position:relative}
+.deco{position:absolute;pointer-events:none}
+.deco circle{fill:none;stroke:var(--ring);stroke-width:1}
+
+/* 動き */
+@keyframes rise{from{opacity:0;transform:translateY(18px)}to{opacity:1;transform:none}}
+@keyframes grow{from{transform:scaleX(0)}to{transform:scaleX(1)}}
+@keyframes orbit{to{transform:rotate(360deg)}}
+@keyframes ring38{from{stroke-dashoffset:94.25}}
+@keyframes ring84{from{stroke-dashoffset:213.6}}
+@keyframes sheet{from{transform:translateY(100%)}to{transform:none}}
+@keyframes dim{from{opacity:0}to{opacity:1}}
+@keyframes pulse{0%{transform:scale(1)}40%{transform:scale(1.18)}100%{transform:scale(1)}}
+.rise{animation:rise .7s var(--ease) both;animation-delay:var(--d,0s)}
+.grow{animation:grow .9s .45s cubic-bezier(.2,.8,.2,1) both;transform-origin:left}
+.ring38{animation:ring38 1s .45s cubic-bezier(.2,.8,.2,1) both}
+.ring84{animation:ring84 1s .3s cubic-bezier(.2,.8,.2,1) both}
+.orbit{animation:orbit 30s linear infinite;transform-origin:170px 170px}
+.pulse{display:inline-block;animation:pulse .6s .55s ease-out both}
+
+/* 共通パーツ */
+.card{background:var(--card);border:1px solid var(--line);border-radius:20px}
+.chip{font-family:'Noto Sans JP',sans-serif;font-size:12px;font-weight:600;color:#3B4A40;background:var(--sep);padding:3px 8px;border-radius:6px;white-space:nowrap}
+.chip.g{background:var(--green-bg);color:var(--green-ink)}
+.chip.o{background:var(--over-bg);color:var(--over-ink);font-weight:700}
+.chip.n{background:var(--sep);color:var(--sub);font-weight:700}
+.chip.rank{font-family:'Sora',sans-serif;font-weight:700;color:#fff;background:var(--ink)}
+.iconbtn{width:44px;height:44px;border:none;background:none;display:flex;align-items:center;justify-content:center;color:var(--ink);cursor:pointer;border-radius:22px;flex-shrink:0;text-decoration:none}
+.primary{height:60px;border:none;border-radius:18px;background:var(--green);color:#fff;display:flex;align-items:center;justify-content:center;gap:10px;font-family:'Noto Sans JP',sans-serif;font-size:17px;font-weight:700;text-decoration:none;box-shadow:var(--shadow-btn);cursor:pointer;width:100%}
+.outline{height:52px;width:100%;border-radius:16px;border:1.5px solid var(--green);background:transparent;color:var(--green-ink);font-family:'Noto Sans JP',sans-serif;font-size:15px;font-weight:700;cursor:pointer}
+.bottombar{position:sticky;bottom:0;margin-top:auto;background:#fff;border-top:1px solid var(--line);padding:12px 20px calc(12px + env(safe-area-inset-bottom));z-index:5}
+.ph{background:#EDF2EE;display:flex;align-items:flex-end;justify-content:center;font-family:'Noto Sans JP',sans-serif;font-size:11px;color:var(--sub);overflow:hidden;text-align:center;line-height:1.3}
+.pfc{display:flex;gap:2px}
+.pfc span:first-child{border-radius:5px 0 0 5px}
+.pfc span:last-child{border-radius:0 5px 5px 0}
+.legend{display:flex;gap:14px;font-size:12px;color:var(--sub2)}
+.sr{position:absolute;width:1px;height:1px;overflow:hidden;clip:rect(0 0 0 0);white-space:nowrap}
+
+/* スイッチ（行全体を押せる） */
+.switchrow{position:relative;display:flex;align-items:center;gap:12px;min-height:44px;cursor:pointer;font-family:'Noto Sans JP',sans-serif}
+.switchrow input{position:absolute;inset:0;width:100%;height:100%;margin:0;opacity:0;cursor:pointer}
+.sw{width:52px;height:32px;flex-shrink:0;border-radius:16px;background:var(--line2);padding:3px;display:flex;justify-content:flex-start;transition:background .2s}
+.sw i{width:26px;height:26px;border-radius:13px;background:#fff;display:flex;align-items:center;justify-content:center;color:var(--green);box-shadow:0 1px 3px rgba(0,0,0,.15);transition:transform .2s var(--ease)}
+.sw i svg{opacity:0}
+.switchrow input:checked + .sw{background:var(--green)}
+.switchrow input:checked + .sw i{transform:translateX(20px)}
+.switchrow input:checked + .sw i svg{opacity:1}
+.switchrow input:focus-visible + .sw{outline:2px solid var(--ink);outline-offset:2px}
+
+/* ホーム */
+.budgetbtn{width:56px;height:56px;border-radius:28px;border:none;display:flex;align-items:center;justify-content:center;cursor:pointer}
+.preset{height:44px;border-radius:12px;border:1px solid var(--line2);background:#fff;font-size:14px;font-weight:600;cursor:pointer}
+.preset[aria-pressed="true"]{border:2px solid var(--green);background:var(--green-bg);color:var(--green-ink);font-weight:800}
+.store{position:relative;height:84px;padding:12px;border-radius:18px;border:1px solid var(--line2);background:#fff;display:flex;flex-direction:column;justify-content:flex-end;gap:2px;cursor:pointer;font-family:'Noto Sans JP',sans-serif}
+.store input{position:absolute;inset:0;width:100%;height:100%;margin:0;opacity:0;cursor:pointer}
+.store .tick{position:absolute;top:10px;right:10px;width:22px;height:22px;border-radius:11px;border:2px solid var(--line2);display:flex;align-items:center;justify-content:center;color:#fff}
+.store .tick svg{opacity:0}
+.store b{font-size:16px;color:var(--sub)}
+.store small{font-size:12px;color:var(--sub)}
+.store:has(input:checked){border:2px solid var(--green);background:var(--green-bg)}
+.store:has(input:checked) .tick{background:var(--green);border-color:var(--green)}
+.store:has(input:checked) .tick svg{opacity:1}
+.store:has(input:checked) b{color:#0F3D24}
+.store:has(input:checked) small{color:#3B5A45}
+.store:has(input:focus-visible){outline:2px solid var(--ink);outline-offset:2px}
+.bottombar + .tabs{margin-top:0}
+.tabs{position:sticky;bottom:0;margin-top:auto;background:#fff;border-top:1px solid var(--sep);padding:4px 12px calc(8px + env(safe-area-inset-bottom));display:grid;grid-template-columns:repeat(3,minmax(0,1fr));z-index:6}
+.tabs a{height:56px;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:3px;color:var(--sub);text-decoration:none;font-family:'Noto Sans JP',sans-serif;font-size:11px;font-weight:600}
+.tabs a span{width:56px;height:30px;border-radius:15px;display:flex;align-items:center;justify-content:center}
+.tabs a[aria-current="page"]{color:var(--green-ink);font-weight:700}
+.tabs a[aria-current="page"] span{background:var(--green-bg)}
+
+/* 結果 */
+.seg{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:4px;background:#E6EDE7;border-radius:14px;padding:4px;height:46px}
+.seg button{border:none;border-radius:10px;background:transparent;color:var(--sub2);font-family:'Noto Sans JP',sans-serif;font-size:13px;font-weight:600;cursor:pointer}
+.seg button[aria-selected="true"],.seg button[aria-pressed="true"]{background:#fff;color:var(--ink);font-weight:700;box-shadow:0 1px 3px rgba(0,0,0,.1)}
+.rcard{background:#fff;border:1px solid var(--line);border-radius:22px;overflow:hidden;box-shadow:var(--shadow)}
+.photos{position:relative;display:grid;gap:2px;height:150px;background:var(--line)}
+.photos .ph{height:150px;padding-bottom:8px}
+.savebtn{position:absolute;top:8px;right:8px;width:44px;height:44px;border-radius:22px;border:none;background:#fff;color:var(--ink);display:flex;align-items:center;justify-content:center;box-shadow:0 2px 8px rgba(0,0,0,.12);cursor:pointer}
+.savebtn[aria-pressed="true"]{color:var(--green)}
+.more{height:50px;border-top:1px solid var(--sep);display:flex;align-items:center;justify-content:center;gap:6px;font-family:'Noto Sans JP',sans-serif;font-size:14px;font-weight:700;color:var(--green-ink);text-decoration:none}
+
+/* 詳細・差し替え */
+.swapbtn{width:44px;height:44px;flex-shrink:0;border-radius:14px;background:var(--sep);color:var(--green-ink);display:flex;align-items:center;justify-content:center;border:none;cursor:pointer}
+.bar8{height:8px;border-radius:4px;background:var(--sep);overflow:hidden}
+.bar8 i{display:block;height:8px;border-radius:4px}
+.overlay{position:fixed;inset:0;background:rgba(22,33,26,.48);animation:dim .35s ease-out both;z-index:20}
+.sheet{position:fixed;left:50%;transform:translateX(-50%);width:100%;max-width:430px;bottom:0;top:96px;z-index:21}
+.sheet>div{height:100%;background:var(--bg);border-radius:28px 28px 0 0;display:flex;flex-direction:column;animation:sheet .5s cubic-bezier(.2,.8,.2,1) both;overflow:hidden}
+.cand{position:relative;display:flex;align-items:center;gap:12px;padding:10px 14px 10px 10px;min-height:72px;border:1px solid var(--line);background:#fff;border-radius:16px;cursor:pointer}
+.cand input{position:absolute;inset:0;width:100%;height:100%;margin:0;opacity:0;cursor:pointer}
+.cand .radio{width:24px;height:24px;flex-shrink:0;border-radius:12px;border:2px solid #C5CFC7;display:flex;align-items:center;justify-content:center}
+.cand:has(input:checked){border:2px solid var(--green);background:var(--green-bg)}
+.cand:has(input:checked) .radio{background:var(--green);border-color:var(--green)}
+.cand:has(input:checked) .radio::after{content:"";width:10px;height:10px;border-radius:5px;background:#fff}
+.cand:has(input:focus-visible){outline:2px solid var(--ink);outline-offset:2px}
+
+/* 保存 */
+.filter{height:40px;padding:0 16px;border-radius:20px;border:1px solid var(--line2);background:#fff;font-family:'Noto Sans JP',sans-serif;font-size:13px;font-weight:600;cursor:pointer;white-space:nowrap}
+.filter[aria-pressed="true"]{border-color:var(--ink);background:var(--ink);color:#fff;font-weight:700}
+.srow{display:flex;gap:14px;padding:12px;background:#fff;border:1px solid var(--line);border-radius:20px;color:var(--ink);text-decoration:none;box-shadow:0 4px 14px rgba(22,33,26,.04)}
+
+/* プロフィール */
+.field{display:flex;align-items:center;height:48px;border:1px solid var(--line2);border-radius:12px;padding:0 12px;background:#fff}
+.field input{width:100%;border:none;outline:none;font-family:'Sora',sans-serif;font-size:18px;font-weight:700;color:var(--ink);background:transparent;min-width:0}
+.field:focus-within{border-color:var(--green);box-shadow:0 0 0 3px var(--green-bg)}
+.goal{display:flex;align-items:center;gap:12px;min-height:68px;padding:10px 14px;border:1px solid var(--line2);background:#fff;border-radius:14px;cursor:pointer}
+.goal input{width:20px;height:20px;margin:0;flex-shrink:0;accent-color:var(--green)}
+.goal:has(input:checked){border:1.5px solid var(--green);background:#F1F8F3}
+
+/* スプラッシュ */
+#splash{position:fixed;inset:0;z-index:100;background:var(--bg);display:flex;align-items:center;justify-content:center;overflow:hidden;transition:opacity .35s ease}
+#splash.out{opacity:0;pointer-events:none}
+@keyframes sp-ring{from{stroke-dashoffset:207.3}to{stroke-dashoffset:0}}
+@keyframes sp-bowl{from{opacity:0;transform:translateY(14px)}to{opacity:1;transform:none}}
+@keyframes sp-ball{0%{opacity:0;transform:translateY(-46px)}70%{opacity:1;transform:translateY(2px)}85%{transform:translateY(-1px)}100%{opacity:1;transform:none}}
+@keyframes sp-fade{from{opacity:0;transform:translateY(10px)}to{opacity:1;transform:none}}
+@keyframes sp-bar{from{width:0}to{width:100%}}
+.sp-ring{animation:sp-ring .8s cubic-bezier(.6,0,.2,1) both}
+.sp-bowl{animation:sp-bowl .6s .3s var(--ease) both;transform-box:fill-box}
+.sp-ball{animation:sp-ball .5s cubic-bezier(.3,.8,.3,1) both;transform-box:fill-box}
+.sp-name{animation:sp-fade .4s 1.5s var(--ease) both}
+.sp-tag{animation:sp-fade .5s 1.7s ease-out both}
+.sp-bar{animation:sp-bar 2.5s linear both}
+
+
+/* お店を選ぶ（現行アプリと同じロゴタイル） */
+.search{width:100%;height:48px;padding:0 14px 0 42px;border-radius:14px;border:1px solid var(--line2);background:#fff;font-family:'Noto Sans JP',sans-serif;font-size:16px;color:var(--ink)}
+.search:focus{outline:none;border-color:var(--green);box-shadow:0 0 0 3px var(--green-bg)}
+.cgrid{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:12px}
+.chainbtn{border:1px solid var(--line);background:#fff;border-radius:20px;padding:16px 6px 12px;display:flex;flex-direction:column;align-items:center;gap:8px;cursor:pointer;text-decoration:none;color:var(--ink);box-shadow:var(--shadow);min-height:44px}
+.chainbtn:active{transform:scale(.97)}
+.chainbtn .nm{font-family:'Noto Sans JP',sans-serif;font-size:13px;font-weight:700;text-align:center;line-height:1.3}
+.logo{width:60px;height:60px;border-radius:17px;display:grid;place-items:center;color:#fff;font-weight:800;font-size:24px;font-family:'Noto Sans JP',sans-serif;flex-shrink:0}
+.logo.img{background:#fff;border:1px solid var(--line);overflow:hidden}
+.logo.img img{object-fit:contain;display:block}
+.logo.sm{width:32px;height:32px;border-radius:9px;font-size:14px}
+.meal{display:grid;grid-template-columns:repeat(5,minmax(0,1fr));gap:4px;background:#E6EDE7;border-radius:14px;padding:4px;height:48px}
+.meal button{border:none;border-radius:10px;background:transparent;color:var(--sub2);font-family:'Noto Sans JP',sans-serif;font-size:13px;font-weight:600;cursor:pointer}
+.meal button[aria-pressed="true"]{background:#fff;color:var(--ink);font-weight:700;box-shadow:0 1px 3px rgba(0,0,0,.1)}
+.ph{position:relative}
+.ph img{position:absolute;inset:0;width:100%;height:100%;object-fit:cover;background:#fff}
+.ph.contain img{object-fit:contain;padding:6%}
+.ph span{position:relative;padding:0 4px 6px}
+.ph.has span{display:none}
+.toast{position:fixed;left:50%;bottom:110px;transform:translateX(-50%);background:var(--ink);color:#fff;padding:10px 16px;border-radius:12px;font-family:'Noto Sans JP',sans-serif;font-size:14px;opacity:0;transition:opacity .2s;z-index:50;pointer-events:none}
+.toast.show{opacity:1}
+
+@media (prefers-reduced-motion: reduce){
+  *,*::before,*::after{animation:none !important;transition:none !important}
+}
+</style>
+</head>
+<body>
+
+<div id="splash" role="img" aria-label="Bowlet 予算の中で、バランスよく。">
+  <svg aria-hidden="true" width="620" height="620" viewBox="0 0 620 620" class="deco" style="left:50%;top:50%;margin:-330px 0 0 -310px">
+    <circle cx="310" cy="310" r="300"/><circle cx="310" cy="310" r="230"/><circle cx="310" cy="310" r="160"/>
+  </svg>
+  <div style="position:relative;display:flex;flex-direction:column;align-items:center;gap:22px;margin-top:-40px">
+    <svg width="160" height="160" viewBox="0 0 100 100" aria-hidden="true">
+      <circle class="sp-ring" cx="50" cy="50" r="33" fill="none" stroke="#178A4F" stroke-width="3.5" stroke-dasharray="207.3" transform="rotate(-90 50 50)"/>
+      <g class="sp-bowl">
+        <path d="M27 54 H73 A23 20 0 0 1 27 54 Z" fill="#178A4F" stroke="#F5F8F5" stroke-width="3"/>
+        <rect x="43" y="76" width="14" height="3" rx="1.5" fill="#178A4F"/>
+      </g>
+      <circle class="sp-ball" style="animation-delay:.8s" cx="41" cy="47" r="7" fill="#E8664D" stroke="#F5F8F5" stroke-width="2.5"/>
+      <circle class="sp-ball" style="animation-delay:1.0s" cx="59" cy="47" r="7" fill="#3D6FD8" stroke="#F5F8F5" stroke-width="2.5"/>
+      <circle class="sp-ball" style="animation-delay:1.2s" cx="50" cy="35" r="7" fill="#F2B33D" stroke="#F5F8F5" stroke-width="2.5"/>
+    </svg>
+    <div class="sp-name" style="font-size:40px;font-weight:800;letter-spacing:-0.02em;line-height:1">Bowlet</div>
+    <div class="sp-tag jp" style="font-size:14px;font-weight:500;color:var(--sub);letter-spacing:.08em">予算の中で、バランスよく。</div>
+  </div>
+  <div aria-hidden="true" style="position:absolute;left:50%;width:130px;margin-left:-65px;bottom:76px;height:3px;border-radius:2px;background:var(--line);overflow:hidden">
+    <div class="sp-bar" style="height:3px;border-radius:2px;background:var(--green)"></div>
+  </div>
+</div>
+
+<div id="app"></div>
+

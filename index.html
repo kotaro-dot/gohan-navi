@@ -277,7 +277,9 @@ header.bar h1{font-size:18px;line-height:1.4;margin:0;flex:1;min-width:0;white-s
     for (let r = Math.floor(y0 / T); r <= Math.min(rows - 1, Math.floor(y1 / T)); r++)
       for (let q = Math.floor(x0 / T); q <= Math.min(cols - 1, Math.floor(x1 / T)); q++) {
         const n = String(r * cols + q + 1).padStart(4, "0");
-        tiles += `<image href="${SZ_BOOK}${cr.book}/book/jpg_2/${pg}/${n}.jpg" x="${q * T}" y="${r * T}" width="${T}" height="${T}"${onerr ? ` onerror="${onerr}"` : ""}/>`;
+        // 右端・下端のタイルは500pxより小さいので、実際の大きさで置く
+        const tw = Math.min(T, cr.w - q * T), th = Math.min(T, cr.h - r * T);
+        tiles += `<image href="${SZ_BOOK}${cr.book}/book/jpg_2/${pg}/${n}.jpg" x="${q * T}" y="${r * T}" width="${tw}" height="${th}" preserveAspectRatio="none"${onerr ? ` onerror="${onerr}"` : ""}/>`;
       }
     return `<svg class="crop" viewBox="${x0.toFixed(1)} ${y0.toFixed(1)} ${(x1 - x0).toFixed(1)} ${(y1 - y0).toFixed(1)}" preserveAspectRatio="xMidYMid slice" aria-hidden="true">${tiles}</svg>`;
   }

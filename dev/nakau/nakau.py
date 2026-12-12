@@ -201,6 +201,8 @@ def nk_page(url):
 
 def nk_role(name, cat):
     n = nk_norm(name)
+    if re.search(r"アイス|プリン", n): return "デザート"                    # おすすめのページにあるデザート・ドリンクはメインではない
+    if re.search(r"ラテ|ジュース|茶$", n): return "飲み物"
     if cat in ("don", "udon", "morning") and not re.search(r"^(銀鮭|目玉焼き|鶏小鉢|牛小鉢|こだわり卵|納豆|とろろ|小鉢ごぼうサラダ|鶏そぼろ|かつお節オクラ|ベーコン|のり)$", n): return "メイン"
     if n in ("ごはん", "ライス"): return "ごはん"
     if re.search(r"みそ汁|とん汁|肉すい", n): return "汁物"

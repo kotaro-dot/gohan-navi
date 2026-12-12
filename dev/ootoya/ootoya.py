@@ -83,6 +83,7 @@ def od_fetch():
                 add(f"od-{mid}-s", x["single"], nut["単品"], rice=bool(re.search(r"丼|重|ご飯", x["name"])), displayName=x["name"] + "（単品）", single=True)
         else:
             v = nut.get("単品") or next(iter(nut.values()))
-            add(f"od-{mid}", x["price"], v, rice=role == "メイン" and bool(re.search(r"丼|重|セット|ご飯", x["name"])),
-                isMiso=role == "汁物")
+            teishoku = role == "メイン" and "定食" in x["name"]                                     # 毎日定食など（ご飯・味噌汁付きの値）
+            add(f"od-{mid}", x["price"], v, rice=role == "メイン" and (teishoku or bool(re.search(r"丼|重|セット|ご飯", x["name"]))),
+                miso=teishoku, isMiso=role == "汁物")
     return items

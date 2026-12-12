@@ -9,6 +9,7 @@ SZ_OFFICIAL = "https://allergy.saizeriya.co.jp/view?lg=ja"
 SZ_CALME = "https://calme-jp.com/foods/brand/saizeriya/"
 SZ_NUTROLA = "https://nutrola.app/ja/blog/saizeriya-calorie"
 SZ_POPULAR = "https://www.saizeriya.co.jp/menu-popular/"
+SZ_ASA = "https://www.saizeriya.co.jp/asasaize/"
 
 def sz_norm(s):
     s = unicodedata.normalize("NFKC", s or "")
@@ -53,18 +54,31 @@ def sz_pick_ratio(e):
     return (e.get("calme") or e.get("nutrola")), "1サイト"
 
 def sz_images():
-    """人気メニューのページにある公式写真 → {正規化名: URL}"""
+    """公式サイトの1品ずつの写真 → {正規化名: URL}
+    人気メニュー（/menu-popular/<コード>/ の og:image）と、朝サイゼのページ（/asasaize/：写真のすぐ後に商品コードと名前）"""
     imgs = {}
     h = get(SZ_POPULAR)
-    if not h: return imgs
-    links = {}
-    for a in BeautifulSoup(h, "html.parser").select('a[href*="/menu-popular/"]'):
-        if re.search(r"/menu-popular/\d{4}", a["href"]) and a.get_text(strip=True):
-            links[a["href"]] = a.get_text(strip=True)
-    for href, name in links.items():
-        ph = get(href)
-        m = re.search(r'<meta property="og:image" content="([^"]+)"', ph or "")
-        if m: imgs[sz_norm(name)] = m.group(1)
+    if h:
+        links = {}
+        for a in BeautifulSoup(h, "html.parser").select('a[href*="/menu-popular/"]'):
+            if re.search(r"/menu-popular/\d{4}", a["href"]) and a.get_text(strip=True):
+                links[a["href"]] = a.get_text(strip=True)
+        for href, name in links.items():
+            ph = get(href)
+            m = re.search(r'<meta property="og:image" content="([^"]+)"', ph or "")
+            if m: imgs[sz_norm(name)] = m.group(1)
+    h = get(SZ_ASA)
+    if h:
+        last = None
+        for el in BeautifulSoup(h, "html.parser").find_all(["img", "h2"]):
+            if el.name == "img":
+                src = el.get("src") or el.get("data-src") or ""
+                if re.search(r"/asasaize_block\d[_-]\d\.webp", src): last = src
+            elif last and not re.fullmatch(r"\d{4}", el.get_text(strip=True)) and el.find_previous("h2") and re.fullmatch(r"\d{4}", el.find_previous("h2").get_text(strip=True)):
+                name = re.sub(r"[（(].*?[)）]", "", el.get_text(strip=True))
+                key = sz_norm(name)
+                if key == "フォッカチオ": key = "フォッカチオモーニング"   # グランドのフォッカチオと区別
+                imgs.setdefault(key, last); last = None
     return imgs
 
 SZ_SKIP = re.compile(r"トッピング|スパイス|ドレッシング|食卓塩|ペッパー|オイル※|ホットソース|ドリンクバー|ドライゼロ")

@@ -362,6 +362,14 @@ a{color:var(--green)}
       "パンチェッタとチーズのパニーニコンビ": [1, 0.265, 0.2, 0.49, 0.4],
       "朝のバッファローモッツァレラのカプレーゼ": [1, 0.262, 0.76, 0.368, 0.855] } }
   };
+  // 公式サイトの朝サイゼのページ（/asasaize/）にある1品ずつの写真。取得データに写真がないときに使う
+  const SZ_PHOTO = {
+    "焼きシナモンフォッカチオ": "asasaize_block2_1", "焼きシナモンフォッカチオコンビ": "asasaize_block2_2",
+    "焼きシナモンフォッカチオセット": "asasaize_block2-3", "パンチェッタとチーズのパニーニ": "asasaize_block3_1",
+    "パンチェッタとチーズのパニーニコンビ": "asasaize_block3_2", "パンチェッタとチーズのパニーニセット": "asasaize_block3_3",
+    "フォッカチオ(モーニング)": "asasaize_block4_1", "フォッカチオセット": "asasaize_block4_2",
+  };
+  const szPhoto = name => SZ_PHOTO[name] ? `https://www.saizeriya.co.jp/files/${SZ_PHOTO[name]}.webp` : null;
   function szCrop(name) {
     for (const [book, b] of Object.entries(SZ_CROPS)) {
       const v = b.items[name];
@@ -369,18 +377,19 @@ a{color:var(--green)}
     }
     return null;
   }
-  // 切り出し写真をSVGで作る（2倍サイズのページは500px角のタイルに分かれているので、範囲にかかるタイルだけ並べる）
+  // 切り出し写真をSVGで作る（ページは500px角のタイルに分かれているので、範囲にかかるタイルだけ並べる）
+  // 4倍サイズ（jpg_4）のタイルを使う（2倍サイズの倍の解像度。範囲は割合なのでそのまま使える）
   function cropSVG(cr, onerr) {
-    const T = 500, cols = Math.ceil(cr.w / T), rows = Math.ceil(cr.h / T);
-    const [a, b, c, d] = cr.box, x0 = a * cr.w, y0 = b * cr.h, x1 = c * cr.w, y1 = d * cr.h;
+    const T = 500, W = cr.w * 2, H = cr.h * 2, cols = Math.ceil(W / T), rows = Math.ceil(H / T);
+    const [a, b, c, d] = cr.box, x0 = a * W, y0 = b * H, x1 = c * W, y1 = d * H;
     const pg = String(cr.page).padStart(4, "0");
     let tiles = "";
     for (let r = Math.floor(y0 / T); r <= Math.min(rows - 1, Math.floor(y1 / T)); r++)
       for (let q = Math.floor(x0 / T); q <= Math.min(cols - 1, Math.floor(x1 / T)); q++) {
         const n = String(r * cols + q + 1).padStart(4, "0");
         // 右端・下端のタイルは500pxより小さいので、実際の大きさで置く
-        const tw = Math.min(T, cr.w - q * T), th = Math.min(T, cr.h - r * T);
-        tiles += `<image href="${SZ_BOOK}${cr.book}/book/jpg_2/${pg}/${n}.jpg" x="${q * T}" y="${r * T}" width="${tw}" height="${th}" preserveAspectRatio="none"${onerr ? ` onerror="${onerr}"` : ""}/>`;
+        const tw = Math.min(T, W - q * T), th = Math.min(T, H - r * T);
+        tiles += `<image href="${SZ_BOOK}${cr.book}/book/jpg_4/${pg}/${n}.jpg" x="${q * T}" y="${r * T}" width="${tw}" height="${th}" preserveAspectRatio="none"${onerr ? ` onerror="${onerr}"` : ""}/>`;
       }
     return `<svg class="crop" viewBox="${x0.toFixed(1)} ${y0.toFixed(1)} ${(x1 - x0).toFixed(1)} ${(y1 - y0).toFixed(1)}" preserveAspectRatio="xMidYMid slice" aria-hidden="true">${tiles}</svg>`;
   }
@@ -417,7 +426,8 @@ a{color:var(--green)}
       // PFCは外部サイトの推定値（公式カロリーに合わせて補正済み）。推定値がない商品は提案に使わない
       const items = C.saizeriya.items.map(i => ({ ...i, chain: "saizeriya",
         role: i.p == null ? "推定なし" : i.role,
-        crop: i.img ? undefined : szCrop(i.name) || undefined,
+        img: i.img || szPhoto(i.name) || undefined,
+        crop: (i.img || szPhoto(i.name)) ? undefined : szCrop(i.name) || undefined,
         rice: !/ハンバーグ|ディアボラ|チキンのチーズ焼き|グリル|ステーキ/.test(i.name) }));
       chains.saizeriya = { key: "saizeriya", name: C.saizeriya.name, short: "サ", color: "#00843d",
         logo: "https://www.saizeriya.co.jp/files/saizeriya_favicon-300x300.png", logoFit: { scale: 0.86, x: 0, y: 0 },

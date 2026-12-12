@@ -74,7 +74,16 @@ def hm_parse(html, url, tab, sec):
     return out
 
 
+def hm_cat(it):
+    """一覧のタブがうまく見分けられないことがあるので、名前とサイズで決め直す"""
+    n = it["name"]
+    if re.search(r"おかずのみ|ルーのみ", n): return "おかずのみ"
+    if it.get("size") or re.search(r"弁当|丼|重|カレー|ランチ", n): return "お弁当"
+    return "サイドメニュー"
+
+
 def hm_role(it):
+    it["cat"] = hm_cat(it)
     t, n, s = it["cat"], it["name"], it["sec"]
     if t == "お弁当": return "メイン"
     if t == "おかずのみ": return "メイン"

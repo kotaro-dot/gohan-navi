@@ -395,7 +395,23 @@ header.bar h1{font-size:18px;line-height:1.4;margin:0;flex:1;min-width:0;white-s
         const old = byKey.get(k);
         if (!old || ((old.daypart || []).length && !(i.daypart || []).length)) byKey.set(k, i);
       }
-      const items = [...byKey.values()].map(i => ({ ...i, chain: "nakau", displayName: i.size ? `${i.name}（${i.size}）` : i.name }));
+      // セット（はいからうどん(小)・みそ汁＆サラダなど）は写真がないので、中身の商品の写真を借りる（いちばん大きい部品を優先）
+      const imgOf = {};
+      for (const i of C.nakau.items) if (i.img && i.role !== "サイドセット") imgOf[i.name.replace(/\s/g, "")] = imgOf[i.name.replace(/\s/g, "")] || i.img;
+      const partImg = name => {
+        if (imgOf[name.replace(/\s/g, "")]) return imgOf[name.replace(/\s/g, "")];
+        const parts = name.replace(/\s/g, "").replace(/\(.*?\)|（.*?）/g, m => /・/.test(m) ? "" : "").split(/[＆&]/);
+        const alias = { "温小うどん": "はいからうどん", "冷小うどん": "冷やしはいからうどん", "とん汁": "具だくさんとん汁", "みそ汁": "みそ汁" };
+        for (const p of parts) {
+          const base = p.replace(/[（(].*$/, "");
+          const k = alias[base] || base;
+          if (imgOf[k]) return imgOf[k];
+        }
+        const m = name.match(/鶏から|とり天/);                                // 鶏からごはんセットなど
+        return m ? (imgOf[m[0] === "鶏から" ? "鶏から1個" : "とり天2個"] || "") : "";
+      };
+      const items = [...byKey.values()].map(i => ({ ...i, chain: "nakau", displayName: i.size ? `${i.name}（${i.size}）` : i.name,
+        img: i.img || (i.role === "サイドセット" ? partImg(i.name) : "") }));
       chains.nakau = { key: "nakau", name: C.nakau.name, short: "な", color: "#d7000f",
         logo: "https://www.nakau.co.jp/jp/resource/img/logo.png", logoFit: { scale: 0.86, x: 0.6, y: 2.1 }, sub: "サイズ別", items, sets: [] };
     }
@@ -412,7 +428,9 @@ header.bar h1{font-size:18px;line-height:1.4;margin:0;flex:1;min-width:0;white-s
     }
     if (C.coco) {
       // カレーはライス300g（店の標準）。トッピングはカレーにだけ1つ足せる
-      const items = C.coco.items.map(i => ({ ...i, chain: "coco", displayName: i.name, role: i.role === "トッピング" ? "カレートッピング" : i.role }));
+      // 「特定原材料を使用していないカレー」は袋入りでトッピングできないので使わない
+      const items = C.coco.items.filter(i => !/特定原材料/.test(i.name))
+        .map(i => ({ ...i, chain: "coco", displayName: i.name, role: i.role === "トッピング" ? "カレートッピング" : i.role }));
       chains.coco = { key: "coco", name: C.coco.name, short: "Co", color: "#f6ab00",
         logo: "https://www.ichibanya.co.jp/assets/images/common/ogp.png", logoBg: "#f4f1e9",
         logoFit: { scale: 2.1, x: 0, y: 0 }, sub: "ライス300g", items, sets: [] };

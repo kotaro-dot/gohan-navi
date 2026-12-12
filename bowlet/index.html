@@ -502,7 +502,11 @@ a{color:var(--green)}
     }
     if (C.yoshinoya) {
       // サイズごとに1商品。定食・膳・朝食はみそ汁付き（miso）なので、みそ汁・〜セットは重ねない
-      const items = C.yoshinoya.items.filter(i => i.role !== "トッピング").map(i => ({ ...i, chain: "yoshinoya",
+      // 「から揚げ（単品）」と「から揚げ単品（1個）」のように、別のページに同じ商品があるので、値段と栄養が同じものはまとめる
+      const seenY = new Set();
+      const items = C.yoshinoya.items.filter(i => i.role !== "トッピング")
+        .filter(i => { const k = [i.role, i.price, i.kcal, i.p, i.f, i.c, i.size || ""].join("|"); if (seenY.has(k)) return false; seenY.add(k); return true; })
+        .map(i => ({ ...i, chain: "yoshinoya",
         displayName: i.size ? `${i.name}（${i.size}）` : i.name }));
       chains.yoshinoya = { key: "yoshinoya", name: C.yoshinoya.name, short: "吉", color: "#f08300",
         logo: "https://www.yoshinoya.com/assets/images/logo.svg", logoFit: { scale: 0.9, x: 0, y: 0 }, sub: "サイズ別", items, sets: [] };

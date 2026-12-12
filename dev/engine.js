@@ -269,7 +269,14 @@
     }
     if (C.nakau) {
       // サイズ（小盛・並盛・大盛…、うどんは小・並・大）ごとに1商品。丼・うどんには、それぞれのセット（setCat）を付けられる
-      const items = C.nakau.items.map(i => ({ ...i, chain: "nakau", displayName: i.size ? `${i.name}（${i.size}）` : i.name }));
+      // 同じ商品が「朝食」と「サイド」「おすすめ」など2つのカテゴリに出るので、名前とサイズでまとめる（時間帯の制限がない方を残す）
+      const byKey = new Map();
+      for (const i of C.nakau.items) {
+        const k = i.role === "サイドセット" ? i.id : i.name + "|" + (i.size || "");
+        const old = byKey.get(k);
+        if (!old || ((old.daypart || []).length && !(i.daypart || []).length)) byKey.set(k, i);
+      }
+      const items = [...byKey.values()].map(i => ({ ...i, chain: "nakau", displayName: i.size ? `${i.name}（${i.size}）` : i.name }));
       chains.nakau = { key: "nakau", name: C.nakau.name, short: "な", color: "#d7000f",
         logo: "https://www.nakau.co.jp/jp/resource/img/logo.png", logoFit: { scale: 0.86, x: 0.6, y: 2.1 }, sub: "サイズ別", items, sets: [] };
     }

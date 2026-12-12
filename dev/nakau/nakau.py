@@ -6,7 +6,7 @@ import pdfplumber
 
 NK = "https://www.nakau.co.jp"
 NK_PDF = "https://images.zensho.co.jp/materials/nakau/allergen/nutrition.pdf"
-NK_CATS = {1: "don", 2: "don", 3: "udon", 6: "morning", 7: None, 8: "don", 9: "side"}   # 5（お子様）は使わない。7（おすすめ）はほかと重なる
+NK_CATS = {1: "don", 2: "don", 3: "udon", 8: "don", 9: "side", 7: None, 6: "morning"}   # 5（お子様）は使わない。7（おすすめ）はほかと重なる
 NK_HEADER = {"カテゴリー", "メニュー", "サイズ", "メニューカロリー"}
 NK_NUM = re.compile(r"^-?\d+(\.\d+)?$")
 NK_SIZE_ORDER = ["小盛", "小", "並盛", "並", "大盛", "大", "特盛", "特", "豪快盛", "2倍盛", "1個", "2個", "3個", "4個", "5個"]
@@ -215,7 +215,7 @@ def nk_fetch():
     r = S.get(NK_PDF, timeout=30)
     open("nakau_nutrition.pdf", "wb").write(r.content)
     idx = nk_index(nk_parse_pdf("nakau_nutrition.pdf"))
-    items, sets_by, seen, miss = [], {}, set(), []
+    items, sets_by, seen, miss, done = [], {}, set(), [], set()
     for c, cat in NK_CATS.items():
         h = get(f"{NK}/jp/menu/category/{c}.html")
         if not h: continue
@@ -232,6 +232,8 @@ def nk_fetch():
                 sz = "" if nk_norm(size) in (nk_norm(pg["name"]), nk_norm(pg["name"]) + "(単品)") or nk_norm(size).endswith("(単品)") else nk_size(size)
                 v = nk_lookup(idx, pg["name"], sz)
                 if not v: miss.append(f"{pg['name']} [{size}]"); continue
+                if (pg["name"], sz) in done: continue                    # 同じ商品が2つのカテゴリにある（朝食とサイドなど）
+                done.add((pg["name"], sz))
                 pid = re.search(r"(\d+)\.html", u).group(1)
                 items.append({"id": f"nk-{pid}" + (f"-{sz}" if sz else ""), "name": pg["name"], "size": sz or None, "price": price,
                               "kcal": v["kcal"], "p": v["p"], "f": v["f"], "c": v["c"], "salt": v["salt"], "fiber": None,

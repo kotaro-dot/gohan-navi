@@ -514,7 +514,8 @@ a{color:var(--green)}
       const items = [...byKey.values()].map(i => ({ ...i, chain: "nakau", displayName: i.size ? `${i.name}（${i.size}）` : i.name,
         img: i.img || (i.role === "サイドセット" ? partImg(i.name) : "") }));
       chains.nakau = { key: "nakau", name: C.nakau.name, short: "な", color: "#d7000f",
-        logo: "https://www.nakau.co.jp/jp/resource/img/logo.png", logoFit: { scale: 0.86, x: 0.6, y: 2.1 }, sub: "サイズ別", items, sets: [] };
+        // なか卯のサイトの logo.png は親会社（ZENSHO）のロゴなので使わない。グループ公式サイトのブランド画像（赤い四角のロゴ）を拡大して四角をタイルいっぱいにする
+        logo: "https://www.zensho.co.jp/jp/img/brand-thumb-04.webp", logoBg: "#b3020c", logoFit: { scale: 2.0, x: 0, y: 0 }, sub: "サイズ別", items, sets: [] };
     }
     if (C.yoshinoya) {
       // サイズごとに1商品。定食・膳・朝食はみそ汁付き（miso）なので、みそ汁・〜セットは重ねない

@@ -89,10 +89,28 @@ function logoTile(c, cls){
   if (!c.logo) return fb;
   return `<div class="logo img ${cls||''}"><img src="${esc(c.logo)}" alt="" style="${logoStyle(c)}" onerror="this.parentNode.outerHTML='${fb.replace(/"/g,'&quot;')}'"></div>`;
 }
-// 商品写真（読み込めないときは商品名）
-function pic(it, style, ck){
-  const cls = 'ph' + (it.img ? ' has' : '') + ((ck || it.chain) === 'mcd' ? ' contain' : '');
-  return `<div class="${cls}" style="${style}">${it.img ? `<img src="${esc(it.img)}" alt="" loading="lazy" decoding="async" onerror="this.parentNode.classList.remove('has');this.remove()">` : ''}<span>${esc(nameOf(it))}</span></div>`;
+// 写真がない商品の代わりに出す料理の種類のイラスト（線画）
+const DISH = [
+  [/ピザ/, '<path d="M12 3L3 19h18L12 3z"/><circle cx="11" cy="12" r="1.2"/><circle cx="14" cy="15.5" r="1.2"/><circle cx="9" cy="16" r="1.2"/>'],
+  [/パスタ|スパゲ|ペペロン|カルボ|ボロニ|ミートソース|ナポリ|麺|そば|うどん|ラーメン|焼そば|焼きそば/, '<path d="M4 12h16a8 8 0 0 1-16 0z"/><path d="M8 12c0-4 2-6 4-6s4 2 4 6M10 12c0-3 1-4 2-4s2 1 2 4"/>'],
+  [/サラダ|おひたし|野菜|キャベツ|青豆|ほうれん草/, '<path d="M4 12h16a8 8 0 0 1-16 0z"/><path d="M8 11c0-3 2-5 4-5 0 3-2 5-4 5zM13 11c1-3 3-4 5-4-1 3-3 4-5 4z"/>'],
+  [/スープ|ズッパ|ミネストローネ|みそ汁|味噌汁|とん汁|豚汁|汁/, '<path d="M3 11h18a9 9 0 0 1-18 0z"/><path d="M9 4c-1 1 1 2 0 3M13 4c-1 1 1 2 0 3"/>'],
+  [/プリン|ジェラート|ティラミス|ケーキ|パフェ|アイス|デザート|ブリュレ/, '<path d="M6 10h12l-2 10H8L6 10z"/><path d="M8 10a4 4 0 0 1 8 0"/>'],
+  [/ハンバーグ|ステーキ|チキン|グリル|串|ソーセージ|肉|から揚げ|唐揚|ハム|サラミ|エスカルゴ|シュリンプ|エビ|イカ|ムール/, '<ellipse cx="12" cy="14" rx="8" ry="5"/><path d="M8 13c2-2 6-2 8 0"/>'],
+  [/ドリア|グラタン|丼|ごはん|ライス|カレー/, '<path d="M3 11h18a9 9 0 0 1-18 0z"/><path d="M6 11c1-3 4-4 6-4s5 1 6 4"/>'],
+  [/パン|フォッカチオ|サンド|バーガー|トースト/, '<path d="M5 10a4 4 0 0 1 4-4h6a4 4 0 0 1 4 4v8H5v-8z"/><path d="M9 10v8M15 10v8"/>'],
+  [/コーヒー|ティー|茶|ジュース|ドリンク|ウーロン|烏龍/, '<path d="M6 7h10v8a5 5 0 0 1-10 0V7z"/><path d="M16 9h2a2 2 0 0 1 0 4h-2"/>'],
+];
+function dishIcon(it){
+  const n = nameOf(it) + ' ' + (it.cat || '') + ' ' + (it.role || '');
+  const hit = DISH.find(([rx]) => rx.test(n));
+  const path = hit ? hit[1] : '<path d="M3 11h18a9 9 0 0 1-18 0z"/><circle cx="12" cy="8" r="1.5"/>';
+  return `<svg class="dish" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">${path}</svg>`;
+}
+// 商品写真（ないとき・読み込めないときは料理のイラスト＋商品名）
+function pic(it, style, ck, small){
+  const cls = 'ph' + (it.img ? ' has' : '') + ((ck || it.chain) === 'mcd' ? ' contain' : '') + (small ? ' sm' : '');
+  return `<div class="${cls}" style="${style}">${it.img ? `<img src="${esc(it.img)}" alt="" loading="lazy" decoding="async" onerror="this.parentNode.classList.remove('has');this.remove()">` : ''}<b class="noimg">${dishIcon(it)}<span>${esc(nameOf(it))}</span></b></div>`;
 }
 function ring(kind, val, size){
   const big = kind === 84, r = big ? 34 : 15, vb = big ? 84 : 38, C = big ? 213.6 : 94.25, cx = vb/2, w = big ? 84 : size;
@@ -348,7 +366,7 @@ function viewDetail(src, id){
   };
   const rows = c.items.map((it, k) => `
     <div style="display:flex;align-items:center;gap:14px;padding:8px 0;${k < c.items.length-1 ? 'border-bottom:1px solid var(--sep)' : ''}">
-      ${pic(it, 'width:72px;height:72px;flex-shrink:0;border-radius:14px;align-items:center;padding:4px;font-size:10px', c.chain)}
+      ${pic(it, 'width:72px;height:72px;flex-shrink:0;border-radius:14px;align-items:center;padding:4px;font-size:10px', c.chain, true)}
       <div style="flex-grow:1;min-width:0;display:flex;flex-direction:column;gap:3px">
         <span class="jp" style="font-size:15px;font-weight:700;line-height:1.35">${esc(nameOf(it))}</span>
         ${it.parts ? `<span class="jp" style="font-size:12px;color:var(--sub2)">${esc(it.parts.join(' ＋ '))}</span>` : ''}
@@ -430,7 +448,7 @@ function viewSwap(src, id, k){
     const meta = [isCur ? 'いまの商品' : null, it.parts ? it.parts.slice(1).join('・') : null, `${r0(it.kcal)}kcal`, `P ${r0(it.p)}g`, it.fiber >= 2 ? `食物繊維 ${r0(it.fiber)}g` : null].filter(Boolean).join(' ・ ');
     return `<label class="cand">
       <input type="radio" name="swap" data-act="pick" data-id="${esc(it.id)}" ${pick.item.id===it.id?'checked':''} aria-label="${esc(nameOf(it))} ${r0(it.price)}円">
-      ${pic(it, 'width:52px;height:52px;flex-shrink:0;border-radius:12px;align-items:center;padding:3px;font-size:10px', c.chain)}
+      ${pic(it, 'width:52px;height:52px;flex-shrink:0;border-radius:12px;align-items:center;padding:3px;font-size:10px', c.chain, true)}
       <span style="flex-grow:1;min-width:0;display:flex;flex-direction:column;gap:3px">
         <span class="jp" style="font-size:15px;font-weight:700;line-height:1.35">${esc(nameOf(it))}</span>
         <span class="jp" style="font-size:12px;color:var(--sub)">${esc(meta)}</span>
@@ -492,7 +510,7 @@ function viewSaved(){
       : over <= ALLOW ? `<span class="chip o" style="font-size:11px">許容 ＋${r0(over)}円</span>`
       : `<span class="chip n" style="font-size:11px">今日は＋${r0(over)}円</span>`;
     return `<a class="srow rise" style="--d:${(Math.min(i, 6)*.07).toFixed(2)}s" href="#detail/s/${encodeURIComponent(s.id)}">
-      ${pic(c.items[0], `width:96px;height:96px;flex-shrink:0;border-radius:14px;align-items:center;padding:4px;opacity:${over > ALLOW ? .62 : 1}`, c.chain)}
+      ${pic(c.items[0], `width:96px;height:96px;flex-shrink:0;border-radius:14px;align-items:center;padding:4px;opacity:${over > ALLOW ? .62 : 1}`, c.chain, true)}
       <div style="flex-grow:1;min-width:0;display:flex;flex-direction:column;gap:6px">
         <div class="jp" style="display:flex;align-items:center;justify-content:space-between;gap:6px"><span style="font-size:12px;font-weight:600;color:#3B4A40">${esc(state.chains[c.chain].name)} ・ ${E.MEALS[s.meal].label}</span><span style="font-size:11px;color:var(--sub)">${agoText(s.savedAt)}</span></div>
         <span class="jp" style="font-size:15px;font-weight:700;line-height:1.35;display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden">${esc(comboName(c))}</span>

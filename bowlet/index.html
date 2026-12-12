@@ -446,7 +446,9 @@ a{color:var(--green)}
         sub: "サイズ別", items, sets: [] };
     }
     if (C.mos) {
-      const items = C.mos.items.map(i => ({ ...i, chain: "mos", displayName: i.size ? `${i.name}（${i.size}）` : i.name }));
+      const items = C.mos.items.map(i => ({ ...i, chain: "mos", displayName: i.size ? `${i.name}（${i.size}）` : i.name,
+        // トーストは朝モスの単品（バーガーのサイドにはしない）
+        role: /^トースト$/.test(i.name) ? "朝単品" : i.role }));
       const byId = Object.fromEntries(items.map(i => [i.id, i]));
       // セット：バーガーに「セット料金」を足すと、サイド＋ドリンクが付く。1つの商品として扱う
       const setItems = [];
@@ -694,6 +696,11 @@ a{color:var(--green)}
       r.mainKey = mk;
       out.push(r);
       if (out.length >= topN) break;
+    }
+    // セットが基本のお店（マック・モス）で予算内にセットの組み合わせがないときは、単品の組み合わせで出し直す
+    if (!out.length && !flexible && (chain.key === "mcd" || chain.key === "mos")) {
+      const r = suggest(chain, { ...opts, flexible: true });
+      return { ...r, flexibleFallback: true };
     }
     return { target, results: out };
   }

@@ -3,7 +3,7 @@
 ## 構成
 - `index.html` は **生成物**。編集するのは `dev/src.html`（画面）と `dev/engine.js`（提案エンジン）で、`python3 dev/build.py` で作り直す
 - `food_data.json` は `tools/meal_data_fetch.ipynb`（Google Colab）で作る。**ノートブック本体が正**（`dev/build_notebook.py` は初版の生成スクリプトで、以降の追加はノートブックを直接編集している）
-- ローソンの取得処理：`dev/lawson/lawson.py`、サイゼリヤ：`dev/saizeriya/saizeriya.py`、松屋：`dev/matsuya/matsuya.py`、モス：`dev/mos/mos.py`、ほっともっと：`dev/hottomotto/hottomotto.py`（ノートブックに同じコード）
+- ローソンの取得処理：`dev/lawson/lawson.py`、サイゼリヤ：`dev/saizeriya/saizeriya.py`、松屋：`dev/matsuya/matsuya.py`、モス：`dev/mos/mos.py`、ほっともっと：`dev/hottomotto/hottomotto.py`、なか卯：`dev/nakau/nakau.py`、吉野家：`dev/yoshinoya/yoshinoya.py`（PDFの読み取りだけは `yoshinoya_pdf.py` にも）、ココイチ：`dev/coco/coco.py`（ノートブックに同じコード）
 - ノートブックは「設定」セルの `UPDATE` に書いた店舗だけ取得し、ほかの店舗は公開中の `food_data.json` を引き継ぐ
 - すき家の栄養PDF読み取り：`dev/sukiya/parse_pdf.py`、Webの価格との結びつけ：`dev/sukiya/match.py`（ノートブックに同じコードが入っている）
 - 動作確認：`node dev/test.js`（提案結果をコンソールに出す）
@@ -25,5 +25,7 @@
 - 松屋：商品ページ（/matsuya/menu/<カテゴリ>/xxx.html）に名前・写真・サイズ別の価格と栄養（PFC・食塩、食物繊維なし）。サイズごとに1商品。牛めし等の栄養は店内で付くみそ汁込み（`miso`）なので、みそ汁は重ねて足さない（`isMiso`）。「＜選べる…＞」（セットの選択肢）・持ち帰り弁当・お酒・おこさまは除く。トッピング欄の「〜玉子セット」は `サイドセット`。ロゴは公式サイトの logo.png（444×195）
 - モスバーガー：公式メニューのJSON（/data/menu/menu_category/<id>.json）に価格・写真・栄養（食物繊維まで）。S/M/Lは group に入っている。セットは「バーガー＋セット料金」（レギュラー450円など、/common/inc/menu/detail_parts_set_menu.html から読む）で、エンジンでは `__mosset`（サイド＋0kcalドリンクMサイズ）として扱い、マックと同じくセットが基本。ポテト類・モスチキン類は1つまで。ロゴは公式SVG（/common/svg/logo.svg）
 - ほっともっと：メニュー一覧（/menu_list/index/<都道府県番号>）の「お弁当・おかずのみ・サイドメニュー」タブから商品ページへ。商品ページに税込価格・ごはんの量ごとの価格差・栄養（PFC・食物繊維・食塩、ごはんの量ごと）・写真（/files/menu_img/<id>.jpg、524px）。ミニ盛・並盛・大盛を1商品ずつ（中盛は使わない）。価格は都道府県で違うので、ノートブックの `HM_PREF`（初期値13＝東京都）で決める。パーティ・シェア盛・ドラえもん・オードブルは除く。料理の系統（genre）をそろえる。ロゴは白抜きのヘッダーロゴ（532px）を赤い背景で表示
-- なか卯・吉野家・CoCo壱番屋：栄養は公式PDF（なか卯 images.zensho.co.jp/materials/nakau/allergen/nutrition.pdf、吉野家 /pdf/allergy、ココイチ /menu/pdf/nutrition.pdf）、価格・写真は商品ページ（なか卯 /jp/menu/detail/in/<id>.html：tbody.size にサイズ別価格、写真は spo-contents.zensho.com）。なか卯のロゴは /jp/resource/img/logo.png（3093px）
+- なか卯：栄養は公式PDF（images.zensho.co.jp/materials/nakau/allergen/nutrition.pdf、すき家と同じ表なので読み取り方も同じ）、価格・写真は商品ページ（/jp/menu/detail/in/<id>.html：tbody.size にサイズ別価格、tbody.setmenu にセット、写真は spo-contents.zensho.com）。丼のセット（温小うどん＆とり天など）とうどんのセット（親子丼(小盛)など）は、部品の栄養を足して `role:"サイドセット"`・`setCat:"don"/"udon"` の商品にする。朝食の「〜納豆朝食」などPDFにない組み合わせは、元の朝食＋小鉢で計算。ロゴは /jp/resource/img/logo.png（3093px）
+- 吉野家：栄養は公式PDF（/pdf/allergy/ の日本語のページ。名前とカテゴリが縦書きなので、文字の位置（x座標）で列を分ける）、価格（1つ目の .menu__price__table が店内価格）・写真（og:image）は商品ページ（/menu/<カテゴリ>/<名前>/）。「チーズ牛丼」などは元の丼＋トッピング、「キムチセット」は キムチ＋みそ汁。定食・膳・朝食はみそ汁付き（`miso`）、汁物と「〜セット」は `isMiso`（重ねない）。沖縄だけの商品・ファミリーパック・お酒・お子様は除く。ロゴは公式SVG（/assets/images/logo.svg）
+- CoCo壱番屋：栄養は公式PDF（/menu/pdf/nutrition.pdf、文字の行で読める）。カレーはライス300g（店の標準・Webの価格も300g）。ほかのライス量はソースの量も変わり公式の栄養がないので扱わない。価格・写真はメニュー一覧（/menu/list.html?cid=…、写真は _370 を _1200 にした大きい版）とトッピングのページ（/menu/topping.html）。トッピングは `role:"カレートッピング"`（engine側で付け替え）でカレーに1つまで。スモールカレー・夜定食・お子さま・テイクアウト専用は除く。ロゴは公式の ogp.png（1200×630、丸いロゴが真ん中）を `logoBg:"#f4f1e9"`・scale 2.1 で拡大して表示
 - ケンタッキー：公式の栄養PDFはあるが robots で自動取得が禁止。入れるならPDFを手動でアップロードしてもらう。デニーズ：2026-12時点で公式サイトに栄養の掲載が見当たらない

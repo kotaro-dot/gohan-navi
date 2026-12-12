@@ -267,6 +267,26 @@
         logo: "https://www.hottomotto.com/include/img/hm-header/logo_header_white.png", logoBg: "#e60012",
         logoFit: { scale: 0.84, x: 0, y: 0 }, sub: (C.hottomotto.region || "東京都") + "の価格", items, sets: [] };
     }
+    if (C.nakau) {
+      // サイズ（小盛・並盛・大盛…、うどんは小・並・大）ごとに1商品。丼・うどんには、それぞれのセット（setCat）を付けられる
+      const items = C.nakau.items.map(i => ({ ...i, chain: "nakau", displayName: i.size ? `${i.name}（${i.size}）` : i.name }));
+      chains.nakau = { key: "nakau", name: C.nakau.name, short: "な", color: "#d7000f",
+        logo: "https://www.nakau.co.jp/jp/resource/img/logo.png", logoFit: { scale: 0.86, x: 0, y: 0 }, sub: "サイズ別", items, sets: [] };
+    }
+    if (C.yoshinoya) {
+      // サイズごとに1商品。定食・膳・朝食はみそ汁付き（miso）なので、みそ汁・〜セットは重ねない
+      const items = C.yoshinoya.items.filter(i => i.role !== "トッピング").map(i => ({ ...i, chain: "yoshinoya",
+        displayName: i.size ? `${i.name}（${i.size}）` : i.name }));
+      chains.yoshinoya = { key: "yoshinoya", name: C.yoshinoya.name, short: "吉", color: "#f08300",
+        logo: "https://www.yoshinoya.com/assets/images/logo.svg", logoFit: { scale: 0.9, x: 0, y: 0 }, sub: "サイズ別", items, sets: [] };
+    }
+    if (C.coco) {
+      // カレーはライス300g（店の標準）。トッピングはカレーにだけ1つ足せる
+      const items = C.coco.items.map(i => ({ ...i, chain: "coco", displayName: i.name, role: i.role === "トッピング" ? "カレートッピング" : i.role }));
+      chains.coco = { key: "coco", name: C.coco.name, short: "Co", color: "#f6ab00",
+        logo: "https://www.ichibanya.co.jp/assets/images/common/ogp.png", logoBg: "#f4f1e9",
+        logoFit: { scale: 2.1, x: 0, y: 0 }, sub: "ライス300g", items, sets: [] };
+    }
     return chains;
   }
 
@@ -286,7 +306,7 @@
       if (dp.includes("昼")) return meal === "lunch";
       return meal !== "breakfast";
     }
-    if (chain === "matsuya" || chain === "mos") {
+    if (chain === "matsuya" || chain === "mos" || chain === "nakau" || chain === "yoshinoya") {
       if (dp.includes("朝")) return meal === "breakfast";
       if (dp.includes("昼")) return meal === "lunch";
       if (dp.includes("夕")) return meal === "dinner" || meal === "late" || meal === "snack";   // 15時から販売など
@@ -311,6 +331,8 @@
       if (chainKey === "matsuya") return [[{ roles: ["サイド", "汁物", "デザート"], min: 1, max: 2 }]];
       if (chainKey === "mos") return [[{ roles: ["サイド", "汁物", "デザート", "バーガー"], min: 1, max: 2 }]];
       if (chainKey === "hottomotto") return [[{ roles: ["サイド", "汁物", "デザート"], min: 1, max: 2 }]];
+      if (chainKey === "nakau" || chainKey === "yoshinoya") return [[{ roles: ["サイド", "汁物", "デザート"], min: 1, max: 2 }]];
+      if (chainKey === "coco") return [[{ roles: ["サイド", "デザート", "飲み物"], min: 1, max: 2 }]];
       return [[{ roles: ["サイド", "汁物", "飲み物"], min: 1, max: 2 }]];
     }
     if (chainKey === "seven" || chainKey === "lawson") return [
@@ -335,6 +357,34 @@
       // マックと同じく、バーガー1つ＋セット（サイド＋ドリンク）が基本。スープやもう1品のサイドも付けられる
       [{ roles: ["バーガー"], min: 1, max: 1 }, { roles: ["__mosset"], min: 1, max: 1 }, { roles: ["サイド"], min: 0, max: 1 }, { roles: ["汁物"], min: 0, max: 1 }, ...dessert],
       ...(opt.flexible ? [[{ roles: ["バーガー"], min: 1, max: 1 }, { roles: ["サイド"], min: 0, max: 2 }, { roles: ["汁物"], min: 0, max: 1 }, { roles: ["飲み物"], min: 0, max: 1 }, ...dessert]] : []),
+    ];
+    if (chainKey === "nakau") return [
+      // 丼・うどん1つ＋（はいからうどん・みそ汁＆サラダなどのセット）か（汁物・サイド）
+      [{ roles: ["メイン"], min: 1, max: 1 }, { roles: ["サイドセット"], min: 0, max: 1 }, { roles: ["ごはん"], min: 0, max: 1, needNoRice: true }, ...dessert],
+      [{ roles: ["メイン"], min: 1, max: 1 }, { roles: ["汁物"], min: 0, max: 1 }, { roles: ["サイド"], min: 0, max: 2 }, { roles: ["ごはん"], min: 0, max: 1, needNoRice: true }, { roles: ["飲み物"], min: 0, max: 1 }, ...dessert],
+    ];
+    if (chainKey === "yoshinoya") return [
+      // 丼・定食・皿1つ＋（お新香セットなどのみそ汁付きセット）か（汁物・サイド）。皿にはご飯を付けられる
+      [{ roles: ["メイン"], min: 1, max: 1 }, { roles: ["サイドセット"], min: 0, max: 1 }, { roles: ["サイド"], min: 0, max: 1 }, { roles: ["ごはん"], min: 0, max: 1, needNoRice: true }],
+      [{ roles: ["メイン"], min: 1, max: 1 }, { roles: ["汁物"], min: 0, max: 1 }, { roles: ["サイド"], min: 0, max: 2 }, { roles: ["ごはん"], min: 0, max: 1, needNoRice: true }],
+    ];
+    if (chainKey === "coco") return [
+      // カレー（麺）1つ＋トッピング1つまで＋サラダ・サイド
+      [{ roles: ["メイン"], min: 1, max: 1 }, { roles: ["カレートッピング"], min: 0, max: 1 }, { roles: ["サイド"], min: 0, max: 2 }, { roles: ["飲み物"], min: 0, max: 1 }, ...dessert],
+    ];
+    if (chainKey === "nakau") return [
+      // 丼・うどん1つ＋（はいからうどん・みそ汁＆サラダなどのセット）か（汁物・サイド）
+      [{ roles: ["メイン"], min: 1, max: 1 }, { roles: ["サイドセット"], min: 0, max: 1 }, { roles: ["ごはん"], min: 0, max: 1, needNoRice: true }, ...dessert],
+      [{ roles: ["メイン"], min: 1, max: 1 }, { roles: ["汁物"], min: 0, max: 1 }, { roles: ["サイド"], min: 0, max: 2 }, { roles: ["ごはん"], min: 0, max: 1, needNoRice: true }, { roles: ["飲み物"], min: 0, max: 1 }, ...dessert],
+    ];
+    if (chainKey === "yoshinoya") return [
+      // 丼・定食・皿1つ＋（お新香セットなどのみそ汁付きセット）か（汁物・サイド）。皿にはご飯を付けられる
+      [{ roles: ["メイン"], min: 1, max: 1 }, { roles: ["サイドセット"], min: 0, max: 1 }, { roles: ["サイド"], min: 0, max: 1 }, { roles: ["ごはん"], min: 0, max: 1, needNoRice: true }],
+      [{ roles: ["メイン"], min: 1, max: 1 }, { roles: ["汁物"], min: 0, max: 1 }, { roles: ["サイド"], min: 0, max: 2 }, { roles: ["ごはん"], min: 0, max: 1, needNoRice: true }],
+    ];
+    if (chainKey === "coco") return [
+      // カレー（麺）1つ＋トッピング1つまで＋サラダ・サイド
+      [{ roles: ["メイン"], min: 1, max: 1 }, { roles: ["カレートッピング"], min: 0, max: 1 }, { roles: ["サイド"], min: 0, max: 2 }, { roles: ["飲み物"], min: 0, max: 1 }, ...dessert],
     ];
     if (chainKey === "hottomotto") return [
       // お弁当（ごはん付き）かおかずのみ＋白ごはん。カップスープ・サイドを足せる
@@ -583,7 +633,7 @@
       if (kindKeys(c).some(k => usedKeys.has(k))) continue;
       if (c.genre !== undefined && !genresOk(st.items.map(x => x.genre).concat([c.genre]))) continue;
       if (slot.needNoRice && hasRiceMain) continue;
-      if (c.isMiso && st.items.some(i => i.miso)) continue;                 // 松屋：みそ汁付きのメインにみそ汁は足さない
+      if (c.isMiso && st.items.some(i => i.miso || i.isMiso)) continue;      // みそ汁付きのメイン・セットに汁物は重ねない（吉野家・松屋）                 // 松屋：みそ汁付きのメインにみそ汁は足さない
       if (c.role === "サイド" && st.items.some(i => i.sideId === c.id)) continue;   // モス：セットのサイドと同じものは足さない
       const slotLast = Object.assign({}, st.slotLast); slotLast[slot.sid] = ci;
       next.push({ items: st.items.concat([c]), price: st.price + c.price, n: st.n + 1, slotLast });
@@ -643,9 +693,11 @@
     const otherKinds = new Set(others.flatMap(kindKeys));            // ポテト2つ・同じ商品2つなどを防ぐ
     const list = pool.filter(c => c.id === cur.id || (!usedIds.has(c.id) && othersPrice + c.price <= limit
       && ((!conbini && c.genre === undefined) || genresOk([...others, c].map(i => i.genre)))
-      && !(c.isMiso && others.some(i => i.miso)) && !(c.miso && others.some(i => i.isMiso))
+      && !(c.isMiso && others.some(i => i.miso || i.isMiso)) && !(c.miso && others.some(i => i.isMiso))
       && !(c.role === "サイド" && others.some(i => i.sideId === c.id)) && !(c.sideId && others.some(i => i.id === c.sideId))
-      && !kindKeys(c).some(k => otherKinds.has(k))));
+      && !kindKeys(c).some(k => otherKinds.has(k))
+      && !(c.setCat && !others.some(i => i.role === "メイン" && i.cat === c.setCat))                      // セット・トッピングは合うメインのときだけ
+      && !(c.role === "メイン" && others.some(i => i.setCat && i.setCat !== c.cat))));
     const rows = dedupe(list, c => c.id).map(c => {
       const next = items.map((x, j) => j === k ? c : x);
       return { item: c, items: next, ...totals(next), score: evaluate(next, target, profile.goal, budget) };

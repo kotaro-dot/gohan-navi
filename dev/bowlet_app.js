@@ -15,8 +15,8 @@ const store = {
 };
 
 /* ---------- 定数 ---------- */
-const SHORT = { seven:'セブン', lawson:'ローソン', mcd:'マック', sukiya:'すき家', saizeriya:'サイゼ', matsuya:'松屋', mos:'モス' };
-const ALIAS = { seven:'セブン せぶん 7 イレブン コンビニ', lawson:'ローソン ろーそん lawson コンビニ', saizeriya:'サイゼリヤ サイゼリア さいぜりや サイゼ ファミレス イタリアン', mcd:'マック マクド まっく mcdonald ハンバーガー', sukiya:'すきや スキヤ 牛丼', matsuya:'まつや マツヤ 牛めし 牛丼 定食 カレー', mos:'もす モス もすばーがー モスバーガー mos ハンバーガー' };
+const SHORT = { seven:'セブン', lawson:'ローソン', mcd:'マック', sukiya:'すき家', saizeriya:'サイゼ', matsuya:'松屋', mos:'モス', hottomotto:'ほっともっと' };
+const ALIAS = { seven:'セブン せぶん 7 イレブン コンビニ', lawson:'ローソン ろーそん lawson コンビニ', saizeriya:'サイゼリヤ サイゼリア さいぜりや サイゼ ファミレス イタリアン', mcd:'マック マクド まっく mcdonald ハンバーガー', sukiya:'すきや スキヤ 牛丼', matsuya:'まつや マツヤ 牛めし 牛丼 定食 カレー', mos:'もす モス もすばーがー モスバーガー mos ハンバーガー', hottomotto:'ほっともっと ホットモット ほっと hotto 弁当 お弁当' };
 const GOALS = { lose:{label:'減量', desc:'カロリー控えめ・たんぱく質しっかり'}, keep:{label:'維持', desc:'今の体重をキープ'}, gain:{label:'増量', desc:'カロリー多め・しっかり食べる'} };
 const ACTS = { low:'低め', mid:'ふつう', high:'高め' };
 const MEAL_KEYS = ['breakfast','lunch','dinner','snack','late'];
@@ -60,6 +60,13 @@ const MOODS = {
     { k:'fish', label:'フィッシュ・海老', test:i => /フィッシュ|海老/.test(i.name) },
     { k:'rice', label:'ライスバーガー・ドッグ', test:i => /ライスバーガー|ドッグ/.test(i.name) },
     { k:'natsumi', label:'菜摘（パンなし）', test:i => /菜摘/.test(i.name) },
+  ],
+  hottomotto: [
+    { k:'nori', label:'のり弁', test:i => /のり/.test(i.name) },
+    { k:'chicken', label:'から揚・チキン', test:i => /から揚|チキン|とり天|竜田/.test(i.name) },
+    { k:'meat', label:'肉・ハンバーグ', test:i => /ハンバーグ|しょうが焼|焼肉|とんかつ|かつ|すき焼|ローストビーフ|牛/.test(i.name) && !/チキン/.test(i.name) },
+    { k:'fish', label:'魚・フライ', test:i => /しゃけ|鮭|さば|アジ|さんま|白身|カキ|エビ|カニ/.test(i.name) },
+    { k:'don', label:'丼・カレー', test:i => /丼|重|カレー/.test(i.name) },
   ],
   saizeriya: [
     { k:'pasta', label:'パスタ', test:i => /スパゲ|ペペロン|カルボ|ボロニア|シシリー|アラビアータ|セピア|タラコソース/.test(i.name) },
@@ -138,7 +145,7 @@ function logoStyle(c){ const f = c.logoFit || { scale:0.8, x:0, y:0 }; return `w
 function logoTile(c, cls){
   const fb = `<div class="logo ${cls||''}" style="background:${c.color}">${esc(c.short)}</div>`;
   if (!c.logo) return fb;
-  return `<div class="logo img ${cls||''}"><img src="${esc(c.logo)}" alt="" style="${logoStyle(c)}" onerror="this.parentNode.outerHTML='${fb.replace(/"/g,'&quot;')}'"></div>`;
+  return `<div class="logo img ${cls||''}"${c.logoBg ? ` style="background:${c.logoBg};border-color:${c.logoBg}"` : ''}><img src="${esc(c.logo)}" alt="" style="${logoStyle(c)}" onerror="this.parentNode.outerHTML='${fb.replace(/"/g,'&quot;')}'"></div>`;
 }
 // 写真がない商品の代わりに出す料理の種類のイラスト（線画）
 const DISH = [

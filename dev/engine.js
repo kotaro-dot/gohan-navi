@@ -259,6 +259,14 @@
         logo: "https://www.mos.jp/common/svg/logo.svg", logoFit: { scale: 0.8, x: 0, y: 0 },
         sub: "単品・セット", items, setItems, sets: [] };
     }
+    if (C.hottomotto) {
+      // ごはんの量（ミニ盛・並盛・大盛）ごとに1商品。料理の系統（和・洋・アジア）がそろうように genre を付ける
+      const items = C.hottomotto.items.map(i => ({ ...i, chain: "hottomotto",
+        displayName: i.size ? `${i.name}（ごはん${i.size}）` : i.name, genre: genreOf(i) }));
+      chains.hottomotto = { key: "hottomotto", name: C.hottomotto.name, short: "ほ", color: "#e60012",
+        logo: "https://www.hottomotto.com/include/img/hm-header/logo_header_white.png", logoBg: "#e60012",
+        logoFit: { scale: 0.84, x: 0, y: 0 }, sub: (C.hottomotto.region || "東京都") + "の価格", items, sets: [] };
+    }
     return chains;
   }
 
@@ -302,6 +310,7 @@
       if (chainKey === "saizeriya") return [[{ roles: ["副菜", "汁物", "デザート", "主食"], min: 1, max: 2 }]];
       if (chainKey === "matsuya") return [[{ roles: ["サイド", "汁物", "デザート"], min: 1, max: 2 }]];
       if (chainKey === "mos") return [[{ roles: ["サイド", "汁物", "デザート", "バーガー"], min: 1, max: 2 }]];
+      if (chainKey === "hottomotto") return [[{ roles: ["サイド", "汁物", "デザート"], min: 1, max: 2 }]];
       return [[{ roles: ["サイド", "汁物", "飲み物"], min: 1, max: 2 }]];
     }
     if (chainKey === "seven" || chainKey === "lawson") return [
@@ -326,6 +335,10 @@
       // マックと同じく、バーガー1つ＋セット（サイド＋ドリンク）が基本。スープやもう1品のサイドも付けられる
       [{ roles: ["バーガー"], min: 1, max: 1 }, { roles: ["__mosset"], min: 1, max: 1 }, { roles: ["サイド"], min: 0, max: 1 }, { roles: ["汁物"], min: 0, max: 1 }, ...dessert],
       ...(opt.flexible ? [[{ roles: ["バーガー"], min: 1, max: 1 }, { roles: ["サイド"], min: 0, max: 2 }, { roles: ["汁物"], min: 0, max: 1 }, { roles: ["飲み物"], min: 0, max: 1 }, ...dessert]] : []),
+    ];
+    if (chainKey === "hottomotto") return [
+      // お弁当（ごはん付き）かおかずのみ＋白ごはん。カップスープ・サイドを足せる
+      [{ roles: ["メイン"], min: 1, max: 1 }, { roles: ["汁物"], min: 0, max: 1 }, { roles: ["サイド"], min: 0, max: 2 }, { roles: ["ごはん"], min: 0, max: 1, needNoRice: true }, ...dessert],
     ];
     // すき家
     return [
@@ -629,7 +642,7 @@
     const conbini = chain.key === "seven" || chain.key === "lawson";
     const otherKinds = new Set(others.flatMap(kindKeys));            // ポテト2つ・同じ商品2つなどを防ぐ
     const list = pool.filter(c => c.id === cur.id || (!usedIds.has(c.id) && othersPrice + c.price <= limit
-      && (!conbini || genresOk([...others, c].map(i => i.genre)))
+      && ((!conbini && c.genre === undefined) || genresOk([...others, c].map(i => i.genre)))
       && !(c.isMiso && others.some(i => i.miso)) && !(c.miso && others.some(i => i.isMiso))
       && !(c.role === "サイド" && others.some(i => i.sideId === c.id)) && !(c.sideId && others.some(i => i.id === c.sideId))
       && !kindKeys(c).some(k => otherKinds.has(k))));

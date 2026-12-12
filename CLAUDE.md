@@ -3,7 +3,7 @@
 ## 構成
 - `index.html` は **生成物**。編集するのは `dev/src.html`（画面）と `dev/engine.js`（提案エンジン）で、`python3 dev/build.py` で作り直す
 - `food_data.json` は `tools/meal_data_fetch.ipynb`（Google Colab）で作る。**ノートブック本体が正**（`dev/build_notebook.py` は初版の生成スクリプトで、以降の追加はノートブックを直接編集している）
-- ローソンの取得処理：`dev/lawson/lawson.py`、サイゼリヤ：`dev/saizeriya/saizeriya.py`、松屋：`dev/matsuya/matsuya.py`、モス：`dev/mos/mos.py`（ノートブックに同じコード）
+- ローソンの取得処理：`dev/lawson/lawson.py`、サイゼリヤ：`dev/saizeriya/saizeriya.py`、松屋：`dev/matsuya/matsuya.py`、モス：`dev/mos/mos.py`、ほっともっと：`dev/hottomotto/hottomotto.py`（ノートブックに同じコード）
 - ノートブックは「設定」セルの `UPDATE` に書いた店舗だけ取得し、ほかの店舗は公開中の `food_data.json` を引き継ぐ
 - すき家の栄養PDF読み取り：`dev/sukiya/parse_pdf.py`、Webの価格との結びつけ：`dev/sukiya/match.py`（ノートブックに同じコードが入っている）
 - 動作確認：`node dev/test.js`（提案結果をコンソールに出す）
@@ -13,6 +13,7 @@
 - **店舗アイコンは必ず高画質の画像を使う**（SVGが最優先。なければ公式サイトの一番大きいPNG、目安256px以上）。低解像度のfaviconは使わない
 - **アイコンはタイルの真ん中に置く**。`engine.js` の `prepare()` で `logo` と `logoFit {scale, x, y}` を設定し、公開ページでロゴを拡大＋中心線を重ねて、上下左右とも中心がずれていないことを確認してから完成とする
 - 読み込めないときの代わりの文字マス（`short` と `color`）も必ず設定する
+- 白抜きのロゴしかないときは `logoBg`（タイルの背景色）を付ける（例：ほっともっと）
 - 商品には `role`（主食・主菜など）を付け、`templates()` にそのチェーンの「普段頼む組み合わせの型」を追加する（例：マックはポテトのセットが標準）
 - 価格・栄養・画像URLは公式サイトから取得。個人利用のみ
 
@@ -23,4 +24,6 @@
 - fatsecret は「無断複写・複製・転載を禁じます」と明記しているため使わない
 - 松屋：商品ページ（/matsuya/menu/<カテゴリ>/xxx.html）に名前・写真・サイズ別の価格と栄養（PFC・食塩、食物繊維なし）。サイズごとに1商品。牛めし等の栄養は店内で付くみそ汁込み（`miso`）なので、みそ汁は重ねて足さない（`isMiso`）。「＜選べる…＞」（セットの選択肢）・持ち帰り弁当・お酒・おこさまは除く。トッピング欄の「〜玉子セット」は `サイドセット`。ロゴは公式サイトの logo.png（444×195）
 - モスバーガー：公式メニューのJSON（/data/menu/menu_category/<id>.json）に価格・写真・栄養（食物繊維まで）。S/M/Lは group に入っている。セットは「バーガー＋セット料金」（レギュラー450円など、/common/inc/menu/detail_parts_set_menu.html から読む）で、エンジンでは `__mosset`（サイド＋0kcalドリンクMサイズ）として扱い、マックと同じくセットが基本。ポテト類・モスチキン類は1つまで。ロゴは公式SVG（/common/svg/logo.svg）
+- ほっともっと：メニュー一覧（/menu_list/index/<都道府県番号>）の「お弁当・おかずのみ・サイドメニュー」タブから商品ページへ。商品ページに税込価格・ごはんの量ごとの価格差・栄養（PFC・食物繊維・食塩、ごはんの量ごと）・写真（/files/menu_img/<id>.jpg、524px）。ミニ盛・並盛・大盛を1商品ずつ（中盛は使わない）。価格は都道府県で違うので、ノートブックの `HM_PREF`（初期値13＝東京都）で決める。パーティ・シェア盛・ドラえもん・オードブルは除く。料理の系統（genre）をそろえる。ロゴは白抜きのヘッダーロゴ（532px）を赤い背景で表示
+- なか卯・吉野家・CoCo壱番屋：栄養は公式PDF（なか卯 images.zensho.co.jp/materials/nakau/allergen/nutrition.pdf、吉野家 /pdf/allergy、ココイチ /menu/pdf/nutrition.pdf）、価格・写真は商品ページ（なか卯 /jp/menu/detail/in/<id>.html：tbody.size にサイズ別価格、写真は spo-contents.zensho.com）。なか卯のロゴは /jp/resource/img/logo.png（3093px）
 - ケンタッキー：公式の栄養PDFはあるが robots で自動取得が禁止。入れるならPDFを手動でアップロードしてもらう。デニーズ：2026-12時点で公式サイトに栄養の掲載が見当たらない

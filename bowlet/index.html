@@ -479,6 +479,14 @@ a{color:var(--green)}
         logo: "https://www.mos.jp/common/svg/logo.svg", logoFit: { scale: 0.8, x: 0, y: 0 },
         sub: "単品・セット", items, setItems, sets: [] };
     }
+    if (C.hottomotto) {
+      // ごはんの量（ミニ盛・並盛・大盛）ごとに1商品。料理の系統（和・洋・アジア）がそろうように genre を付ける
+      const items = C.hottomotto.items.map(i => ({ ...i, chain: "hottomotto",
+        displayName: i.size ? `${i.name}（ごはん${i.size}）` : i.name, genre: genreOf(i) }));
+      chains.hottomotto = { key: "hottomotto", name: C.hottomotto.name, short: "ほ", color: "#e60012",
+        logo: "https://www.hottomotto.com/include/img/hm-header/logo_header_white.png", logoBg: "#e60012",
+        logoFit: { scale: 0.84, x: 0, y: 0 }, sub: (C.hottomotto.region || "東京都") + "の価格", items, sets: [] };
+    }
     return chains;
   }
 
@@ -522,6 +530,7 @@ a{color:var(--green)}
       if (chainKey === "saizeriya") return [[{ roles: ["副菜", "汁物", "デザート", "主食"], min: 1, max: 2 }]];
       if (chainKey === "matsuya") return [[{ roles: ["サイド", "汁物", "デザート"], min: 1, max: 2 }]];
       if (chainKey === "mos") return [[{ roles: ["サイド", "汁物", "デザート", "バーガー"], min: 1, max: 2 }]];
+      if (chainKey === "hottomotto") return [[{ roles: ["サイド", "汁物", "デザート"], min: 1, max: 2 }]];
       return [[{ roles: ["サイド", "汁物", "飲み物"], min: 1, max: 2 }]];
     }
     if (chainKey === "seven" || chainKey === "lawson") return [
@@ -546,6 +555,10 @@ a{color:var(--green)}
       // マックと同じく、バーガー1つ＋セット（サイド＋ドリンク）が基本。スープやもう1品のサイドも付けられる
       [{ roles: ["バーガー"], min: 1, max: 1 }, { roles: ["__mosset"], min: 1, max: 1 }, { roles: ["サイド"], min: 0, max: 1 }, { roles: ["汁物"], min: 0, max: 1 }, ...dessert],
       ...(opt.flexible ? [[{ roles: ["バーガー"], min: 1, max: 1 }, { roles: ["サイド"], min: 0, max: 2 }, { roles: ["汁物"], min: 0, max: 1 }, { roles: ["飲み物"], min: 0, max: 1 }, ...dessert]] : []),
+    ];
+    if (chainKey === "hottomotto") return [
+      // お弁当（ごはん付き）かおかずのみ＋白ごはん。カップスープ・サイドを足せる
+      [{ roles: ["メイン"], min: 1, max: 1 }, { roles: ["汁物"], min: 0, max: 1 }, { roles: ["サイド"], min: 0, max: 2 }, { roles: ["ごはん"], min: 0, max: 1, needNoRice: true }, ...dessert],
     ];
     // すき家
     return [
@@ -849,7 +862,7 @@ a{color:var(--green)}
     const conbini = chain.key === "seven" || chain.key === "lawson";
     const otherKinds = new Set(others.flatMap(kindKeys));            // ポテト2つ・同じ商品2つなどを防ぐ
     const list = pool.filter(c => c.id === cur.id || (!usedIds.has(c.id) && othersPrice + c.price <= limit
-      && (!conbini || genresOk([...others, c].map(i => i.genre)))
+      && ((!conbini && c.genre === undefined) || genresOk([...others, c].map(i => i.genre)))
       && !(c.isMiso && others.some(i => i.miso)) && !(c.miso && others.some(i => i.isMiso))
       && !(c.role === "サイド" && others.some(i => i.sideId === c.id)) && !(c.sideId && others.some(i => i.id === c.sideId))
       && !kindKeys(c).some(k => otherKinds.has(k))));
@@ -889,8 +902,8 @@ const store = {
 };
 
 /* ---------- 定数 ---------- */
-const SHORT = { seven:'セブン', lawson:'ローソン', mcd:'マック', sukiya:'すき家', saizeriya:'サイゼ', matsuya:'松屋', mos:'モス' };
-const ALIAS = { seven:'セブン せぶん 7 イレブン コンビニ', lawson:'ローソン ろーそん lawson コンビニ', saizeriya:'サイゼリヤ サイゼリア さいぜりや サイゼ ファミレス イタリアン', mcd:'マック マクド まっく mcdonald ハンバーガー', sukiya:'すきや スキヤ 牛丼', matsuya:'まつや マツヤ 牛めし 牛丼 定食 カレー', mos:'もす モス もすばーがー モスバーガー mos ハンバーガー' };
+const SHORT = { seven:'セブン', lawson:'ローソン', mcd:'マック', sukiya:'すき家', saizeriya:'サイゼ', matsuya:'松屋', mos:'モス', hottomotto:'ほっともっと' };
+const ALIAS = { seven:'セブン せぶん 7 イレブン コンビニ', lawson:'ローソン ろーそん lawson コンビニ', saizeriya:'サイゼリヤ サイゼリア さいぜりや サイゼ ファミレス イタリアン', mcd:'マック マクド まっく mcdonald ハンバーガー', sukiya:'すきや スキヤ 牛丼', matsuya:'まつや マツヤ 牛めし 牛丼 定食 カレー', mos:'もす モス もすばーがー モスバーガー mos ハンバーガー', hottomotto:'ほっともっと ホットモット ほっと hotto 弁当 お弁当' };
 const GOALS = { lose:{label:'減量', desc:'カロリー控えめ・たんぱく質しっかり'}, keep:{label:'維持', desc:'今の体重をキープ'}, gain:{label:'増量', desc:'カロリー多め・しっかり食べる'} };
 const ACTS = { low:'低め', mid:'ふつう', high:'高め' };
 const MEAL_KEYS = ['breakfast','lunch','dinner','snack','late'];
@@ -934,6 +947,13 @@ const MOODS = {
     { k:'fish', label:'フィッシュ・海老', test:i => /フィッシュ|海老/.test(i.name) },
     { k:'rice', label:'ライスバーガー・ドッグ', test:i => /ライスバーガー|ドッグ/.test(i.name) },
     { k:'natsumi', label:'菜摘（パンなし）', test:i => /菜摘/.test(i.name) },
+  ],
+  hottomotto: [
+    { k:'nori', label:'のり弁', test:i => /のり/.test(i.name) },
+    { k:'chicken', label:'から揚・チキン', test:i => /から揚|チキン|とり天|竜田/.test(i.name) },
+    { k:'meat', label:'肉・ハンバーグ', test:i => /ハンバーグ|しょうが焼|焼肉|とんかつ|かつ|すき焼|ローストビーフ|牛/.test(i.name) && !/チキン/.test(i.name) },
+    { k:'fish', label:'魚・フライ', test:i => /しゃけ|鮭|さば|アジ|さんま|白身|カキ|エビ|カニ/.test(i.name) },
+    { k:'don', label:'丼・カレー', test:i => /丼|重|カレー/.test(i.name) },
   ],
   saizeriya: [
     { k:'pasta', label:'パスタ', test:i => /スパゲ|ペペロン|カルボ|ボロニア|シシリー|アラビアータ|セピア|タラコソース/.test(i.name) },
@@ -1012,7 +1032,7 @@ function logoStyle(c){ const f = c.logoFit || { scale:0.8, x:0, y:0 }; return `w
 function logoTile(c, cls){
   const fb = `<div class="logo ${cls||''}" style="background:${c.color}">${esc(c.short)}</div>`;
   if (!c.logo) return fb;
-  return `<div class="logo img ${cls||''}"><img src="${esc(c.logo)}" alt="" style="${logoStyle(c)}" onerror="this.parentNode.outerHTML='${fb.replace(/"/g,'&quot;')}'"></div>`;
+  return `<div class="logo img ${cls||''}"${c.logoBg ? ` style="background:${c.logoBg};border-color:${c.logoBg}"` : ''}><img src="${esc(c.logo)}" alt="" style="${logoStyle(c)}" onerror="this.parentNode.outerHTML='${fb.replace(/"/g,'&quot;')}'"></div>`;
 }
 // 写真がない商品の代わりに出す料理の種類のイラスト（線画）
 const DISH = [

@@ -172,7 +172,7 @@ function renderHome() {
       <p class="note" style="margin-top:18px">データ更新日：${esc(state.updated)}<br>価格・栄養は各社公式サイトの掲載値です。店舗により異なる場合があります。</p>
     </div>`;
   const grid = document.getElementById("grid");
-  const ALIAS = { seven: "セブン せぶん 7 イレブン コンビニ", lawson: "ローソン ろーそん lawson コンビニ", saizeriya: "サイゼリヤ サイゼリア さいぜりや サイゼ ファミレス イタリアン", mcd: "マック マクド まっく mcdonald ハンバーガー", sukiya: "すきや スキヤ 牛丼", matsuya: "まつや マツヤ 牛めし 牛丼 定食 カレー", mos: "もす モス もすばーがー モスバーガー mos ハンバーガー" };
+  const ALIAS = { seven: "セブン せぶん 7 イレブン コンビニ", lawson: "ローソン ろーそん lawson コンビニ", saizeriya: "サイゼリヤ サイゼリア さいぜりや サイゼ ファミレス イタリアン", mcd: "マック マクド まっく mcdonald ハンバーガー", sukiya: "すきや スキヤ 牛丼", matsuya: "まつや マツヤ 牛めし 牛丼 定食 カレー", mos: "もす モス もすばーがー モスバーガー mos ハンバーガー", hottomotto: "ほっともっと ホットモット ほっと hotto 弁当 お弁当" };
   const draw = q => {
     const qq = q.trim().toLowerCase();
     const shown = list.filter(c => !qq || (c.name + " " + (ALIAS[c.key] || "")).toLowerCase().includes(qq));
@@ -190,7 +190,7 @@ function renderHome() {
 function logoTile(c) {
   const fb = `<div class="logo" style="background:${c.color}">${esc(c.short)}</div>`;
   if (!c.logo) return fb;
-  return `<div class="logo img"><img src="${esc(c.logo)}" alt="${esc(c.name)}" style="${logoStyle(c)}" onerror="this.parentNode.outerHTML='${fb.replace(/"/g, "&quot;")}'"></div>`;
+  return `<div class="logo img"${c.logoBg ? ` style="background:${c.logoBg};border-color:${c.logoBg}"` : ""}><img src="${esc(c.logo)}" alt="${esc(c.name)}" style="${logoStyle(c)}" onerror="this.parentNode.outerHTML='${fb.replace(/"/g, "&quot;")}'"></div>`;
 }
 // ロゴごとの大きさ・位置の補正（画像の余白の偏りを打ち消して中央にそろえる）
 function logoStyle(c) {
@@ -213,7 +213,7 @@ function renderChain(key) {
 
   $app.innerHTML = `
     <header class="bar"><button class="iconbtn" onclick="location.hash='#home'" aria-label="戻る">←</button>
-      ${ch.logo ? `<span class="hlogo"><img src="${esc(ch.logo)}" alt="" style="${logoStyle(ch)}" onerror="this.parentNode.remove()"></span>` : ""}<h1>${esc(ch.name)}</h1><button class="iconbtn" onclick="location.hash='#setup'" aria-label="設定">⚙️</button></header>
+      ${ch.logo ? `<span class="hlogo"${ch.logoBg ? ` style="background:${ch.logoBg}"` : ""}><img src="${esc(ch.logo)}" alt="" style="${logoStyle(ch)}" onerror="this.parentNode.remove()"></span>` : ""}<h1>${esc(ch.name)}</h1><button class="iconbtn" onclick="location.hash='#setup'" aria-label="設定">⚙️</button></header>
     <div class="wrap">
       <div class="card">
         <div class="seg" id="meal">${Object.entries(E.MEALS).map(([k, m]) => `<button data-m="${k}" class="${k === state.meal ? "on" : ""}">${m.label}</button>`).join("")}</div>

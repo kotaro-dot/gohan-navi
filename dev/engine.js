@@ -404,6 +404,7 @@
     gain: { kcal: 35, P: 25, F: 15, C: 15, fiber: 10 },
   };
   const clamp01 = x => Math.max(0, Math.min(1, x));
+  const slack = d => Math.max(0, Math.abs(d) - 0.05);     // ±5%以内は満点
   function balanceScore(t, target, goal) {
     const g = SCORE_W[goal] ? goal : "keep", W = SCORE_W[g];
     const rel = (v, T) => (v - T) / Math.max(T, 1e-6);    // 目標に対するずれ（+なら多い）
@@ -411,16 +412,16 @@
     // カロリー：±40%で0点。減量は多すぎ、増量は少なすぎを厳しく（±25%で0点）
     const dk = rel(t.kcal, target.kcal);
     const kHard = (g === "lose" && dk > 0) || (g === "gain" && dk < 0);
-    parts.push({ key: "kcal", label: "カロリー", max: W.kcal, keep: clamp01(1 - Math.abs(dk) / (kHard ? 0.25 : 0.4)), diff: dk });
+    parts.push({ key: "kcal", label: "カロリー", max: W.kcal, keep: clamp01(1 - slack(dk) / (kHard ? 0.25 : 0.4)), diff: dk });
     // たんぱく質：目標以上なら満点。足りない分は60%不足で0点。目標の1.6倍を超えたら少しずつ減点
     const dp = rel(t.p, target.P);
     parts.push({ key: "P", label: "たんぱく質", max: W.P, keep: dp < 0 ? clamp01(1 + dp / 0.6) : clamp01(1 - Math.max(0, dp - 0.6) / 1.5), diff: dp });
     // 脂質：±60%で0点（減量で多すぎは±40%）
     const df = rel(t.f, target.F);
-    parts.push({ key: "F", label: "脂質", max: W.F, keep: clamp01(1 - Math.abs(df) / (g === "lose" && df > 0 ? 0.4 : 0.6)), diff: df });
+    parts.push({ key: "F", label: "脂質", max: W.F, keep: clamp01(1 - slack(df) / (g === "lose" && df > 0 ? 0.4 : 0.6)), diff: df });
     // 炭水化物：±60%で0点
     const dc = rel(t.c, target.C);
-    parts.push({ key: "C", label: "炭水化物", max: W.C, keep: clamp01(1 - Math.abs(dc) / 0.6), diff: dc });
+    parts.push({ key: "C", label: "炭水化物", max: W.C, keep: clamp01(1 - slack(dc) / 0.6), diff: dc });
     // 食物繊維：目標以上なら満点、0gで0点。データがない組み合わせは項目ごと外す
     if (t.fiber != null && target.fiber) {
       const dfi = rel(t.fiber, target.fiber);

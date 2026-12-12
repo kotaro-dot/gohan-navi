@@ -33,6 +33,9 @@ header.bar h1{font-size:18px;line-height:1.4;margin:0;flex:1;min-width:0;white-s
 .chainbtn{border:1px solid var(--line);background:#fff;border-radius:var(--radius);padding:14px 6px 12px;display:flex;flex-direction:column;align-items:center;gap:8px}
 .chainbtn:active{transform:scale(.97)}
 .logo{width:54px;height:54px;border-radius:16px;display:grid;place-items:center;color:#fff;font-weight:800;font-size:24px}
+.logo.img{background:#fff;border:1px solid var(--line);overflow:hidden}
+.logo.img img{width:100%;height:100%;object-fit:contain;display:block}
+.hlogo{width:28px;height:28px;border-radius:8px;object-fit:contain;background:#fff;border:1px solid var(--line);flex:none}
 .chainbtn .nm{font-size:13px;font-weight:600;text-align:center;line-height:1.3}
 .target{display:flex;gap:8px;align-items:stretch}
 .tbox{flex:1;background:var(--brand-soft);border-radius:10px;padding:8px 6px;text-align:center}
@@ -209,7 +212,7 @@ header.bar h1{font-size:18px;line-height:1.4;margin:0;flex:1;min-width:0;white-s
       const items = C.seven.items.filter(i => !seen.has(i.name) && seen.add(i.name))
         .map(i => ({ ...i, chain: "seven", role: COND.test(i.name) ? "除外" : i.role }))
         .map(i => ({ ...i, genre: genreOf(i) }));
-      chains.seven = { key: "seven", name: C.seven.name, short: "7", color: "#e8590c", sub: C.seven.region + "の商品", items, sets: [] };
+      chains.seven = { key: "seven", name: C.seven.name, short: "7", color: "#e8590c", logo: "https://www.sej.co.jp/favicon.ico", sub: C.seven.region + "の商品", items, sets: [] };
     }
     if (C.mcd) {
       const SWEET = /ソフトツイスト|パイ|パンケーキ|フルーリー|サンデー|クッキー|マカロン|ドーナツ|ケーキ/;
@@ -217,13 +220,13 @@ header.bar h1{font-size:18px;line-height:1.4;margin:0;flex:1;min-width:0;white-s
         role: (i.role === "サイド" && SWEET.test(i.name)) ? "デザート・カフェ" : i.role }));
       const byId = Object.fromEntries(C.mcd.items.map(i => [i.id, i]));
       const sets = C.mcd.sets.filter(s => s.burger.length && (s.side.length || s.drink.length)).map(s => ({ ...s, byId }));
-      chains.mcd = { key: "mcd", name: C.mcd.name, short: "M", color: "#d62300", sub: "単品・セット", items, sets };
+      chains.mcd = { key: "mcd", name: C.mcd.name, short: "M", color: "#d62300", logo: "https://www.mcdonalds.co.jp/apple-touch-icon.png", sub: "単品・セット", items, sets };
     }
     if (C.sukiya) {
       // 朝食メニューにしかない小鉢（ベーコン・牛小鉢）は朝だけ
       const items = C.sukiya.items.map(i => ({ ...i, chain: "sukiya", displayName: i.size ? `${i.name}（${i.size}）` : i.name,
         daypart: (i.cat === "morning" && /^(ベーコン|牛小鉢)$/.test(i.name)) ? ["朝"] : i.daypart }));
-      chains.sukiya = { key: "sukiya", name: C.sukiya.name, short: "す", color: "#c92a2a", sub: "サイズ別", items, setsByCat: C.sukiya.sets || {} };
+      chains.sukiya = { key: "sukiya", name: C.sukiya.name, short: "す", color: "#c92a2a", logo: "https://www.sukiya.jp/apple-touch-icon.png", sub: "サイズ別", items, setsByCat: C.sukiya.sets || {} };
     }
     return chains;
   }
@@ -546,12 +549,19 @@ function renderHome() {
     const shown = list.filter(c => !qq || (c.name + " " + (ALIAS[c.key] || "")).toLowerCase().includes(qq));
     grid.innerHTML = shown.length ? shown.map(c => `
       <button class="chainbtn" onclick="location.hash='#chain-${c.key}'">
-        <div class="logo" style="background:${c.color}">${esc(c.short)}</div>
+        ${logoTile(c)}
         <div class="nm">${esc(c.name)}</div>
       </button>`).join("") : `<div class="empty" style="grid-column:1/-1">見つかりませんでした</div>`;
   };
   draw("");
   document.getElementById("q").addEventListener("input", e => draw(e.target.value));
+}
+
+// チェーンのロゴ（公式サイトのアイコン画像。読み込めないときは文字のマス）
+function logoTile(c) {
+  const fb = `<div class="logo" style="background:${c.color}">${esc(c.short)}</div>`;
+  if (!c.logo) return fb;
+  return `<div class="logo img"><img src="${esc(c.logo)}" alt="${esc(c.name)}" onerror="this.parentNode.outerHTML='${fb.replace(/"/g, "&quot;")}'"></div>`;
 }
 
 // ---------- チェーン画面 ----------
@@ -569,7 +579,7 @@ function renderChain(key) {
 
   $app.innerHTML = `
     <header class="bar"><button class="iconbtn" onclick="location.hash='#home'" aria-label="戻る">←</button>
-      <h1>${esc(ch.name)}</h1><button class="iconbtn" onclick="location.hash='#setup'" aria-label="設定">⚙️</button></header>
+      ${ch.logo ? `<img class="hlogo" src="${esc(ch.logo)}" alt="" onerror="this.remove()">` : ""}<h1>${esc(ch.name)}</h1><button class="iconbtn" onclick="location.hash='#setup'" aria-label="設定">⚙️</button></header>
     <div class="wrap">
       <div class="card">
         <div class="seg" id="meal">${Object.entries(E.MEALS).map(([k, m]) => `<button data-m="${k}" class="${k === state.meal ? "on" : ""}">${m.label}</button>`).join("")}</div>

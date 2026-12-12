@@ -395,6 +395,49 @@
     return s;
   }
 
+  // ---------- バランスのスコア（0〜100点・画面に出す用）----------
+  // カロリー・P・F・C・食物繊維に持ち点を配り、目標からずれた分だけ減点する。
+  // 配点は目的で変える。データがない項目（食物繊維など）は除いて、残りの項目で100点に換算する。予算は入れない
+  const SCORE_W = {
+    keep: { kcal: 30, P: 25, F: 20, C: 15, fiber: 10 },
+    lose: { kcal: 35, P: 25, F: 20, C: 10, fiber: 10 },
+    gain: { kcal: 35, P: 25, F: 15, C: 15, fiber: 10 },
+  };
+  const clamp01 = x => Math.max(0, Math.min(1, x));
+  function balanceScore(t, target, goal) {
+    const g = SCORE_W[goal] ? goal : "keep", W = SCORE_W[g];
+    const rel = (v, T) => (v - T) / Math.max(T, 1e-6);    // 目標に対するずれ（+なら多い）
+    const parts = [];
+    // カロリー：±40%で0点。減量は多すぎ、増量は少なすぎを厳しく（±25%で0点）
+    const dk = rel(t.kcal, target.kcal);
+    const kHard = (g === "lose" && dk > 0) || (g === "gain" && dk < 0);
+    parts.push({ key: "kcal", label: "カロリー", max: W.kcal, keep: clamp01(1 - Math.abs(dk) / (kHard ? 0.25 : 0.4)), diff: dk });
+    // たんぱく質：目標以上なら満点。足りない分は60%不足で0点。目標の1.6倍を超えたら少しずつ減点
+    const dp = rel(t.p, target.P);
+    parts.push({ key: "P", label: "たんぱく質", max: W.P, keep: dp < 0 ? clamp01(1 + dp / 0.6) : clamp01(1 - Math.max(0, dp - 0.6) / 1.5), diff: dp });
+    // 脂質：±60%で0点（減量で多すぎは±40%）
+    const df = rel(t.f, target.F);
+    parts.push({ key: "F", label: "脂質", max: W.F, keep: clamp01(1 - Math.abs(df) / (g === "lose" && df > 0 ? 0.4 : 0.6)), diff: df });
+    // 炭水化物：±60%で0点
+    const dc = rel(t.c, target.C);
+    parts.push({ key: "C", label: "炭水化物", max: W.C, keep: clamp01(1 - Math.abs(dc) / 0.6), diff: dc });
+    // 食物繊維：目標以上なら満点、0gで0点。データがない組み合わせは項目ごと外す
+    if (t.fiber != null && target.fiber) {
+      const dfi = rel(t.fiber, target.fiber);
+      parts.push({ key: "fiber", label: "食物繊維", max: W.fiber, keep: clamp01(1 + Math.min(0, dfi)), diff: dfi, short: Math.max(0, target.fiber - t.fiber) });
+    }
+    const total = parts.reduce((a, x) => a + x.max, 0);
+    for (const x of parts) { x.max = x.max * 100 / total; x.got = x.max * x.keep; }
+    const score = Math.round(parts.reduce((a, x) => a + x.got, 0));
+    for (const x of parts) { x.max = Math.round(x.max); x.got = Math.round(x.got); }
+    return { score, parts };
+  }
+
+  // 最終的な並び：画面に出すスコア（高いほど良い）を主にして、細かい差は従来の評価で決める（小さいほど良い）
+  function rankScore(t, target, goal) {
+    return (100 - balanceScore(t, target, goal).score) / 20 + 0.1 * score(t, target, goal);
+  }
+
   // ---------- 提案 ----------
   function suggest(chain, opts) {
     const { meal, budget, profile, ratio, pinned = [], allowDessert = false, caloricDrinks = false, flexible = false, topN = 5 } = opts;
@@ -460,7 +503,7 @@
         const tot = totals(st.items);
         if (tot.price > limit) continue;
         const overBudget = Math.max(0, tot.price - budget) / budget;   // 予算内を少し優先
-        results.push({ items: st.items, ...tot, score: score(tot, target, profile.goal) + 0.015 * st.items.length + 0.6 * overBudget });
+        results.push({ items: st.items, ...tot, score: rankScore(tot, target, profile.goal) + 0.015 * st.items.length + 0.6 * overBudget });
       }
     }
     // 多様性：主役（最初の非ピン商品）が同じ案は1つまで
@@ -551,7 +594,7 @@
   // ---------- 組み合わせの評価（suggest と同じ式。小さいほど良い） ----------
   function evaluate(items, target, goal, budget) {
     const t = totals(items);
-    return score(t, target, goal) + 0.015 * items.length + 0.6 * Math.max(0, t.price - budget) / budget;
+    return rankScore(t, target, goal) + 0.015 * items.length + 0.6 * Math.max(0, t.price - budget) / budget;
   }
 
   // ---------- 1品だけ差し替えの候補 ----------
@@ -590,6 +633,6 @@
     return { target, current: now || { item: cur, items, ...totals(items), score: evaluate(items, target, profile.goal, budget) }, candidates: rest };
   }
 
-  const API = { dailyTarget, mealTarget, prepare, suggest, MEALS, DEFAULT_RATIO, availableAt, evaluate, totals, swapCandidates, cropSVG };
+  const API = { dailyTarget, mealTarget, prepare, suggest, MEALS, DEFAULT_RATIO, availableAt, evaluate, totals, swapCandidates, cropSVG, balanceScore };
   if (typeof module !== "undefined") module.exports = API; else root.MealEngine = API;
 })(typeof window !== "undefined" ? window : globalThis);

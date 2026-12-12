@@ -103,12 +103,13 @@ const profile = () => state.profile || { sex:'male', age:21, height:170, weight:
 const mealTarget = (m) => E.mealTarget(profile(), m, state.ratio);
 const pct = t => { const e = t.P*4 + t.F*9 + t.C*4 || 1; const P = Math.round(t.P*4/e*100), F = Math.round(t.F*9/e*100); return [P, F, 100-P-F]; };
 const ratio = c => { const e = c.p*4 + c.f*9 + c.c*4 || 1; const P = Math.round(c.p*4/e*100), F = Math.round(c.f*9/e*100); return [P, F, 100-P-F]; };
-// TODO(未確定): バランスのスコア（0〜100）の計算式は未確定。今はエンジンの評価（小さいほど良い）を仮に0〜100へ置き換えている
-const balance = s => Math.max(0, Math.min(100, Math.round(100 * Math.exp(-0.6 * s))));
+// バランスのスコア（0〜100点）：engine の balanceScore（項目別の持ち点式・目的で配点が変わる・予算は入れない）
+const balanceOf = (t, meal) => E.balanceScore(t, mealTarget(meal), profile().goal);
 function makeCombo(ck, items, meal, budget){
   const t = E.totals(items), tg = { ...mealTarget(meal), pfcWeight: state.chains[ck] && state.chains[ck].pfcEstimated ? 0.5 : 1 };
-  const s = E.evaluate(items, tg, profile().goal, budget);
-  return { key: ck + ':' + items.map(i => i.id).join('+'), chain: ck, items, ...t, s, bal: balance(s) };
+  const s = E.evaluate(items, tg, profile().goal, budget);   // 並べ替えの同点処理などに使うエンジンの評価（小さいほど良い）
+  const b = balanceOf(t, meal);
+  return { key: ck + ':' + items.map(i => i.id).join('+'), chain: ck, items, ...t, s, bal: b.score, parts: b.parts };
 }
 // 保存用に商品を小さく写す
 const snap = i => { const o = {}; for (const k of ['id','role','name','displayName','parts','price','kcal','p','f','c','fiber','salt','img','crop','genre','setCat','cat','chain','pfc_est']) if (i[k] !== undefined) o[k] = i[k]; return o; };
@@ -343,7 +344,7 @@ function sortedResults(){
   const r = [...(state.res ? state.res.list : [])];
   if (state.sort === 'cheap') r.sort((a,b) => a.price - b.price);
   else if (state.sort === 'protein') r.sort((a,b) => b.p - a.p);
-  else r.sort((a,b) => a.s - b.s);
+  else r.sort((a,b) => b.bal - a.bal || a.s - b.s);
   return r;
 }
 
@@ -469,6 +470,7 @@ function viewDetail(src, id){
         <span class="jp" style="font-size:12px;color:var(--sub)">${c.bal >= 80 ? '目標に近いPFC' : c.bal >= 60 ? 'まずまずのPFC' : '目標から少し遠い'}</span>
       </div>
     </div>
+    ${scoreBreakdown(c)}
     <section class="rise card" style="--d:.2s;position:relative;margin:14px 20px 0;padding:12px 12px 4px 16px">
       <div class="jp" style="display:flex;align-items:center;justify-content:space-between;padding-right:4px"><h2 style="margin:0;font-size:15px;font-weight:700">中身</h2><span style="font-size:12px;color:var(--sub)">⇄ で1品だけ差し替え</span></div>
       ${rows}
@@ -494,6 +496,30 @@ function viewDetail(src, id){
   </div>`;
 }
 
+// スコアの内訳（項目ごとの得点と、目標からのずれの一言）
+function scoreNote(x){
+  const pc = v => (v > 0 ? '+' : '') + Math.round(v * 100) + '%';
+  if (x.key === 'P') return x.diff >= 0 ? (x.keep < 1 ? `多め ${pc(x.diff)}` : '目標達成') : `少なめ ${pc(x.diff)}`;
+  if (x.key === 'fiber') return x.short > 0.05 ? `あと${(Math.round(x.short * 10) / 10).toFixed(1)}g` : '目標達成';
+  if (x.got >= x.max || Math.abs(x.diff) < 0.015) return 'ほぼ目標';
+  return (x.diff > 0 ? '多め ' : '少なめ ') + pc(x.diff);
+}
+function scoreBreakdown(c){
+  if (!c.parts) return '';
+  const rows = c.parts.map(x => `<div style="display:grid;grid-template-columns:5.5em 1fr 3.6em;align-items:center;gap:10px;font-size:13px">
+      <span class="jp" style="font-weight:700">${x.label}</span>
+      <span style="display:flex;flex-direction:column;gap:4px"><span class="bar8" style="height:6px"><i class="grow" style="width:${x.max ? x.got / x.max * 100 : 0}%;height:6px;background:${x.got >= x.max ? 'var(--green)' : x.got / (x.max || 1) >= 0.6 ? '#7FB08F' : 'var(--over-ink)'}"></i></span>
+        <span class="jp" style="font-size:11px;color:var(--sub)">${scoreNote(x)}</span></span>
+      <span style="text-align:right;color:var(--sub)"><b style="color:var(--ink);font-size:15px">${x.got}</b>/${x.max}</span>
+    </div>`).join('');
+  const noFiber = !c.parts.some(x => x.key === 'fiber');
+  return `<section class="rise card" style="--d:.15s;position:relative;margin:14px 20px 0;padding:16px;display:flex;flex-direction:column;gap:12px">
+      <div class="jp" style="display:flex;align-items:baseline;justify-content:space-between"><h2 style="margin:0;font-size:15px;font-weight:700">スコアの内訳</h2><span style="font-size:12px;color:var(--sub)">目標からずれた分だけ減点</span></div>
+      ${rows}
+      ${noFiber ? '<span class="jp" style="font-size:11px;color:var(--sub)">食物繊維はデータがないため、ほかの項目で100点に換算しています</span>' : ''}
+    </section>`;
+}
+
 // 1品だけ差し替え（詳細の上にシートを重ねる）
 let swapPick = null, swapData = null;
 function viewSwap(src, id, k){
@@ -517,7 +543,7 @@ function viewSwap(src, id, k){
   const label = `同じお店${g ? '・' + g : ''}から、予算${limit > budget ? '＋' + (limit - budget) + '円' : ''}までで選べます`;
   const list = rows.map(row => {
     const it = row.item, isCur = it.id === cur.id;
-    const dp = it.price - cur.price, nb = balance(row.score), db = nb - c.bal;
+    const dp = it.price - cur.price, nb = balanceOf(row, meal).score, db = nb - c.bal;
     const meta = [isCur ? 'いまの商品' : null, it.parts ? (it.role === '__mosset' ? it.parts : it.parts.slice(1)).join('・') : null, `${r0(it.kcal)}kcal`, `P ${r0(it.p)}g`, it.fiber >= 2 ? `食物繊維 ${r0(it.fiber)}g` : null].filter(Boolean).join(' ・ ');
     return `<label class="cand">
       <input type="radio" name="swap" data-act="pick" data-id="${esc(it.id)}" ${pick.item.id===it.id?'checked':''} aria-label="${esc(nameOf(it))} ${r0(it.price)}円">

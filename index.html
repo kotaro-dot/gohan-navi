@@ -206,14 +206,23 @@ header.bar h1{font-size:18px;line-height:1.4;margin:0;flex:1;min-width:0;white-s
       for (const i of ch.items || []) if (/noimage/i.test(i.img || "")) i.img = "";
       if (Array.isArray(ch.sets)) for (const s of ch.sets) if (/noimage/i.test(s.img || "")) s.img = "";
     }
-    if (C.seven) {
+    // コンビニ共通：重複をまとめ、付け合わせ・加熱が必要な生野菜を除き、料理の系統を付ける
+    const COND = /福神漬|紅しょうが|ふりかけ|ドレッシング|からし|たれ$|ソース$|もやし|野菜炒めセット|炒め用|鍋用|緑黄色野菜ミックス|バンズパン|食パン/;
+    const conbini = (list, key) => {
       const seen = new Set();
-      // 付け合わせ・加熱が必要な生野菜は提案に使わない
-      const COND = /福神漬|紅しょうが|ふりかけ|ドレッシング|からし|たれ$|ソース$|もやし|野菜炒めセット|炒め用|鍋用|緑黄色野菜ミックス|バンズパン|食パン/;
-      const items = C.seven.items.filter(i => !seen.has(i.name) && seen.add(i.name))
-        .map(i => ({ ...i, chain: "seven", role: COND.test(i.name) ? "除外" : i.role }))
+      return list.filter(i => !seen.has(i.name) && seen.add(i.name))
+        .map(i => ({ ...i, chain: key, role: COND.test(i.name) ? "除外" : i.role }))
         .map(i => ({ ...i, genre: genreOf(i) }));
+    };
+    if (C.seven) {
+      const items = conbini(C.seven.items, "seven");
       chains.seven = { key: "seven", name: C.seven.name, short: "7", color: "#e8590c", logo: "https://upload.wikimedia.org/wikipedia/commons/4/40/7-eleven_logo.svg", logoFit: { scale: 0.74, x: 0, y: 0 }, sub: C.seven.region + "の商品", items, sets: [] };
+    }
+    if (C.lawson) {
+      const items = conbini(C.lawson.items, "lawson");
+      chains.lawson = { key: "lawson", name: C.lawson.name, short: "L", color: "#0068b7",
+        logo: "https://is1-ssl.mzstatic.com/image/thumb/Purple221/v4/24/bf/38/24bf386d-6a4c-1580-a87b-7c7f2b52bb14/LawsonAppIcon-0-0-1x_U007epad-0-1-sRGB-85-220.png/512x512bb.png",
+        logoFit: { scale: 1.0, x: 0, y: 0 }, sub: C.lawson.region + "の商品", items, sets: [] };
     }
     if (C.mcd) {
       const SWEET = /ソフトツイスト|パイ|パンケーキ|フルーリー|サンデー|クッキー|マカロン|ドーナツ|ケーキ/;
@@ -256,11 +265,11 @@ header.bar h1{font-size:18px;line-height:1.4;margin:0;flex:1;min-width:0;white-s
   function templates(chainKey, meal, opt) {
     const dessert = opt.allowDessert ? [{ roles: ["デザート", "デザート・カフェ"], min: 0, max: 1 }] : [];
     if (meal === "snack") {
-      if (chainKey === "seven") return [[{ roles: ["主食", "主菜", "副菜", "デザート", "汁物"], min: 1, max: 2 }]];
+      if (chainKey === "seven" || chainKey === "lawson") return [[{ roles: ["主食", "主菜", "副菜", "デザート", "汁物"], min: 1, max: 2 }]];
       if (chainKey === "mcd") return [[{ roles: ["サイド", "デザート・カフェ", "バーガー"], min: 1, max: 2 }]];
       return [[{ roles: ["サイド", "汁物", "飲み物"], min: 1, max: 2 }]];
     }
-    if (chainKey === "seven") return [
+    if (chainKey === "seven" || chainKey === "lawson") return [
       [{ roles: ["弁当", "麺・一品"], min: 1, max: 1 }, { roles: ["主菜"], min: 0, max: 1 }, { roles: ["副菜"], min: 0, max: 2 }, { roles: ["汁物"], min: 0, max: 1 }, ...dessert],
       [{ roles: ["主食"], min: 1, max: 2, sameGroup: true }, { roles: ["主菜"], min: 0, max: 1 }, { roles: ["副菜"], min: 0, max: 2 }, { roles: ["汁物"], min: 0, max: 1 }, ...dessert],
     ];
@@ -544,7 +553,7 @@ function renderHome() {
       <p class="note" style="margin-top:18px">データ更新日：${esc(state.updated)}<br>価格・栄養は各社公式サイトの掲載値です。店舗により異なる場合があります。</p>
     </div>`;
   const grid = document.getElementById("grid");
-  const ALIAS = { seven: "セブン せぶん 7 イレブン コンビニ", mcd: "マック マクド まっく mcdonald ハンバーガー", sukiya: "すきや スキヤ 牛丼" };
+  const ALIAS = { seven: "セブン せぶん 7 イレブン コンビニ", lawson: "ローソン ろーそん lawson コンビニ", mcd: "マック マクド まっく mcdonald ハンバーガー", sukiya: "すきや スキヤ 牛丼" };
   const draw = q => {
     const qq = q.trim().toLowerCase();
     const shown = list.filter(c => !qq || (c.name + " " + (ALIAS[c.key] || "")).toLowerCase().includes(qq));
@@ -676,7 +685,7 @@ function drawResults(ch) {
         ${bar("P", r.p, t.P, "var(--p)")}${bar("F", r.f, t.F, "var(--f)")}${bar("C", r.c, t.C, "var(--c)")}${r.fiber != null ? bar("繊維", r.fiber, t.fiber, "#7a5af8") : ""}
       </div>
     </div>`;
-  }).join("") + `<p class="note">棒の縦線が目標です（目標の1.5倍で右端）。たんぱく質と食物繊維は目標以上なら問題ありません。食物繊維は公式に表示があるセブンのみ計算しています。</p>`;
+  }).join("") + `<p class="note">棒の縦線が目標です（目標の1.5倍で右端）。たんぱく質と食物繊維は目標以上なら問題ありません。食物繊維は公式に表示があるセブン・ローソンのみ計算しています。</p>`;
 }
 // 商品画像（読み込めないときは頭文字の枠を表示）
 function thumb(it, size) {
@@ -746,7 +755,7 @@ function renderSettings() {
         <p class="note">初期値は「食事バランスガイド」の朝3：昼4：夕3。間食は1日200kcalまで、夜食は1日の15%（脂質ひかえめ）で計算します。</p>
       </div>
       <button class="primary" id="save">${first ? "はじめる" : "保存する"}</button>
-      <p class="note" style="margin-top:14px">計算方法：基礎代謝＝基礎代謝基準値（日本人の食事摂取基準）×体重、1日の必要量＝基礎代謝×活動量（1.50／1.75／2.00）。減量は−500kcal（基礎代謝は下回らない）、増量は＋300kcal。たんぱく質は体重×1.6g（減量・増量）／1.2g（維持）、脂質25%、残りを炭水化物にしています。食物繊維は食事摂取基準2025の目標量（例：18〜29歳男性20g・女性18g）です。セブンでは、和・洋・中華などの系統が混ざらない組み合わせだけを提案します。健康状態に不安がある場合は医師・管理栄養士に相談してください。</p>
+      <p class="note" style="margin-top:14px">計算方法：基礎代謝＝基礎代謝基準値（日本人の食事摂取基準）×体重、1日の必要量＝基礎代謝×活動量（1.50／1.75／2.00）。減量は−500kcal（基礎代謝は下回らない）、増量は＋300kcal。たんぱく質は体重×1.6g（減量・増量）／1.2g（維持）、脂質25%、残りを炭水化物にしています。食物繊維は食事摂取基準2025の目標量（例：18〜29歳男性20g・女性18g）です。コンビニ（セブン・ローソン）では、和・洋・中華などの系統が混ざらない組み合わせだけを提案します。健康状態に不安がある場合は医師・管理栄養士に相談してください。</p>
     </div>`;
   document.getElementById("sex").value = p.sex;
   document.getElementById("activity").value = p.activity;

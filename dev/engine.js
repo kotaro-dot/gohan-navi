@@ -90,14 +90,23 @@
       for (const i of ch.items || []) if (/noimage/i.test(i.img || "")) i.img = "";
       if (Array.isArray(ch.sets)) for (const s of ch.sets) if (/noimage/i.test(s.img || "")) s.img = "";
     }
-    if (C.seven) {
+    // コンビニ共通：重複をまとめ、付け合わせ・加熱が必要な生野菜を除き、料理の系統を付ける
+    const COND = /福神漬|紅しょうが|ふりかけ|ドレッシング|からし|たれ$|ソース$|もやし|野菜炒めセット|炒め用|鍋用|緑黄色野菜ミックス|バンズパン|食パン/;
+    const conbini = (list, key) => {
       const seen = new Set();
-      // 付け合わせ・加熱が必要な生野菜は提案に使わない
-      const COND = /福神漬|紅しょうが|ふりかけ|ドレッシング|からし|たれ$|ソース$|もやし|野菜炒めセット|炒め用|鍋用|緑黄色野菜ミックス|バンズパン|食パン/;
-      const items = C.seven.items.filter(i => !seen.has(i.name) && seen.add(i.name))
-        .map(i => ({ ...i, chain: "seven", role: COND.test(i.name) ? "除外" : i.role }))
+      return list.filter(i => !seen.has(i.name) && seen.add(i.name))
+        .map(i => ({ ...i, chain: key, role: COND.test(i.name) ? "除外" : i.role }))
         .map(i => ({ ...i, genre: genreOf(i) }));
+    };
+    if (C.seven) {
+      const items = conbini(C.seven.items, "seven");
       chains.seven = { key: "seven", name: C.seven.name, short: "7", color: "#e8590c", logo: "https://upload.wikimedia.org/wikipedia/commons/4/40/7-eleven_logo.svg", logoFit: { scale: 0.74, x: 0, y: 0 }, sub: C.seven.region + "の商品", items, sets: [] };
+    }
+    if (C.lawson) {
+      const items = conbini(C.lawson.items, "lawson");
+      chains.lawson = { key: "lawson", name: C.lawson.name, short: "L", color: "#0068b7",
+        logo: "https://is1-ssl.mzstatic.com/image/thumb/Purple221/v4/24/bf/38/24bf386d-6a4c-1580-a87b-7c7f2b52bb14/LawsonAppIcon-0-0-1x_U007epad-0-1-sRGB-85-220.png/512x512bb.png",
+        logoFit: { scale: 1.0, x: 0, y: 0 }, sub: C.lawson.region + "の商品", items, sets: [] };
     }
     if (C.mcd) {
       const SWEET = /ソフトツイスト|パイ|パンケーキ|フルーリー|サンデー|クッキー|マカロン|ドーナツ|ケーキ/;
@@ -140,11 +149,11 @@
   function templates(chainKey, meal, opt) {
     const dessert = opt.allowDessert ? [{ roles: ["デザート", "デザート・カフェ"], min: 0, max: 1 }] : [];
     if (meal === "snack") {
-      if (chainKey === "seven") return [[{ roles: ["主食", "主菜", "副菜", "デザート", "汁物"], min: 1, max: 2 }]];
+      if (chainKey === "seven" || chainKey === "lawson") return [[{ roles: ["主食", "主菜", "副菜", "デザート", "汁物"], min: 1, max: 2 }]];
       if (chainKey === "mcd") return [[{ roles: ["サイド", "デザート・カフェ", "バーガー"], min: 1, max: 2 }]];
       return [[{ roles: ["サイド", "汁物", "飲み物"], min: 1, max: 2 }]];
     }
-    if (chainKey === "seven") return [
+    if (chainKey === "seven" || chainKey === "lawson") return [
       [{ roles: ["弁当", "麺・一品"], min: 1, max: 1 }, { roles: ["主菜"], min: 0, max: 1 }, { roles: ["副菜"], min: 0, max: 2 }, { roles: ["汁物"], min: 0, max: 1 }, ...dessert],
       [{ roles: ["主食"], min: 1, max: 2, sameGroup: true }, { roles: ["主菜"], min: 0, max: 1 }, { roles: ["副菜"], min: 0, max: 2 }, { roles: ["汁物"], min: 0, max: 1 }, ...dessert],
     ];

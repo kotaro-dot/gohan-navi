@@ -2,7 +2,8 @@
 
 ## 構成
 - `index.html` は **生成物**。編集するのは `dev/src.html`（画面）と `dev/engine.js`（提案エンジン）で、`python3 dev/build.py` で作り直す
-- `food_data.json` は `tools/meal_data_fetch.ipynb`（Google Colab）で作る。ノートブックは `dev/build_notebook.py` から生成
+- `food_data.json` は `tools/meal_data_fetch.ipynb`（Google Colab）で作る。**ノートブック本体が正**（`dev/build_notebook.py` は初版の生成スクリプトで、以降の追加はノートブックを直接編集している）
+- ローソンの取得処理：`dev/lawson/lawson.py`（ノートブックに同じコード）
 - すき家の栄養PDF読み取り：`dev/sukiya/parse_pdf.py`、Webの価格との結びつけ：`dev/sukiya/match.py`（ノートブックに同じコードが入っている）
 - 動作確認：`node dev/test.js`（提案結果をコンソールに出す）
 
@@ -12,3 +13,7 @@
 - 読み込めないときの代わりの文字マス（`short` と `color`）も必ず設定する
 - 商品には `role`（主食・主菜など）を付け、`templates()` にそのチェーンの「普段頼む組み合わせの型」を追加する（例：マックはポテトのセットが標準）
 - 価格・栄養・画像URLは公式サイトから取得。個人利用のみ
+
+## 店舗ごとのメモ
+- ファミリーマート：公式サイトの栄養表示が約13%の商品にしかない（2026-12時点）ため見送り
+- サイゼリヤ：公式の栄養表示はカロリーと食塩のみ（PFCなし）

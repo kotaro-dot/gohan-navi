@@ -169,7 +169,7 @@ function renderHome() {
       <p class="note" style="margin-top:18px">データ更新日：${esc(state.updated)}<br>価格・栄養は各社公式サイトの掲載値です。店舗により異なる場合があります。</p>
     </div>`;
   const grid = document.getElementById("grid");
-  const ALIAS = { seven: "セブン せぶん 7 イレブン コンビニ", mcd: "マック マクド まっく mcdonald ハンバーガー", sukiya: "すきや スキヤ 牛丼" };
+  const ALIAS = { seven: "セブン せぶん 7 イレブン コンビニ", lawson: "ローソン ろーそん lawson コンビニ", mcd: "マック マクド まっく mcdonald ハンバーガー", sukiya: "すきや スキヤ 牛丼" };
   const draw = q => {
     const qq = q.trim().toLowerCase();
     const shown = list.filter(c => !qq || (c.name + " " + (ALIAS[c.key] || "")).toLowerCase().includes(qq));
@@ -301,7 +301,7 @@ function drawResults(ch) {
         ${bar("P", r.p, t.P, "var(--p)")}${bar("F", r.f, t.F, "var(--f)")}${bar("C", r.c, t.C, "var(--c)")}${r.fiber != null ? bar("繊維", r.fiber, t.fiber, "#7a5af8") : ""}
       </div>
     </div>`;
-  }).join("") + `<p class="note">棒の縦線が目標です（目標の1.5倍で右端）。たんぱく質と食物繊維は目標以上なら問題ありません。食物繊維は公式に表示があるセブンのみ計算しています。</p>`;
+  }).join("") + `<p class="note">棒の縦線が目標です（目標の1.5倍で右端）。たんぱく質と食物繊維は目標以上なら問題ありません。食物繊維は公式に表示があるセブン・ローソンのみ計算しています。</p>`;
 }
 // 商品画像（読み込めないときは頭文字の枠を表示）
 function thumb(it, size) {
@@ -371,7 +371,7 @@ function renderSettings() {
         <p class="note">初期値は「食事バランスガイド」の朝3：昼4：夕3。間食は1日200kcalまで、夜食は1日の15%（脂質ひかえめ）で計算します。</p>
       </div>
       <button class="primary" id="save">${first ? "はじめる" : "保存する"}</button>
-      <p class="note" style="margin-top:14px">計算方法：基礎代謝＝基礎代謝基準値（日本人の食事摂取基準）×体重、1日の必要量＝基礎代謝×活動量（1.50／1.75／2.00）。減量は−500kcal（基礎代謝は下回らない）、増量は＋300kcal。たんぱく質は体重×1.6g（減量・増量）／1.2g（維持）、脂質25%、残りを炭水化物にしています。食物繊維は食事摂取基準2025の目標量（例：18〜29歳男性20g・女性18g）です。セブンでは、和・洋・中華などの系統が混ざらない組み合わせだけを提案します。健康状態に不安がある場合は医師・管理栄養士に相談してください。</p>
+      <p class="note" style="margin-top:14px">計算方法：基礎代謝＝基礎代謝基準値（日本人の食事摂取基準）×体重、1日の必要量＝基礎代謝×活動量（1.50／1.75／2.00）。減量は−500kcal（基礎代謝は下回らない）、増量は＋300kcal。たんぱく質は体重×1.6g（減量・増量）／1.2g（維持）、脂質25%、残りを炭水化物にしています。食物繊維は食事摂取基準2025の目標量（例：18〜29歳男性20g・女性18g）です。コンビニ（セブン・ローソン）では、和・洋・中華などの系統が混ざらない組み合わせだけを提案します。健康状態に不安がある場合は医師・管理栄養士に相談してください。</p>
     </div>`;
   document.getElementById("sex").value = p.sex;
   document.getElementById("activity").value = p.activity;

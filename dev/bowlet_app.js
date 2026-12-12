@@ -15,8 +15,8 @@ const store = {
 };
 
 /* ---------- 定数 ---------- */
-const SHORT = { seven:'セブン', lawson:'ローソン', mcd:'マック', sukiya:'すき家', saizeriya:'サイゼ', matsuya:'松屋', mos:'モス', hottomotto:'ほっともっと', nakau:'なか卯', yoshinoya:'吉野家', coco:'ココイチ', yayoiken:'やよい軒', ootoya:'大戸屋' };
-const ALIAS = { seven:'セブン せぶん 7 イレブン コンビニ', lawson:'ローソン ろーそん lawson コンビニ', saizeriya:'サイゼリヤ サイゼリア さいぜりや サイゼ ファミレス イタリアン', mcd:'マック マクド まっく mcdonald ハンバーガー', sukiya:'すきや スキヤ 牛丼', matsuya:'まつや マツヤ 牛めし 牛丼 定食 カレー', mos:'もす モス もすばーがー モスバーガー mos ハンバーガー', hottomotto:'ほっともっと ホットモット ほっと hotto 弁当 お弁当', nakau:'なかう ナカウ なか卯 親子丼 うどん 丼', yoshinoya:'よしのや ヨシノヤ 吉野家 牛丼 定食', coco:'ここいち ココイチ coco 壱番屋 カレー', yayoiken:'やよいけん ヤヨイケン やよい軒 定食', ootoya:'おおとや オオトヤ 大戸屋 定食' };
+const SHORT = { seven:'セブン', lawson:'ローソン', mcd:'マック', sukiya:'すき家', saizeriya:'サイゼ', matsuya:'松屋', mos:'モス', hottomotto:'ほっともっと', nakau:'なか卯', yoshinoya:'吉野家', coco:'ココイチ', yayoiken:'やよい軒', ootoya:'大戸屋', matsunoya:'松のや' };
+const ALIAS = { seven:'セブン せぶん 7 イレブン コンビニ', lawson:'ローソン ろーそん lawson コンビニ', saizeriya:'サイゼリヤ サイゼリア さいぜりや サイゼ ファミレス イタリアン', mcd:'マック マクド まっく mcdonald ハンバーガー', sukiya:'すきや スキヤ 牛丼', matsuya:'まつや マツヤ 牛めし 牛丼 定食 カレー', mos:'もす モス もすばーがー モスバーガー mos ハンバーガー', hottomotto:'ほっともっと ホットモット ほっと hotto 弁当 お弁当', nakau:'なかう ナカウ なか卯 親子丼 うどん 丼', yoshinoya:'よしのや ヨシノヤ 吉野家 牛丼 定食', coco:'ここいち ココイチ coco 壱番屋 カレー', yayoiken:'やよいけん ヤヨイケン やよい軒 定食', ootoya:'おおとや オオトヤ 大戸屋 定食', matsunoya:'まつのや マツノヤ 松のや とんかつ かつ' };
 const GOALS = { lose:{label:'減量', desc:'カロリー控えめ・たんぱく質しっかり'}, keep:{label:'維持', desc:'今の体重をキープ'}, gain:{label:'増量', desc:'カロリー多め・しっかり食べる'} };
 const ACTS = { low:'低め', mid:'ふつう', high:'高め' };
 const MEAL_KEYS = ['breakfast','lunch','dinner','snack','late'];
@@ -101,6 +101,13 @@ const MOODS = {
     { k:'fish', label:'魚', test:i => /ほっけ|さば|鯖|鱈|メヌケ|アジ|まぐろ|海老|牡蠣/.test(i.name) },
     { k:'don', label:'丼・麺', test:i => /丼|重|麺|蕎麦|うどん/.test(i.name) },
     { k:'light', label:'軽め・単品', test:i => i.single === true },
+  ],
+  matsunoya: [
+    { k:'rosu', label:'ロースかつ', test:i => /ロース/.test(i.name) },
+    { k:'hire', label:'ヒレ・チキン', test:i => /ヒレ|チキン|ささみ/.test(i.name) },
+    { k:'fry', label:'フライ・唐揚げ', test:i => /フライ|唐揚|から揚/.test(i.name) && !/かつ/.test(i.name) },
+    { k:'don', label:'丼', test:i => /丼/.test(i.name) },
+    { k:'morning', label:'朝定食', test:i => i.cat === 'morning' },
   ],
   saizeriya: [
     { k:'pasta', label:'パスタ', test:i => /スパゲ|ペペロン|カルボ|ボロニア|シシリー|アラビアータ|セピア|タラコソース/.test(i.name) },

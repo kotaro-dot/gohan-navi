@@ -335,6 +335,14 @@
         logo: "https://www.ootoya.com/img/logo-footer-ootoya.svg", logoBg: "#0b196e", logoFit: { scale: 1.6, x: 0.5, y: -6.5 },
         sub: (C.ootoya.store || "東京都の店舗") + "の価格", items, sets: [] };
     }
+    if (C.matsunoya) {
+      // 松屋と同じ扱い：サイズごとに1商品、定食の栄養はみそ汁込み（miso）。単品のかつにはライスを付けられる
+      const items = C.matsunoya.items.filter(i => i.role !== "トッピング").map(i => ({ ...i, chain: "matsunoya",
+        displayName: i.size ? `${i.name}（${i.size}）` : i.name }));
+      chains.matsunoya = { key: "matsunoya", name: C.matsunoya.name, short: "の", color: "#b4252d",
+        logo: "https://www.matsuyafoods.co.jp/matsunoya/img/common/logo.png", logoFit: { scale: 0.9, x: 0, y: 0 },
+        sub: "サイズ別", items, sets: [] };
+    }
     return chains;
   }
 
@@ -354,7 +362,7 @@
       if (dp.includes("昼")) return meal === "lunch";
       return meal !== "breakfast";
     }
-    if (chain === "matsuya" || chain === "mos" || chain === "nakau" || chain === "yoshinoya" || chain === "yayoiken" || chain === "ootoya") {
+    if (chain === "matsuya" || chain === "matsunoya" || chain === "mos" || chain === "nakau" || chain === "yoshinoya" || chain === "yayoiken" || chain === "ootoya") {
       if (dp.includes("朝")) return meal === "breakfast";
       if (dp.includes("昼")) return meal === "lunch";
       if (dp.includes("夕")) return meal === "dinner" || meal === "late" || meal === "snack";   // 15時から販売など
@@ -376,7 +384,7 @@
       if (chainKey === "seven" || chainKey === "lawson") return [[{ roles: ["主食", "主菜", "副菜", "デザート", "汁物"], min: 1, max: 2 }]];
       if (chainKey === "mcd") return [[{ roles: ["サイド", "デザート・カフェ", "バーガー"], min: 1, max: 2 }]];
       if (chainKey === "saizeriya") return [[{ roles: ["副菜", "汁物", "デザート", "主食"], min: 1, max: 2 }]];
-      if (chainKey === "matsuya") return [[{ roles: ["サイド", "汁物", "デザート"], min: 1, max: 2 }]];
+      if (chainKey === "matsuya" || chainKey === "matsunoya") return [[{ roles: ["サイド", "汁物", "デザート"], min: 1, max: 2 }]];
       if (chainKey === "mos") return [[{ roles: ["サイド", "汁物", "デザート", "バーガー"], min: 1, max: 2 }]];
       if (chainKey === "hottomotto") return [[{ roles: ["サイド", "汁物", "デザート"], min: 1, max: 2 }]];
       if (chainKey === "nakau" || chainKey === "yoshinoya" || chainKey === "yayoiken" || chainKey === "ootoya") return [[{ roles: ["サイド", "汁物", "デザート"], min: 1, max: 2 }]];
@@ -396,7 +404,7 @@
       // 料理1品＋サラダ・前菜・スープ。肉料理にはライスかフォッカチオを付けられる
       [{ roles: ["メイン"], min: 1, max: 1 }, { roles: ["副菜"], min: 0, max: 2 }, { roles: ["汁物"], min: 0, max: 1 }, { roles: ["主食"], min: 0, max: 1, needNoRice: true }, ...dessert],
     ];
-    if (chainKey === "matsuya") return [
+    if (chainKey === "matsuya" || chainKey === "matsunoya") return [
       // メイン1つ＋（生野菜生玉子セットなどのサイドセット）か（汁物・サイド）。単品・皿にはライスを付けられる
       [{ roles: ["メイン"], min: 1, max: 1 }, { roles: ["サイドセット"], min: 0, max: 1 }, { roles: ["ごはん"], min: 0, max: 1, needNoRice: true }, { roles: ["飲み物"], min: 0, max: 1 }, ...dessert],
       [{ roles: ["メイン"], min: 1, max: 1 }, { roles: ["汁物"], min: 0, max: 1 }, { roles: ["サイド"], min: 0, max: 2 }, { roles: ["ごはん"], min: 0, max: 1, needNoRice: true }, { roles: ["飲み物"], min: 0, max: 1 }, ...dessert],

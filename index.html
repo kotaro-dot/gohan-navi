@@ -227,7 +227,7 @@ header.bar h1{font-size:18px;line-height:1.4;margin:0;flex:1;min-width:0;white-s
       // 朝食メニューにしかない小鉢（ベーコン・牛小鉢）は朝だけ
       const items = C.sukiya.items.map(i => ({ ...i, chain: "sukiya", displayName: i.size ? `${i.name}（${i.size}）` : i.name,
         daypart: (i.cat === "morning" && /^(ベーコン|牛小鉢)$/.test(i.name)) ? ["朝"] : i.daypart }));
-      chains.sukiya = { key: "sukiya", name: C.sukiya.name, short: "す", color: "#c92a2a", logo: "https://www.sukiya.jp/apple-touch-icon.png", logoFit: { scale: 0.86, x: 2.5, y: 3.5 }, sub: "サイズ別", items, setsByCat: C.sukiya.sets || {} };
+      chains.sukiya = { key: "sukiya", name: C.sukiya.name, short: "す", color: "#c92a2a", logo: "https://www.sukiya.jp/apple-touch-icon.png", logoFit: { scale: 0.86, x: 0.9, y: 0.8 }, sub: "サイズ別", items, setsByCat: C.sukiya.sets || {} };
     }
     return chains;
   }

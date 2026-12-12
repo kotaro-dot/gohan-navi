@@ -111,7 +111,7 @@ function makeCombo(ck, items, meal, budget){
   return { key: ck + ':' + items.map(i => i.id).join('+'), chain: ck, items, ...t, s, bal: balance(s) };
 }
 // 保存用に商品を小さく写す
-const snap = i => { const o = {}; for (const k of ['id','role','name','displayName','parts','price','kcal','p','f','c','fiber','salt','img','genre','setCat','cat','chain','pfc_est']) if (i[k] !== undefined) o[k] = i[k]; return o; };
+const snap = i => { const o = {}; for (const k of ['id','role','name','displayName','parts','price','kcal','p','f','c','fiber','salt','img','crop','genre','setCat','cat','chain','pfc_est']) if (i[k] !== undefined) o[k] = i[k]; return o; };
 
 /* ---------- 表示の部品 ---------- */
 const esc = s => String(s ?? '').replace(/[&<>"']/g, m => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[m]));
@@ -159,6 +159,10 @@ function dishIcon(it){
 }
 // 商品写真（ないとき・読み込めないときは料理のイラスト＋商品名）
 function pic(it, style, ck, small){
+  if (!it.img && it.crop) {
+    const cls = 'ph has' + (small ? ' sm' : '');
+    return `<div class="${cls}" style="${style}">${E.cropSVG(it.crop, "this.closest('.ph').classList.remove('has')")}<b class="noimg">${dishIcon(it)}<span>${esc(nameOf(it))}</span></b></div>`;
+  }
   const cls = 'ph' + (it.img ? ' has' : '') + ((ck || it.chain) === 'mcd' ? ' contain' : '') + (small ? ' sm' : '');
   return `<div class="${cls}" style="${style}">${it.img ? `<img src="${esc(it.img)}" alt="" loading="lazy" decoding="async" onerror="this.parentNode.classList.remove('has');this.remove()">` : ''}<b class="noimg">${dishIcon(it)}<span>${esc(nameOf(it))}</span></b></div>`;
 }

@@ -105,6 +105,8 @@ header.bar h1{font-size:18px;line-height:1.4;margin:0;flex:1;min-width:0;white-s
 .thumb{width:52px;height:52px;border-radius:10px;object-fit:cover;background:#efede7;flex:none;display:block}
 .thumb.sm{width:44px;height:44px;border-radius:8px}
 .thumb.ph{display:grid;place-items:center;color:#a7aca9;font-size:18px;font-weight:700}
+.thumb.cropbox{position:relative;overflow:hidden}
+.thumb.cropbox svg{position:absolute;inset:0;width:100%;height:100%;background:#fff}
 .items li{align-items:center}
 .items .nmw{flex:1;min-width:0}
 .estnote{grid-column:1/-1;font-size:11px;color:#8a5a00;background:#fff4d6;border-radius:6px;padding:2px 7px;justify-self:start}
@@ -309,6 +311,7 @@ function drawResults(ch) {
 function thumb(it, size) {
   const cls = "thumb" + (size ? " " + size : "");
   const ch = esc(Array.from(it.name || "?")[0]);
+  if (!it.img && it.crop) return `<span class="${cls} ph cropbox">${ch}${E.cropSVG(it.crop, "var s=this.closest('svg');if(s)s.remove()")}</span>`;
   if (!it.img) return `<span class="${cls} ph">${ch}</span>`;
   return `<img class="${cls}" src="${esc(it.img)}" alt="" loading="lazy" decoding="async" onerror="this.outerHTML='<span class=&quot;${cls} ph&quot;>${ch}</span>'">`;
 }

@@ -82,6 +82,87 @@
   }
 
   // ---------- データの下ごしらえ ----------
+  // サイゼリヤは公式に1品ずつの写真がないので、公式メニューブック（book.saizeriya.co.jp）のページ画像から
+  // その商品の写真の範囲（ページに対する割合 [ページ, 左, 上, 右, 下]）を切り出して表示する。画像は保存せず公式から直接読む。
+  // メニューブックが新しくなる（ブック名が変わる）と読み込めなくなり、料理の線画に戻る。そのときは範囲を取り直す
+  const SZ_BOOK = "https://book.saizeriya.co.jp/library/books/";
+  const SZ_CROPS = {
+    menu2610_j: { w: 996, h: 1820, items: {
+      "フォッカチオ": [6, 0.34, 0.615, 0.49, 0.686],
+      "ガーリックフォッカチオ": [6, 0.03, 0.615, 0.19, 0.686],
+      "シナモンフォッカチオ": [6, 0.64, 0.727, 0.78, 0.783],
+      "チーズフォッカチオ": [6, 0.34, 0.727, 0.49, 0.783],
+      "タラコフォッカチオ": [6, 0.03, 0.727, 0.19, 0.783],
+      "コーンクリームスープ": [6, 0.03, 0.37, 0.4, 0.5],
+      "生ハム": [6, 0.8, 0.58, 0.94, 0.612],
+      "ライス": [12, 0.52, 0.385, 0.7, 0.43],
+      "柔らかチキンのチーズ焼き": [12, 0.05, 0.39, 0.49, 0.525],
+      "キャロットラぺ": [4, 0.53, 0.86, 0.97, 0.935],
+      "ポップコーンシュリンプ": [4, 0.03, 0.56, 0.47, 0.64],
+      "ポテトのグリル（ハッシュドポテト）": [4, 0.53, 0.555, 0.97, 0.635],
+      "バッファローモッツァレラのカプレーゼ": [5, 0.28, 0.915, 0.365, 0.975],
+      "蒸し鶏の香味ソース": [5, 0.52, 0.905, 0.615, 0.97],
+      "チキンのサラダ": [5, 0.05, 0.54, 0.47, 0.73],
+      "わかめのサラダ": [5, 0.53, 0.54, 0.95, 0.73],
+      "ソーセージピザ": [7, 0.06, 0.6, 0.48, 0.73],
+      "たっぷりコーンのピザ": [7, 0.53, 0.6, 0.96, 0.73],
+      "小エビのタラコソース": [9, 0.05, 0.595, 0.49, 0.72],
+      "半熟卵のカルボナーラ": [9, 0.815, 0.45, 0.96, 0.5],
+      "きのことほうれん草のクリームスパゲッティ": [9, 0.53, 0.595, 0.96, 0.72],
+      "半熟卵のぺペロンチーノ": [10, 0.325, 0.665, 0.475, 0.715],
+      "ミートソースボロニア風": [10, 0.05, 0.39, 0.3, 0.51],
+      "半熟卵のミートソースボロニア風": [10, 0.325, 0.455, 0.46, 0.5],
+      "スープ入り塩味ボンゴレ": [10, 0.52, 0.38, 0.95, 0.505],
+      "半熟卵のミラノ風ドリア": [8, 0.04, 0.41, 0.48, 0.53],
+      "焼チーズ ミラノ風ドリア": [8, 0.52, 0.41, 0.95, 0.53],
+      "タラコとポップコーンシュリンプのドリア": [8, 0.04, 0.6, 0.48, 0.715],
+      "ポップコーンシュリンプとタラコのクリームグラタン": [8, 0.52, 0.6, 0.95, 0.715],
+      "イタリアンハンバーグ": [11, 0.05, 0.39, 0.49, 0.525],
+      "ミックスグリル": [11, 0.05, 0.595, 0.72, 0.73],
+      "ラムのランプステーキ": [2, 0.05, 0.8, 0.45, 0.88],
+      "ビーフステーキ": [2, 0.565, 0.8, 0.97, 0.88],
+      "プリンとティラミスクラシコの盛合せ": [13, 0.36, 0.11, 0.64, 0.225],
+      "ミルクジェラート": [13, 0.04, 0.315, 0.33, 0.43],
+      "ジェラート＆シナモンフォッカチオ": [13, 0.67, 0.52, 0.96, 0.64],
+      "コーヒーゼリー＆ミルクジェラート": [13, 0.36, 0.52, 0.64, 0.64],
+      "チョコレートケーキ": [13, 0.67, 0.315, 0.96, 0.43],
+      "チョコレートケーキ＆ミルクジェラート": [13, 0.36, 0.315, 0.64, 0.43],
+      "トリフアイスクリーム": [13, 0.04, 0.52, 0.33, 0.64] } },
+    lunch2610: { w: 1022, h: 1730, items: {
+      "ランチ ミートソースボロニア風": [1, 0.52, 0.62, 0.97, 0.73],
+      "ランチ オニオンソースのハンバーグ": [1, 0.52, 0.23, 0.97, 0.39] } },
+    morning: { w: 1820, h: 1288, items: {
+      "フォッカチオ(モーニング)": [1, 0.505, 0.535, 0.62, 0.63],
+      "フォッカチオセット": [1, 0.52, 0.29, 0.74, 0.44],
+      "焼きシナモンフォッカチオ": [1, 0.015, 0.545, 0.122, 0.632],
+      "焼きシナモンフォッカチオセット": [1, 0.525, 0.095, 0.7, 0.22],
+      "焼きシナモンフォッカチオコンビ": [1, 0.015, 0.2, 0.245, 0.4],
+      "パンチェッタとチーズのパニーニ": [1, 0.262, 0.545, 0.368, 0.632],
+      "パンチェッタとチーズのパニーニセット": [1, 0.76, 0.095, 0.985, 0.22],
+      "パンチェッタとチーズのパニーニコンビ": [1, 0.265, 0.2, 0.49, 0.4],
+      "朝のバッファローモッツァレラのカプレーゼ": [1, 0.262, 0.76, 0.368, 0.855] } }
+  };
+  function szCrop(name) {
+    for (const [book, b] of Object.entries(SZ_CROPS)) {
+      const v = b.items[name];
+      if (v) return { book, w: b.w, h: b.h, page: v[0], box: v.slice(1) };
+    }
+    return null;
+  }
+  // 切り出し写真をSVGで作る（2倍サイズのページは500px角のタイルに分かれているので、範囲にかかるタイルだけ並べる）
+  function cropSVG(cr, onerr) {
+    const T = 500, cols = Math.ceil(cr.w / T), rows = Math.ceil(cr.h / T);
+    const [a, b, c, d] = cr.box, x0 = a * cr.w, y0 = b * cr.h, x1 = c * cr.w, y1 = d * cr.h;
+    const pg = String(cr.page).padStart(4, "0");
+    let tiles = "";
+    for (let r = Math.floor(y0 / T); r <= Math.min(rows - 1, Math.floor(y1 / T)); r++)
+      for (let q = Math.floor(x0 / T); q <= Math.min(cols - 1, Math.floor(x1 / T)); q++) {
+        const n = String(r * cols + q + 1).padStart(4, "0");
+        tiles += `<image href="${SZ_BOOK}${cr.book}/book/jpg_2/${pg}/${n}.jpg" x="${q * T}" y="${r * T}" width="${T}" height="${T}"${onerr ? ` onerror="${onerr}"` : ""}/>`;
+      }
+    return `<svg class="crop" viewBox="${x0.toFixed(1)} ${y0.toFixed(1)} ${(x1 - x0).toFixed(1)} ${(y1 - y0).toFixed(1)}" preserveAspectRatio="xMidYMid slice" aria-hidden="true">${tiles}</svg>`;
+  }
+
   function prepare(data) {
     const chains = {};
     const C = data.chains;
@@ -114,6 +195,7 @@
       // PFCは外部サイトの推定値（公式カロリーに合わせて補正済み）。推定値がない商品は提案に使わない
       const items = C.saizeriya.items.map(i => ({ ...i, chain: "saizeriya",
         role: i.p == null ? "推定なし" : i.role,
+        crop: i.img ? undefined : szCrop(i.name) || undefined,
         rice: !/ハンバーグ|ディアボラ|チキンのチーズ焼き|グリル|ステーキ/.test(i.name) }));
       chains.saizeriya = { key: "saizeriya", name: C.saizeriya.name, short: "サ", color: "#00843d",
         logo: "https://www.saizeriya.co.jp/files/saizeriya_favicon-300x300.png", logoFit: { scale: 0.86, x: 0, y: 0 },
@@ -499,6 +581,6 @@
     return { target, current: now || { item: cur, items, ...totals(items), score: evaluate(items, target, profile.goal, budget) }, candidates: rest };
   }
 
-  const API = { dailyTarget, mealTarget, prepare, suggest, MEALS, DEFAULT_RATIO, availableAt, evaluate, totals, swapCandidates };
+  const API = { dailyTarget, mealTarget, prepare, suggest, MEALS, DEFAULT_RATIO, availableAt, evaluate, totals, swapCandidates, cropSVG };
   if (typeof module !== "undefined") module.exports = API; else root.MealEngine = API;
 })(typeof window !== "undefined" ? window : globalThis);

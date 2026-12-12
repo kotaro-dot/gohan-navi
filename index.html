@@ -1,0 +1,779 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="theme-color" content="#1f6f5c">
+<title>ごはん予算ナビ</title>
+<meta name="claude:search" content="コンビニやチェーン店のメニューから、予算と目標カロリー・PFCバランスに合う1食分の組み合わせを提案するスマホ向けアプリ。チェーンを選び、食事の時間と予算を入れると上位5案が栄養バー付きで表示される。食事管理・ダイエット・献立提案ツール。">
+<link rel="manifest" href="manifest.json">
+<link rel="icon" href="icon.svg" type="image/svg+xml">
+<link rel="apple-touch-icon" href="icon-192.png">
+<style>
+:root{
+  --bg:#f6f5f1; --card:#fff; --ink:#1d2321; --sub:#6b726f; --line:#e6e4dd;
+  --brand:#1f6f5c; --brand-soft:#e3f0ec; --warn:#c2410c;
+  --p:#2f7dd1; --f:#e0a100; --c:#3aa357; --radius:14px;
+}
+*{box-sizing:border-box}
+html,body{margin:0;background:var(--bg);color:var(--ink);font-family:-apple-system,"Hiragino Sans","Noto Sans JP",sans-serif;font-size:15px;-webkit-tap-highlight-color:transparent}
+button{font:inherit;color:inherit;cursor:pointer}
+input,select{font:inherit;color:inherit}
+.app{max-width:560px;margin:0 auto;min-height:100vh;padding-bottom:calc(24px + env(safe-area-inset-bottom))}
+header.bar{position:sticky;top:0;z-index:10;background:var(--bg);display:flex;align-items:center;gap:8px;min-height:56px;padding:env(safe-area-inset-top) 10px 0 14px}
+header.bar h1{font-size:18px;line-height:1.4;margin:0;flex:1;min-width:0;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.wrap>:first-child{margin-top:12px}
+.iconbtn{border:0;background:transparent;width:38px;height:38px;border-radius:50%;display:grid;place-items:center;font-size:20px}
+.iconbtn:active{background:var(--line)}
+.wrap{padding:0 14px}
+.card{background:var(--card);border-radius:var(--radius);padding:14px;margin:0 0 12px;border:1px solid var(--line)}
+.muted{color:var(--sub);font-size:13px}
+.search{width:100%;padding:12px 14px;border-radius:12px;border:1px solid var(--line);background:#fff;font-size:16px}
+.grid{display:grid;grid-template-columns:repeat(3,1fr);gap:12px;margin-top:14px}
+.chainbtn{border:1px solid var(--line);background:#fff;border-radius:var(--radius);padding:14px 6px 12px;display:flex;flex-direction:column;align-items:center;gap:8px}
+.chainbtn:active{transform:scale(.97)}
+.logo{width:54px;height:54px;border-radius:16px;display:grid;place-items:center;color:#fff;font-weight:800;font-size:24px}
+.chainbtn .nm{font-size:13px;font-weight:600;text-align:center;line-height:1.3}
+.target{display:flex;gap:8px;align-items:stretch}
+.tbox{flex:1;background:var(--brand-soft);border-radius:10px;padding:8px 6px;text-align:center}
+.tbox b{display:block;font-size:17px}
+.tbox span{font-size:11px;color:var(--sub)}
+.seg{display:flex;background:#eceae4;border-radius:10px;padding:3px;gap:3px}
+.seg button{flex:1;border:0;background:transparent;padding:9px 0;border-radius:8px;font-size:14px}
+.seg button.on{background:#fff;font-weight:700;box-shadow:0 1px 2px rgba(0,0,0,.08)}
+.label{font-size:13px;font-weight:700;margin:14px 0 6px}
+.budget{display:flex;align-items:center;gap:8px}
+.budget input{flex:1;padding:11px 12px;border-radius:10px;border:1px solid var(--line);font-size:18px;font-weight:700;text-align:right;background:#fff}
+.chips{display:flex;gap:6px;flex-wrap:wrap;margin-top:8px}
+.chip{border:1px solid var(--line);background:#fff;border-radius:999px;padding:6px 11px;font-size:13px}
+.chip.on{background:var(--brand);border-color:var(--brand);color:#fff}
+.toggle{display:flex;align-items:center;justify-content:space-between;padding:8px 0;font-size:14px}
+.sw{position:relative;width:46px;height:28px;flex:none}
+.sw input{opacity:0;width:0;height:0}
+.sw i{position:absolute;inset:0;background:#cfcdc6;border-radius:999px;transition:.2s}
+.sw i:before{content:"";position:absolute;width:22px;height:22px;left:3px;top:3px;background:#fff;border-radius:50%;transition:.2s}
+.sw input:checked+i{background:var(--brand)}
+.sw input:checked+i:before{transform:translateX(18px)}
+.primary{width:100%;border:0;background:var(--brand);color:#fff;padding:14px;border-radius:12px;font-size:16px;font-weight:700;margin-top:12px}
+.primary:active{opacity:.85}
+.primary:disabled{opacity:.5}
+.pins{display:flex;flex-wrap:wrap;gap:6px;margin-top:8px}
+.pin{background:#fff4e6;border:1px solid #ffd8a8;color:#a14b00;border-radius:999px;padding:5px 10px;font-size:12px}
+.result{position:relative}
+.rank{position:absolute;top:12px;right:12px;font-size:12px;color:var(--sub)}
+.rtop{display:flex;align-items:baseline;gap:10px;margin-bottom:8px}
+.rprice{font-size:22px;font-weight:800}
+.rprice.over{color:var(--ink)}
+.overtag{display:inline-block;font-size:12px;color:#8a5a00;background:#fff4d6;border-radius:6px;padding:2px 7px;margin:-2px 0 8px}
+.rkcal{font-size:15px;font-weight:700;color:var(--sub)}
+.items{list-style:none;margin:0 0 10px;padding:0}
+.items li{display:flex;justify-content:space-between;gap:10px;padding:7px 0;border-top:1px dashed var(--line);font-size:14px}
+.items li:first-child{border-top:0}
+.items .parts{display:block;font-size:12px;color:var(--sub);margin-top:2px}
+.items .pr{white-space:nowrap;color:var(--sub)}
+.bars{display:grid;grid-template-columns:auto 1fr auto;gap:5px 8px;align-items:center;font-size:12px}
+.pbar{height:8px;background:#efede7;border-radius:99px;position:relative;overflow:hidden}
+.pbar i{position:absolute;left:0;top:0;bottom:0;border-radius:99px}
+.pbar:after{content:"";position:absolute;left:calc(100%/1.5);top:-2px;bottom:-2px;width:2px;background:#9aa19e}
+.bars .v{text-align:right;color:var(--sub);white-space:nowrap}
+.filters{display:flex;gap:6px;overflow-x:auto;padding:2px 0 8px;scrollbar-width:none}
+.filters::-webkit-scrollbar{display:none}
+.filters .chip{white-space:nowrap}
+.menu{list-style:none;margin:0;padding:0}
+.menu li{display:flex;align-items:center;gap:10px;padding:10px 2px;border-top:1px solid var(--line)}
+.menu li:first-child{border-top:0}
+.menu .info{flex:1;min-width:0}
+.menu .nm{font-size:14px;line-height:1.35}
+.menu .meta{font-size:12px;color:var(--sub);margin-top:2px}
+.menu .pinbtn{border:1px solid var(--line);background:#fff;border-radius:999px;padding:6px 10px;font-size:12px;white-space:nowrap}
+.menu .pinbtn.on{background:#fff4e6;border-color:#ffd8a8;color:#a14b00}
+.field{display:flex;align-items:center;justify-content:space-between;gap:10px;padding:9px 0;border-top:1px solid var(--line)}
+.field:first-of-type{border-top:0}
+.field label{font-size:14px}
+.field input,.field select{width:130px;padding:9px 10px;border-radius:9px;border:1px solid var(--line);background:#fff;text-align:right}
+.field select{text-align:left;width:60%}
+.empty{padding:28px 10px;text-align:center;color:var(--sub)}
+.note{font-size:12px;color:var(--sub);line-height:1.6}
+.loading{display:grid;place-items:center;height:60vh;color:var(--sub)}
+.toast{position:fixed;left:50%;bottom:calc(20px + env(safe-area-inset-bottom));transform:translateX(-50%);background:#222;color:#fff;padding:10px 16px;border-radius:999px;font-size:13px;opacity:0;transition:.25s;pointer-events:none;z-index:50}
+.toast.show{opacity:.92}
+#results{scroll-margin-top:64px}
+.thumb{width:52px;height:52px;border-radius:10px;object-fit:cover;background:#efede7;flex:none;display:block}
+.thumb.sm{width:44px;height:44px;border-radius:8px}
+.thumb.ph{display:grid;place-items:center;color:#a7aca9;font-size:18px;font-weight:700}
+.items li{align-items:center}
+.items .nmw{flex:1;min-width:0}
+.more{display:block;width:100%;border:1px dashed var(--line);background:transparent;padding:10px;border-radius:10px;color:var(--sub);margin-top:6px}
+</style>
+</head>
+<body>
+<div class="app" id="app"><div class="loading">読み込み中…</div></div>
+<div class="toast" id="toast"></div>
+<script>
+/* ===== 食事提案エンジン（ブラウザ・Node 共通） ===== */
+(function (root) {
+  "use strict";
+
+  // ---------- 目標値の計算 ----------
+  // 基礎代謝基準値（kcal/kg/日）日本人の食事摂取基準
+  const BMR_STD = [
+    [18, 29, 23.7, 22.1], [30, 49, 22.5, 21.9], [50, 64, 21.8, 20.7],
+    [65, 74, 21.6, 20.7], [75, 200, 21.5, 20.7],
+  ];
+  const PAL = { low: 1.5, mid: 1.75, high: 2.0 };
+  const MEALS = {
+    breakfast: { label: "朝食" }, lunch: { label: "昼食" }, dinner: { label: "夕食" },
+    snack: { label: "間食" }, late: { label: "夜食" },
+  };
+  const DEFAULT_RATIO = { breakfast: 30, lunch: 40, dinner: 30 };
+
+  function dailyTarget(p) {
+    const row = BMR_STD.find(r => p.age >= r[0] && p.age <= r[1]) || BMR_STD[0];
+    const bmr = (p.sex === "female" ? row[3] : row[2]) * p.weight;
+    const tdee = bmr * (PAL[p.activity] || 1.75);
+    let kcal = tdee;
+    if (p.goal === "lose") kcal = Math.max(tdee - 500, bmr);
+    if (p.goal === "gain") kcal = tdee + 300;
+    // たんぱく質：体重あたり → エネルギー比 13〜25% に収める
+    const pPerKg = { lose: 1.6, keep: 1.2, gain: 1.6 }[p.goal] || 1.2;
+    let P = p.weight * pPerKg;
+    P = Math.min(Math.max(P, kcal * 0.13 / 4), kcal * 0.25 / 4);
+    const F = kcal * 0.25 / 9;                 // 脂質 25%
+    const C = Math.max((kcal - P * 4 - F * 9) / 4, 0);
+    // 食物繊維（日本人の食事摂取基準2025 目標量）
+    const fib = p.sex === "female" ? (p.age >= 75 ? 17 : 18)
+      : (p.age < 30 ? 20 : p.age < 65 ? 22 : p.age < 75 ? 21 : 20);
+    return { bmr, tdee, kcal, P, F, C, fiber: fib };
+  }
+
+  function mealTarget(p, meal, ratio) {
+    const d = dailyTarget(p);
+    const r = Object.assign({}, DEFAULT_RATIO, ratio || {});
+    let share, fatRatio = 0.25;
+    if (meal === "snack") {
+      const k = Math.min(200, d.kcal * 0.1);
+      return { kcal: k, P: k * 0.15 / 4, F: k * 0.25 / 9, C: k * 0.6 / 4, fiber: d.fiber * 0.1, share: null, daily: d };
+    }
+    if (meal === "late") { share = 0.15; fatRatio = 0.2; }
+    else share = (r[meal] || 33) / 100;
+    const kcal = d.kcal * share;
+    const P = d.P * share;
+    const F = kcal * fatRatio / 9;
+    const C = Math.max((kcal - P * 4 - F * 9) / 4, 0);
+    return { kcal, P, F, C, fiber: d.fiber * share, share, daily: d };
+  }
+
+
+  // ---------- 料理の系統（和・洋・アジア）----------
+  // null は何とでも合う（サラダ・ゆで卵・唐揚げ・飲み物など）。"rice" はおにぎり等で、和にもアジアにも合う
+  const RX = {
+    asia: /麻婆|担々|坦々|酢豚|回鍋肉|ホイコーロー|餃子|焼売|シュウマイ|しゅうまい|春巻|炒飯|チャーハン|中華|ラーメン|らーめん|ちゃんぽん|油淋鶏|エビチリ|青椒|チンジャオ|ジャージャ|肉まん|あんまん|ピザまん|中華まん|まぜそば|汁なし|冷麺|ビビンバ|チャプチェ|キムチ|チヂミ|トッポギ|ヤンニョム|ガパオ|グリーンカレー|フォー|ナシゴレン|トムヤム|タイ風|ルーロー|魯肉|台湾|参鶏湯|サムゲタン|八宝菜|天津|棒棒鶏|バンバンジー|メンマ|ザーサイ|焼きそば|焼そば|あんかけ|レバニラ|野菜炒め|スンドゥブ|ホルモン|チョレギ|春雨|ナーン|タンドリー|ビリヤニ|ルーロ/,
+    western: /パスタ|スパゲ|ペペロン|カルボ|ボロネーゼ|ミートソース|ナポリタン|グラタン|ドリア|ラザニア|ピザ|サンド|バーガー|パン|ブレッド|クロワッサン|ドーナツ|マフィン|ベーグル|ホットドッグ|ハンバーグ|シチュー|ポタージュ|チャウダー|ミネストローネ|コンソメ|オムライス|オムレツ|リゾット|ハヤシ|カレー|ローストチキン|ローストビーフ|ソーセージ|ウインナー|ベーコン|ハム|チーズ|コロッケ|メンチ|ポテト|エビフライ|ピラフ|デミ|クリーム|ワッフル|パンケーキ|ホットケーキ|ケーキ|プリン|シュー|タルト|スープ|ポトフ|ミートボール|マカロニ|バジル|イタリアン|シーザー|コールスロー|マッシュ|パストラミ|スコーン|クレープ|エクレア|ゼリー|フレンチ|パイ|バウム|フラン|スフレ|デニッシュ|ロールキャベツ|トマト/,
+    wa: /おにぎり|おむすび|寿司|すし|いなり|手巻|御飯|ご飯|ごはん|弁当|幕の内|そば|うどん|焼魚|塩焼|煮付|煮魚|鮭|さば|サバ|鯖|ほっけ|にしん|かれい|ぶり|銀だら|西京|ししゃも|筑前煮|ひじき|きんぴら|煮物|煮しめ|煮込み|角煮|肉じゃが|だし巻|玉子焼|卵焼|厚焼|豆腐|納豆|味噌|みそ|豚汁|とん汁|けんちん|すいとん|おでん|焼き鳥|焼鳥|つくね|丼|牛皿|親子|かつ|天ぷら|天丼|とろろ|山かけ|漬|梅|おから|うの花|白和え|和え|和風|照焼|照り焼|生姜焼|しょうが焼|すき焼|茶碗蒸|だんご|団子|大福|おはぎ|まんじゅう|羊羹|わらび|和菓子|餅|赤飯|雑炊|茶漬|しらす|明太|たらこ|昆布|わかめ|切干|五目|炊込|炊き込み|れんこん|ごぼう|里芋|黒豆|金時豆|らっきょう|大根|チャンプルー|南蛮|ぽん酢|ポン酢|枝豆|ちくわ|はんぺん|こんにゃく/,
+    neutral: /サラダ(?!巻)|カット野菜|カットフルーツ|千切りキャベツ|キャベツミックス|もやし|ブロッコリー|ゆで卵|ゆでたまご|温泉たまご|味玉|煮たまご|半熟|サラダチキン|サラダ豆|野菜豆|ヨーグルト|フルーツ|バナナ|コーヒー|ラテ|ななチキ|からあげ|唐揚|揚げ鶏|フライドチキン|チキンステーキ|チキン$|フランク|ザクチキ|極みチキン|スパイスチキン/,
+  };
+  function genreOf(it) {
+    const n = it.name || "", c = it.cat || "";
+    const riceDish = it.role === "弁当" || /おにぎり|おむすび|寿司/.test(c) || /御飯|ご飯|弁当|丼/.test(n);
+    if (riceDish) {
+      if (RX.asia.test(n)) return "asia";
+      if (/オムライス|ドリア|ハヤシ|カレー|ピラフ|ナポリタン|ハンバーグ|リゾット/.test(n)) return "western";
+      if (/おにぎり|おむすび/.test(c) && !RX.western.test(n)) return "rice";
+      return "wa";
+    }
+    if (RX.neutral.test(n)) return null;
+    if (RX.asia.test(n)) return "asia";
+    if (RX.western.test(n + " " + c)) return "western";
+    if (RX.wa.test(n + " " + c)) return "wa";
+    return null;
+  }
+  function genresOk(list) {
+    const s = new Set(list.filter(Boolean));
+    if (s.has("rice") && (s.has("wa") || s.has("asia"))) s.delete("rice");
+    return s.size <= 1;
+  }
+
+  // ---------- データの下ごしらえ ----------
+  function prepare(data) {
+    const chains = {};
+    const C = data.chains;
+    // 「画像なし」の代わりの画像は使わない
+    for (const ch of Object.values(C)) {
+      for (const i of ch.items || []) if (/noimage/i.test(i.img || "")) i.img = "";
+      if (Array.isArray(ch.sets)) for (const s of ch.sets) if (/noimage/i.test(s.img || "")) s.img = "";
+    }
+    if (C.seven) {
+      const seen = new Set();
+      // 付け合わせ・加熱が必要な生野菜は提案に使わない
+      const COND = /福神漬|紅しょうが|ふりかけ|ドレッシング|からし|たれ$|ソース$|もやし|野菜炒めセット|炒め用|鍋用|緑黄色野菜ミックス|バンズパン|食パン/;
+      const items = C.seven.items.filter(i => !seen.has(i.name) && seen.add(i.name))
+        .map(i => ({ ...i, chain: "seven", role: COND.test(i.name) ? "除外" : i.role }))
+        .map(i => ({ ...i, genre: genreOf(i) }));
+      chains.seven = { key: "seven", name: C.seven.name, short: "7", color: "#e8590c", sub: C.seven.region + "の商品", items, sets: [] };
+    }
+    if (C.mcd) {
+      const SWEET = /ソフトツイスト|パイ|パンケーキ|フルーリー|サンデー|クッキー|マカロン|ドーナツ|ケーキ/;
+      const items = C.mcd.items.filter(i => i.price > 0).map(i => ({ ...i, chain: "mcd",
+        role: (i.role === "サイド" && SWEET.test(i.name)) ? "デザート・カフェ" : i.role }));
+      const byId = Object.fromEntries(C.mcd.items.map(i => [i.id, i]));
+      const sets = C.mcd.sets.filter(s => s.burger.length && (s.side.length || s.drink.length)).map(s => ({ ...s, byId }));
+      chains.mcd = { key: "mcd", name: C.mcd.name, short: "M", color: "#d62300", sub: "単品・セット", items, sets };
+    }
+    if (C.sukiya) {
+      // 朝食メニューにしかない小鉢（ベーコン・牛小鉢）は朝だけ
+      const items = C.sukiya.items.map(i => ({ ...i, chain: "sukiya", displayName: i.size ? `${i.name}（${i.size}）` : i.name,
+        daypart: (i.cat === "morning" && /^(ベーコン|牛小鉢)$/.test(i.name)) ? ["朝"] : i.daypart }));
+      chains.sukiya = { key: "sukiya", name: C.sukiya.name, short: "す", color: "#c92a2a", sub: "サイズ別", items, setsByCat: C.sukiya.sets || {} };
+    }
+    return chains;
+  }
+
+  // ---------- 時間帯で使える商品か ----------
+  function availableAt(item, chain, meal) {
+    const dp = item.daypart || [];
+    if (chain === "mcd") {
+      if (!dp.length || dp.some(d => d.includes("24時間"))) return true;
+      if (meal === "breakfast") return dp.some(d => d.includes("朝"));
+      if (meal === "lunch") return dp.some(d => d.includes("レギュラー") || d.includes("ひる"));
+      if (meal === "dinner") return dp.some(d => d.includes("レギュラー") || d.includes("夜"));
+      if (meal === "late") return dp.some(d => d.includes("夜"));
+      return dp.some(d => d.includes("レギュラー") || d.includes("夜"));
+    }
+    if (chain === "sukiya") {
+      if (dp.includes("朝")) return meal === "breakfast";
+      if (dp.includes("夜")) return meal === "dinner" || meal === "late";
+      return true;
+    }
+    return true;
+  }
+
+  // ---------- 組み合わせの「型」 ----------
+  // 各スロット：{roles, min, max, filter?}
+  function templates(chainKey, meal, opt) {
+    const dessert = opt.allowDessert ? [{ roles: ["デザート", "デザート・カフェ"], min: 0, max: 1 }] : [];
+    if (meal === "snack") {
+      if (chainKey === "seven") return [[{ roles: ["主食", "主菜", "副菜", "デザート", "汁物"], min: 1, max: 2 }]];
+      if (chainKey === "mcd") return [[{ roles: ["サイド", "デザート・カフェ", "バーガー"], min: 1, max: 2 }]];
+      return [[{ roles: ["サイド", "汁物", "飲み物"], min: 1, max: 2 }]];
+    }
+    if (chainKey === "seven") return [
+      [{ roles: ["弁当", "麺・一品"], min: 1, max: 1 }, { roles: ["主菜"], min: 0, max: 1 }, { roles: ["副菜"], min: 0, max: 2 }, { roles: ["汁物"], min: 0, max: 1 }, ...dessert],
+      [{ roles: ["主食"], min: 1, max: 2, sameGroup: true }, { roles: ["主菜"], min: 0, max: 1 }, { roles: ["副菜"], min: 0, max: 2 }, { roles: ["汁物"], min: 0, max: 1 }, ...dessert],
+    ];
+    if (chainKey === "mcd") return [
+      // バーガーは1個まで（倍バーガーなど量の多いメニューで調整する）
+      [{ roles: ["__set"], min: 1, max: 1 }, { roles: ["サイド"], min: 0, max: 1 }, ...dessert],
+      ...(opt.flexible ? [[{ roles: ["バーガー"], min: 1, max: 1 }, { roles: ["サイド"], min: 0, max: 2 }, { roles: ["飲み物"], min: 0, max: 1 }, ...dessert]] : []),
+    ];
+    // すき家
+    return [
+      [{ roles: ["メイン"], min: 1, max: 1 }, { roles: ["__sukiset"], min: 0, max: 1 }, { roles: ["サイド"], min: 0, max: 1 }, { roles: ["ごはん"], min: 0, max: 1, needNoRice: true }, { roles: ["飲み物"], min: 0, max: 1 }],
+      [{ roles: ["メイン"], min: 1, max: 1 }, { roles: ["汁物"], min: 0, max: 1 }, { roles: ["サイド"], min: 0, max: 2 }, { roles: ["ごはん"], min: 0, max: 1, needNoRice: true }, { roles: ["飲み物"], min: 0, max: 1 }],
+    ];
+  }
+
+  // 主食の「同じ系統」判定（おにぎり＋パンを防ぐ）
+  function stapleGroup(it) {
+    const c = it.cat || "";
+    if (/おにぎり|おむすび|寿司/.test(c)) return "rice";
+    if (/パン|サンド|ドーナツ/.test(c)) return "bread";
+    if (/中華まん/.test(c)) return "bun";
+    return c;
+  }
+
+  // マックのセットを「1つの商品」に展開
+  function expandMcdSets(chain, meal, o) {
+    const out = [];
+    for (const s of chain.sets) {
+      if (!availableAt(s, "mcd", meal)) continue;
+      const get = id => s.byId["mcd-" + id];
+      const sides = s.side.length ? s.side : [null];
+      const drinks = s.drink.length ? dedupe(s.drink, d => d.id) : [null];
+      for (const b of s.burger) {
+        const bi = get(b.id); if (!bi) continue;
+        for (const sd of sides) {
+          const si = sd ? get(sd.id) : null; if (sd && !si) continue;
+          if (si && !o.allowDessert && /パイ|パンケーキ|ソフト/.test(si.name)) continue;
+          // 標準＝ポテトM（朝マックはハッシュポテト）。ポテトの「+50円」はLサイズ変更の料金なので無料扱い
+          const isStdSide = !!(si && (/^マックフライポテト/.test(si.name) || /ハッシュポテト/.test(si.name)) && !/シャカシャカ/.test(sd.name));
+          const sideAdd = sd ? (isStdSide ? 0 : sd.add) : 0;
+          if (!o.flexible && !isStdSide) continue;
+          for (const dr of drinks) {
+            const di = dr ? get(dr.id) : null; if (dr && !di) continue;
+            if (di && !o.okDrink(di)) continue;
+            const parts = [bi, si, di].filter(Boolean);
+            const price = s.price + sideAdd + (dr ? drinkAdd(dr.name) : 0);
+            out.push({
+              id: `${s.id}|${b.id}|${sd ? sd.id : ""}|${dr ? dr.id : ""}`, role: "__set", chain: "mcd",
+              name: s.name, displayName: s.name, parts: parts.map(x => x.name), price,
+              kcal: sum(parts, "kcal"), p: sum(parts, "p"), f: sum(parts, "f"), c: sum(parts, "c"), salt: sum(parts, "salt"),
+              drinkKcal: di ? di.kcal : 0, drinkId: dr ? dr.id : null,
+              img: s.img || bi.img || "",
+            });
+          }
+        }
+      }
+    }
+    return out;
+  }
+
+  // セットで選ぶと追加料金がかかるドリンク（公式サイトの注記より）
+  function drinkAdd(name) {
+    if (/フラッペ|スムージー/.test(name)) return 200;
+    if (/マックフロート/.test(name)) return 70;
+    if (/黒烏龍茶|カフェラテ|キャラメルラテ/.test(name)) return 50;
+    return 0;
+  }
+
+  function dedupe(arr, key) { const s = new Set(); return arr.filter(x => !s.has(key(x)) && s.add(key(x))); }
+  function sum(arr, k) { return arr.reduce((a, x) => a + (x[k] || 0), 0); }
+
+  // ---------- 評価（小さいほど良い） ----------
+  function score(t, target, goal) {
+    const dk = Math.abs(t.kcal - target.kcal) / target.kcal;
+    const pUnder = Math.max(0, target.P - t.p) / target.P;
+    const pOver = Math.max(0, t.p - target.P * 1.4) / target.P;
+    const df = Math.abs(t.f - target.F) / Math.max(target.F, 1);
+    const fOver = Math.max(0, t.f - target.F) / Math.max(target.F, 1);
+    const dc = Math.abs(t.c - target.C) / Math.max(target.C, 1);
+    const kOver = Math.max(0, t.kcal - target.kcal) / target.kcal;
+    let s = 1.6 * dk + 1.3 * pUnder + 0.3 * pOver + 0.6 * df + 0.4 * dc;
+    if (t.fiber !== null && t.fiber !== undefined && target.fiber) s += 0.6 * Math.max(0, target.fiber - t.fiber) / target.fiber;
+    if (goal === "lose") s += 0.8 * kOver + 0.4 * fOver;
+    if (goal === "gain") s += 0.5 * Math.max(0, target.kcal - t.kcal) / target.kcal;
+    return s;
+  }
+
+  // ---------- 提案 ----------
+  function suggest(chain, opts) {
+    const { meal, budget, profile, ratio, pinned = [], allowDessert = false, caloricDrinks = false, flexible = false, topN = 5 } = opts;
+    const okDrink = d => caloricDrinks || d.kcal <= 15;
+    const target = mealTarget(profile, meal, ratio);
+    const limit = budget * 1.1;                     // 1割までの超過はOK
+    const tpls = templates(chain.key, meal, { allowDessert, flexible });
+
+    // 使える商品
+    const avail = chain.items.filter(i => i.role !== "除外" && i.role !== "トッピング" && availableAt(i, chain.key, meal)
+      && (i.role !== "飲み物" || okDrink(i)));
+    const byRole = {};
+    for (const it of avail) (byRole[it.role] = byRole[it.role] || []).push(it);
+    if (chain.key === "mcd") byRole.__set = expandMcdSets(chain, meal, { okDrink, allowDessert, flexible });
+    if (chain.key === "sukiya") {
+      byRole.__sukiset = [];
+      for (const [cat, list] of Object.entries(chain.setsByCat || {}))
+        for (const s of list) byRole.__sukiset.push({ id: `sukiset-${cat}-${s.name}`, role: "__sukiset", chain: "sukiya", setCat: cat,
+          name: s.name, displayName: s.name, price: s.add, kcal: s.kcal, p: s.p, f: s.f, c: s.c, salt: s.salt });
+    }
+
+    const pinnedItems = pinned.map(id => chain.items.find(i => i.id === id)).filter(Boolean);
+    const pinnedCost = sum(pinnedItems, "price");
+    const pinnedRoles = pinnedItems.map(i => i.role);
+    const pinnedHasDrink = pinnedItems.some(i => i.role === "飲み物");
+
+    const results = [];
+    for (const tpl of tpls) {
+      // ピン留めした商品の役割はスロットから1つ減らす
+      const slots = tpl.map(s => ({ ...s }));
+      for (const r of pinnedRoles) {
+        const sl = slots.find(s => s.roles.includes(r) && s.max > 0);
+        if (sl) { sl.max -= 1; sl.min = Math.max(0, sl.min - 1); }
+      }
+      // ピン留めでメイン枠が埋まったら、主役なしでもOK
+      let beam = [{ items: pinnedItems.slice(), price: pinnedCost, n: 0 }];
+      const steps = [];
+      slots.forEach((sl, si) => { for (let k = 0; k < sl.max; k++) steps.push({ ...sl, sid: si, k, min: k < sl.min ? 1 : 0, max: 1 }); });
+      for (const slot of steps) {
+        let cands = [];
+        for (const r of slot.roles) cands = cands.concat(byRole[r] || []);
+        if (pinnedHasDrink && chain.key === "mcd" && slot.roles.includes("__set")) {
+          // ドリンクを固定したら、セットのドリンクは0kcalのものに限定
+          cands = cands.filter(c => c.drinkKcal <= 15);
+        }
+        const next = [];
+        for (const st of beam) {
+          // 同じスロットで前のステップを飛ばしたなら、このステップも飛ばす（重複防止）
+          const last = st.slotLast && st.slotLast[slot.sid];
+          if (slot.k > 0 && last === undefined) { if (slot.min === 0) next.push(st); continue; }
+          if (slot.min === 0) next.push(st);
+          expand(st, slot, cands, next, limit);
+        }
+        beam = prune(next, target, profile.goal, 350);
+        if (!beam.length) break;
+      }
+      for (const st of beam) {
+        if (!st.items.length) continue;
+        const tot = totals(st.items);
+        if (tot.price > limit) continue;
+        const overBudget = Math.max(0, tot.price - budget) / budget;   // 予算内を少し優先
+        results.push({ items: st.items, ...tot, score: score(tot, target, profile.goal) + 0.015 * st.items.length + 0.6 * overBudget });
+      }
+    }
+    // 多様性：主役（最初の非ピン商品）が同じ案は1つまで
+    results.sort((a, b) => a.score - b.score);
+    const out = [], usedMain = new Set(), usedKey = new Set();
+    for (const r of results) {
+      const key = r.items.map(i => i.id).sort().join(",");
+      if (usedKey.has(key)) continue;
+      const main = (r.items.find(i => !pinned.includes(i.id)) || r.items[0]);
+      const mk = main.role === "__set" ? main.name : (main.name || main.id);
+      if (usedMain.has(mk)) continue;
+      usedKey.add(key); usedMain.add(mk);
+      out.push(r);
+      if (out.length >= topN) break;
+    }
+    return { target, results: out };
+  }
+
+  // 「同じ種類」の判定：サイズ違い（S/M/L）や、ナゲット・チキン系のサイドは1つまで
+  function kindKeys(c) {
+    const names = c.parts ? c.parts : [c.name || ""];
+    const keys = [];
+    for (const n of names) {
+      keys.push("n:" + n.replace(/[(（](S|M|L|ジャンボ)[)）]$/, "").replace(/^倍/, ""));
+      if (c.chain === "mcd" && /ナゲット|チキン(?!.*(バーガー|マフィン|フィレオ|マック$))|ももチキン/.test(n) && !/バーガー|マフィン|マックチキン|フィレオ/.test(n)) keys.push("meatside");
+      if (c.chain === "mcd" && /ポテト/.test(n)) keys.push("potato");
+    }
+    return keys;
+  }
+
+  function expand(st, slot, cands, next, limit) {
+    const usedKeys = new Set(st.items.flatMap(kindKeys));
+    const last = st.slotLast ? st.slotLast[slot.sid] : undefined;   // 同じスロットで直前に選んだ候補の番号
+    const main = st.items.find(i => i.role === "メイン");
+    const hasRiceMain = st.items.some(i => i.role === "メイン" && i.rice !== false);
+    for (let ci = (last === undefined ? 0 : last + 1); ci < cands.length; ci++) {
+      const c = cands[ci];
+      if (st.price + c.price > limit) continue;
+      if (st.items.includes(c)) continue;
+      if (slot.sameGroup && last !== undefined && stapleGroup(cands[last]) !== stapleGroup(c)) continue;
+      if (c.setCat && (!main || main.cat !== c.setCat)) continue;
+      if (kindKeys(c).some(k => usedKeys.has(k))) continue;
+      if (c.genre !== undefined && !genresOk(st.items.map(x => x.genre).concat([c.genre]))) continue;
+      if (slot.needNoRice && hasRiceMain) continue;
+      const slotLast = Object.assign({}, st.slotLast); slotLast[slot.sid] = ci;
+      next.push({ items: st.items.concat([c]), price: st.price + c.price, n: st.n + 1, slotLast });
+    }
+  }
+
+  function totals(items) {
+    // 食物繊維はセブンのみ。表示のない一部商品は0gとして数える
+    return { price: sum(items, "price"), kcal: sum(items, "kcal"), p: sum(items, "p"), f: sum(items, "f"), c: sum(items, "c"), salt: sum(items, "salt"),
+      fiber: items.some(i => typeof i.fiber === "number") ? sum(items, "fiber") : null };
+  }
+
+  function prune(states, target, goal, width) {
+    // 途中段階：目標を大きく超えたものを強く減点、足りない分は軽く
+    const scored = states.map(st => {
+      const t = totals(st.items);
+      const over = Math.max(0, t.kcal - target.kcal * 1.15) / target.kcal;
+      const under = Math.max(0, target.kcal - t.kcal) / target.kcal;
+      const pUnder = Math.max(0, target.P - t.p) / target.P;
+      return { st, s: score(t, target, goal) * 0.5 + 2 * over + 0.3 * under + 0.3 * pUnder };
+    });
+    scored.sort((a, b) => a.s - b.s);
+    // 同じ商品集合は1つに
+    const seen = new Set(), out = [];
+    for (const x of scored) {
+      const k = x.st.items.map(i => i.id).sort().join(",");
+      if (seen.has(k)) continue;
+      seen.add(k); out.push(x.st);
+      if (out.length >= width) break;
+    }
+    return out;
+  }
+
+  const API = { dailyTarget, mealTarget, prepare, suggest, MEALS, DEFAULT_RATIO, availableAt };
+  if (typeof module !== "undefined") module.exports = API; else root.MealEngine = API;
+})(typeof window !== "undefined" ? window : globalThis);
+
+</script>
+<script>
+"use strict";
+const E = window.MealEngine;
+const $app = document.getElementById("app");
+const store = {
+  get(k, d) { try { const v = localStorage.getItem("gyn_" + k); return v ? JSON.parse(v) : d; } catch (e) { return d; } },
+  set(k, v) { try { localStorage.setItem("gyn_" + k, JSON.stringify(v)); } catch (e) {} },
+};
+const state = {
+  data: null, chains: {}, updated: "",
+  profile: store.get("profile", null),
+  ratio: store.get("ratio", { ...E.DEFAULT_RATIO }),
+  opt: Object.assign({ allowDessert: false, caloricDrinks: false, mcdFlexible: false }, store.get("opt", {})),
+  budgets: store.get("budgets", {}),
+  pins: {}, meal: null, results: null, menuFilter: "すべて", menuQuery: "", menuLimit: 60,
+};
+const esc = s => String(s ?? "").replace(/[&<>"']/g, c => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]));
+const yen = n => Math.round(n).toLocaleString("ja-JP") + "円";
+const r0 = n => Math.round(n);
+function toast(msg) { const t = document.getElementById("toast"); t.textContent = msg; t.classList.add("show"); clearTimeout(toast._t); toast._t = setTimeout(() => t.classList.remove("show"), 1600); }
+
+function guessMeal() {
+  const h = new Date().getHours();
+  if (h >= 4 && h < 10) return "breakfast";
+  if (h >= 10 && h < 15) return "lunch";
+  if (h >= 15 && h < 17) return "snack";
+  if (h >= 17 && h < 22) return "dinner";
+  return "late";
+}
+
+// ---------- 画面切り替え ----------
+function route() {
+  const h = location.hash.replace(/^#/, "");
+  if (!state.profile && h !== "setup") { location.hash = "#setup"; return; }
+  if (h.startsWith("chain-")) return renderChain(h.slice(6));
+  if (h === "setup") return renderSettings();
+  renderHome();
+}
+window.addEventListener("hashchange", () => { window.scrollTo(0, 0); route(); });
+
+// ---------- ホーム ----------
+function renderHome() {
+  const recent = store.get("recent", []);
+  const list = Object.values(state.chains);
+  list.sort((a, b) => (recent.indexOf(a.key) + 1 || 99) - (recent.indexOf(b.key) + 1 || 99));
+  $app.innerHTML = `
+    <header class="bar"><h1>ごはん予算ナビ</h1><button class="iconbtn" onclick="location.hash='#setup'" aria-label="設定">⚙️</button></header>
+    <div class="wrap">
+      <input class="search" id="q" type="search" placeholder="チェーン名で探す（例：マック）" autocomplete="off">
+      <div class="grid" id="grid"></div>
+      <p class="note" style="margin-top:18px">データ更新日：${esc(state.updated)}<br>価格・栄養は各社公式サイトの掲載値です。店舗により異なる場合があります。</p>
+    </div>`;
+  const grid = document.getElementById("grid");
+  const ALIAS = { seven: "セブン せぶん 7 イレブン コンビニ", mcd: "マック マクド まっく mcdonald ハンバーガー", sukiya: "すきや スキヤ 牛丼" };
+  const draw = q => {
+    const qq = q.trim().toLowerCase();
+    const shown = list.filter(c => !qq || (c.name + " " + (ALIAS[c.key] || "")).toLowerCase().includes(qq));
+    grid.innerHTML = shown.length ? shown.map(c => `
+      <button class="chainbtn" onclick="location.hash='#chain-${c.key}'">
+        <div class="logo" style="background:${c.color}">${esc(c.short)}</div>
+        <div class="nm">${esc(c.name)}</div>
+      </button>`).join("") : `<div class="empty" style="grid-column:1/-1">見つかりませんでした</div>`;
+  };
+  draw("");
+  document.getElementById("q").addEventListener("input", e => draw(e.target.value));
+}
+
+// ---------- チェーン画面 ----------
+function renderChain(key) {
+  const ch = state.chains[key];
+  if (!ch) { location.hash = "#home"; return; }
+  const recent = store.get("recent", []).filter(k => k !== key); recent.unshift(key); store.set("recent", recent.slice(0, 10));
+  if (!state.meal) state.meal = guessMeal();
+  state.pins[key] = state.pins[key] || [];
+  if (state.resultsFor !== key) { state.results = null; state.menuFilter = "すべて"; state.menuQuery = ""; state.menuLimit = 60; }
+  state.resultsFor = key;
+  const budget = state.budgets[key + ":" + state.meal] ?? defaultBudget(state.meal);
+  const t = E.mealTarget(state.profile, state.meal, state.ratio);
+  const pins = state.pins[key].map(id => ch.items.find(i => i.id === id)).filter(Boolean);
+
+  $app.innerHTML = `
+    <header class="bar"><button class="iconbtn" onclick="location.hash='#home'" aria-label="戻る">←</button>
+      <h1>${esc(ch.name)}</h1><button class="iconbtn" onclick="location.hash='#setup'" aria-label="設定">⚙️</button></header>
+    <div class="wrap">
+      <div class="card">
+        <div class="seg" id="meal">${Object.entries(E.MEALS).map(([k, m]) => `<button data-m="${k}" class="${k === state.meal ? "on" : ""}">${m.label}</button>`).join("")}</div>
+        <div class="label">この食事の目標</div>
+        <div class="target">
+          <div class="tbox"><b>${r0(t.kcal)}</b><span>kcal</span></div>
+          <div class="tbox"><b style="color:var(--p)">${r0(t.P)}g</b><span>たんぱく質</span></div>
+          <div class="tbox"><b style="color:var(--f)">${r0(t.F)}g</b><span>脂質</span></div>
+          <div class="tbox"><b style="color:var(--c)">${r0(t.C)}g</b><span>炭水化物</span></div>
+        </div>
+        ${hasFiber(ch) ? `<p class="muted" style="margin:8px 0 0">食物繊維の目標：${t.fiber.toFixed(1)}g 以上</p>` : ""}
+        <div class="label">予算（だいたいでOK）</div>
+        <div class="budget"><input id="budget" type="number" inputmode="numeric" min="100" step="10" value="${budget}"><span>円</span></div>
+        <div class="chips">${[300, 500, 700, 800, 1000, 1500].map(v => `<button class="chip ${v == budget ? "on" : ""}" data-b="${v}">${v}円</button>`).join("")}</div>
+        <div style="margin-top:10px">
+          <div class="toggle"><span>デザートも入れてOK</span><label class="sw"><input type="checkbox" id="optD" ${state.opt.allowDessert ? "checked" : ""}><i></i></label></div>
+          <div class="toggle"><span>ジュースなどカロリーのある飲み物もOK</span><label class="sw"><input type="checkbox" id="optK" ${state.opt.caloricDrinks ? "checked" : ""}><i></i></label></div>
+          ${key === "mcd" ? `<div class="toggle"><span>ポテトのセット以外（サイド変更・単品）も提案</span><label class="sw"><input type="checkbox" id="optF" ${state.opt.mcdFlexible ? "checked" : ""}><i></i></label></div>` : ""}
+        </div>
+        ${pins.length ? `<div class="label">必ず入れる</div><div class="pins">${pins.map(p => `<button class="pin" data-unpin="${esc(p.id)}">📌 ${esc(p.displayName || p.name)} ✕</button>`).join("")}</div>` : ""}
+        <button class="primary" id="go">この予算で提案する</button>
+      </div>
+      <div id="results"></div>
+      <div class="card">
+        <div class="label" style="margin-top:0">メニュー一覧 <span class="muted">（📌で「必ず入れる」に指定）</span></div>
+        <input class="search" id="mq" type="search" placeholder="メニューを検索" value="${esc(state.menuQuery)}" style="margin-bottom:8px">
+        <div class="filters" id="mf"></div>
+        <ul class="menu" id="menu"></ul>
+      </div>
+    </div>`;
+
+  document.getElementById("meal").onclick = e => {
+    const m = e.target.dataset.m; if (!m) return;
+    state.meal = m; state.results = null; renderChain(key);
+  };
+  const bIn = document.getElementById("budget");
+  const saveB = () => { const v = parseInt(bIn.value, 10); if (v > 0) { state.budgets[key + ":" + state.meal] = v; store.set("budgets", state.budgets); } };
+  bIn.addEventListener("change", saveB);
+  document.querySelectorAll("[data-b]").forEach(b => b.onclick = () => { bIn.value = b.dataset.b; saveB(); document.querySelectorAll("[data-b]").forEach(x => x.classList.toggle("on", x === b)); });
+  document.getElementById("optD").onchange = e => { state.opt.allowDessert = e.target.checked; store.set("opt", state.opt); };
+  document.getElementById("optK").onchange = e => { state.opt.caloricDrinks = e.target.checked; store.set("opt", state.opt); };
+  const optF = document.getElementById("optF");
+  if (optF) optF.onchange = e => { state.opt.mcdFlexible = e.target.checked; store.set("opt", state.opt); };
+  document.querySelectorAll("[data-unpin]").forEach(b => b.onclick = () => { togglePin(key, b.dataset.unpin); });
+  document.getElementById("go").onclick = () => {
+    saveB();
+    const btn = document.getElementById("go"); btn.disabled = true; btn.textContent = "考え中…";
+    setTimeout(() => {
+      const v = parseInt(bIn.value, 10) || defaultBudget(state.meal);
+      state.results = E.suggest(ch, { meal: state.meal, budget: v, profile: state.profile, ratio: state.ratio, pinned: state.pins[key], allowDessert: state.opt.allowDessert, caloricDrinks: state.opt.caloricDrinks, flexible: state.opt.mcdFlexible, topN: 5 });
+      state.results.budget = v;
+      btn.disabled = false; btn.textContent = "この予算で提案する";
+      drawResults(ch);
+      document.getElementById("results").scrollIntoView({ behavior: "smooth", block: "start" });
+    }, 30);
+  };
+  drawResults(ch);
+  drawMenu(ch);
+}
+
+function defaultBudget(meal) { return { breakfast: 500, lunch: 800, dinner: 1000, snack: 300, late: 600 }[meal] || 800; }
+
+function togglePin(key, id) {
+  const arr = state.pins[key] = state.pins[key] || [];
+  const i = arr.indexOf(id);
+  if (i >= 0) arr.splice(i, 1); else { arr.push(id); toast("「必ず入れる」に追加しました"); }
+  state.results = null;
+  const y = window.scrollY; renderChain(key); window.scrollTo(0, y);
+}
+
+function drawResults(ch) {
+  const box = document.getElementById("results");
+  const R = state.results;
+  if (!R) { box.innerHTML = ""; return; }
+  if (!R.results.length) {
+    box.innerHTML = `<div class="card empty">予算内の組み合わせが見つかりませんでした。<br>予算を上げるか、「必ず入れる」を外してみてください。</div>`;
+    return;
+  }
+  const t = R.target;
+  box.innerHTML = `<div class="label">おすすめの組み合わせ</div>` + R.results.map((r, i) => {
+    const over = r.price > R.budget;
+    return `<div class="card result">
+      <div class="rank">${i + 1}案</div>
+      <div class="rtop"><span class="rprice ${over ? "over" : ""}">${yen(r.price)}</span><span class="rkcal">${r0(r.kcal)} kcal</span></div>
+      ${over ? `<span class="overtag">予算＋${yen(r.price - R.budget)}</span>` : ""}
+      <ul class="items">${r.items.map(it => `<li>${thumb(it, "sm")}<span class="nmw">${state.pins[ch.key].includes(it.id) ? "📌 " : ""}${esc(it.displayName || it.name)}${it.parts ? `<span class="parts">${esc(it.parts.join(" ＋ "))}</span>` : ""}</span><span class="pr">${yen(it.price)}</span></li>`).join("")}</ul>
+      <div class="bars">
+        ${bar("P", r.p, t.P, "var(--p)")}${bar("F", r.f, t.F, "var(--f)")}${bar("C", r.c, t.C, "var(--c)")}${r.fiber != null ? bar("繊維", r.fiber, t.fiber, "#7a5af8") : ""}
+      </div>
+    </div>`;
+  }).join("") + `<p class="note">棒の縦線が目標です（目標の1.5倍で右端）。たんぱく質と食物繊維は目標以上なら問題ありません。食物繊維は公式に表示があるセブンのみ計算しています。</p>`;
+}
+// 商品画像（読み込めないときは頭文字の枠を表示）
+function thumb(it, size) {
+  const cls = "thumb" + (size ? " " + size : "");
+  const ch = esc(Array.from(it.name || "?")[0]);
+  if (!it.img) return `<span class="${cls} ph">${ch}</span>`;
+  return `<img class="${cls}" src="${esc(it.img)}" alt="" loading="lazy" decoding="async" onerror="this.outerHTML='<span class=&quot;${cls} ph&quot;>${ch}</span>'">`;
+}
+function bar(lbl, v, t, col) {
+  const pct = Math.min(100, v / (t * 1.5) * 100);
+  const f = x => (t < 15 ? (Math.round(x * 10) / 10).toString() : r0(x));
+  return `<span>${lbl}</span><div class="pbar"><i style="width:${pct}%;background:${col}"></i></div><span class="v">${f(v)} / ${f(t)}g</span>`;
+}
+const hasFiber = ch => ch.items.some(i => typeof i.fiber === "number");
+
+function drawMenu(ch) {
+  const roles = ["すべて", ...Array.from(new Set(ch.items.filter(i => i.role !== "除外" && i.role !== "トッピング").map(i => i.role)))];
+  const mf = document.getElementById("mf");
+  mf.innerHTML = roles.map(r => `<button class="chip ${r === state.menuFilter ? "on" : ""}" data-r="${esc(r)}">${esc(r)}</button>`).join("");
+  mf.onclick = e => { const r = e.target.dataset.r; if (!r) return; state.menuFilter = r; state.menuLimit = 60; drawMenu(ch); };
+  const mq = document.getElementById("mq");
+  mq.oninput = () => { state.menuQuery = mq.value; state.menuLimit = 60; drawList(); };
+  const drawList = () => {
+    const q = state.menuQuery.trim();
+    const items = ch.items.filter(i => i.role !== "除外" && i.role !== "トッピング" && (state.menuFilter === "すべて" || i.role === state.menuFilter)
+      && (!q || (i.displayName || i.name).includes(q)));
+    const shown = items.slice(0, state.menuLimit);
+    const pins = state.pins[ch.key];
+    document.getElementById("menu").innerHTML = shown.length ? shown.map(i => `
+      <li>${thumb(i)}<div class="info"><div class="nm">${esc(i.displayName || i.name)}</div>
+        <div class="meta">${yen(i.price)}・${r0(i.kcal)}kcal・P${i.p} F${i.f} C${i.c}</div></div>
+        <button class="pinbtn ${pins.includes(i.id) ? "on" : ""}" data-pin="${esc(i.id)}">${pins.includes(i.id) ? "📌 指定中" : "📌"}</button></li>`).join("")
+      + (items.length > shown.length ? `<li style="display:block"><button class="more" id="more">さらに表示（残り${items.length - shown.length}件）</button></li>` : "")
+      : `<li class="empty" style="display:block">該当するメニューがありません</li>`;
+    document.querySelectorAll("[data-pin]").forEach(b => b.onclick = () => togglePin(ch.key, b.dataset.pin));
+    const more = document.getElementById("more");
+    if (more) more.onclick = () => { state.menuLimit += 100; drawList(); };
+  };
+  drawList();
+}
+
+// ---------- 設定 ----------
+function renderSettings() {
+  const p = state.profile || { sex: "male", age: 20, height: 170, weight: 60, activity: "mid", goal: "keep" };
+  const first = !state.profile;
+  $app.innerHTML = `
+    <header class="bar">${first ? "" : `<button class="iconbtn" onclick="history.length>1?history.back():location.hash='#home'" aria-label="戻る">←</button>`}<h1>${first ? "はじめに：あなたについて" : "設定"}</h1></header>
+    <div class="wrap">
+      ${first ? `<p class="note" style="margin-top:0">目標カロリーとPFCバランスを計算するために使います。あとから設定で変えられます。</p>` : ""}
+      <div class="card">
+        <div class="field"><label>性別</label><select id="sex"><option value="male">男性</option><option value="female">女性</option></select></div>
+        <div class="field"><label>年齢</label><input id="age" type="number" inputmode="numeric" min="18" max="100" value="${p.age}"></div>
+        <div class="field"><label>身長（cm）</label><input id="height" type="number" inputmode="decimal" value="${p.height}"></div>
+        <div class="field"><label>体重（kg）</label><input id="weight" type="number" inputmode="decimal" value="${p.weight}"></div>
+        <div class="field"><label>活動量</label><select id="activity">
+          <option value="low">低い（座っていることが多い）</option>
+          <option value="mid">ふつう（通学・通勤や立ち仕事あり）</option>
+          <option value="high">高い（よく動く・運動習慣あり）</option></select></div>
+        <div class="field"><label>目的</label><select id="goal"><option value="lose">減量</option><option value="keep">維持</option><option value="gain">増量</option></select></div>
+      </div>
+      <div class="card" id="summary"></div>
+      <div class="card">
+        <div class="label" style="margin-top:0">1日のうちの配分（朝・昼・夕）</div>
+        <div class="field"><label>朝食（%）</label><input id="rb" type="number" inputmode="numeric" value="${state.ratio.breakfast}"></div>
+        <div class="field"><label>昼食（%）</label><input id="rl" type="number" inputmode="numeric" value="${state.ratio.lunch}"></div>
+        <div class="field"><label>夕食（%）</label><input id="rd" type="number" inputmode="numeric" value="${state.ratio.dinner}"></div>
+        <p class="note">初期値は「食事バランスガイド」の朝3：昼4：夕3。間食は1日200kcalまで、夜食は1日の15%（脂質ひかえめ）で計算します。</p>
+      </div>
+      <button class="primary" id="save">${first ? "はじめる" : "保存する"}</button>
+      <p class="note" style="margin-top:14px">計算方法：基礎代謝＝基礎代謝基準値（日本人の食事摂取基準）×体重、1日の必要量＝基礎代謝×活動量（1.50／1.75／2.00）。減量は−500kcal（基礎代謝は下回らない）、増量は＋300kcal。たんぱく質は体重×1.6g（減量・増量）／1.2g（維持）、脂質25%、残りを炭水化物にしています。食物繊維は食事摂取基準2025の目標量（例：18〜29歳男性20g・女性18g）です。セブンでは、和・洋・中華などの系統が混ざらない組み合わせだけを提案します。健康状態に不安がある場合は医師・管理栄養士に相談してください。</p>
+    </div>`;
+  document.getElementById("sex").value = p.sex;
+  document.getElementById("activity").value = p.activity;
+  document.getElementById("goal").value = p.goal;
+  const read = () => ({
+    sex: document.getElementById("sex").value, age: +document.getElementById("age").value || 20,
+    height: +document.getElementById("height").value || 170, weight: +document.getElementById("weight").value || 60,
+    activity: document.getElementById("activity").value, goal: document.getElementById("goal").value,
+  });
+  const sum = () => {
+    const q = read(); const d = E.dailyTarget(q); const bmi = q.weight / Math.pow(q.height / 100, 2);
+    document.getElementById("summary").innerHTML = `<div class="label" style="margin-top:0">1日の目標</div>
+      <div class="target"><div class="tbox"><b>${r0(d.kcal)}</b><span>kcal</span></div><div class="tbox"><b style="color:var(--p)">${r0(d.P)}g</b><span>P</span></div><div class="tbox"><b style="color:var(--f)">${r0(d.F)}g</b><span>F</span></div><div class="tbox"><b style="color:var(--c)">${r0(d.C)}g</b><span>C</span></div></div>
+      <p class="note" style="margin-bottom:0">食物繊維 ${d.fiber}g以上・BMI ${bmi.toFixed(1)}・基礎代謝 ${r0(d.bmr)}kcal・消費の目安 ${r0(d.tdee)}kcal</p>`;
+  };
+  document.querySelectorAll("input,select").forEach(el => el.addEventListener("input", sum));
+  sum();
+  document.getElementById("save").onclick = () => {
+    const rb = +document.getElementById("rb").value, rl = +document.getElementById("rl").value, rd = +document.getElementById("rd").value;
+    if (rb <= 0 || rl <= 0 || rd <= 0) { toast("配分は0より大きい数字にしてください"); return; }
+    state.profile = read(); store.set("profile", state.profile);
+    state.ratio = { breakfast: rb, lunch: rl, dinner: rd }; store.set("ratio", state.ratio);
+    state.results = null;
+    toast("保存しました");
+    location.hash = "#home";
+  };
+}
+
+// ---------- 起動 ----------
+async function boot() {
+  try {
+    let data = window.__FOOD_DATA__;
+    if (!data) { const res = await fetch("food_data.json", { cache: "no-cache" }); data = await res.json(); }
+    state.data = data; state.updated = data.updated || ""; state.chains = E.prepare(data);
+    route();
+  } catch (e) {
+    $app.innerHTML = `<div class="loading">データを読み込めませんでした。<br>food_data.json が同じ場所にあるか確認してください。</div>`;
+  }
+}
+if ("serviceWorker" in navigator && location.protocol === "https:" && !window.__FOOD_DATA__) {
+  navigator.serviceWorker.register("sw.js").catch(() => {});
+}
+boot();
+</script>
+</body>
+</html>

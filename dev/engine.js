@@ -92,10 +92,12 @@
     }
     // コンビニ共通：重複をまとめ、付け合わせ・加熱が必要な生野菜を除き、料理の系統を付ける
     const COND = /福神漬|紅しょうが|ふりかけ|ドレッシング|からし|たれ$|ソース$|もやし|野菜炒めセット|炒め用|鍋用|緑黄色野菜ミックス|バンズパン|食パン/;
+    // 甘いパンは食事の主食にしない（デザート扱い）
+    const SWEET_BREAD = /あんぱん|粒あん|つぶあん|こしあん|あんバター|クリームパン|メロンパン|チョコ|ジャム|ホイップ|カスタード|フレンチトースト|シュガー|メープル|蒸しケーキ|デニッシュ|バナナ|いちご|苺|キャラメル|ドーナツ|ワッフル|ミルクフランス|練乳|はちみつ|蜂蜜|ケーキ|ティラミス|ハチミツ|プリン|マロン|小倉/;
     const conbini = (list, key) => {
       const seen = new Set();
       return list.filter(i => !seen.has(i.name) && seen.add(i.name))
-        .map(i => ({ ...i, chain: key, role: COND.test(i.name) ? "除外" : i.role }))
+        .map(i => ({ ...i, chain: key, role: COND.test(i.name) ? "除外" : (i.role === "主食" && SWEET_BREAD.test(i.name)) ? "デザート" : i.role }))
         .map(i => ({ ...i, genre: genreOf(i) }));
     };
     if (C.seven) {

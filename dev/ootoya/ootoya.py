@@ -5,7 +5,7 @@
 import unicodedata
 OD = "https://www.ootoya.com"
 OD_SKIP_SEC = re.compile(r"キッズ|アルコール|お酒|アレルギー|店舗情報")
-OD_SKIP = re.compile(r"お子様|<変更>|〈変更〉|ビール|ハイボール|サワー|酒")
+OD_SKIP = re.compile(r"お子様|<変更>|〈変更〉|ビール|ハイボール|サワー|酒|弁当|オードブル|ドリンクバー")
 OD_NUT = {"エネルギー": "kcal", "たんぱく質": "p", "脂質": "f", "糖質": "sugar", "炭水化物": "c", "食物繊維": "fiber", "食塩相当量": "salt"}
 
 
@@ -13,10 +13,13 @@ def od_list():
     html = get(f"{OD}/menu_list/index/{OD_STORE}")
     if not html: return []
     soup = BeautifulSoup(html, "html.parser")
-    out, seen, sec = [], set(), ""
-    for el in soup.find_all(["h2", "a"]):
-        if el.name == "h2":
+    out, seen, sec, done = [], set(), "", False
+    for el in soup.find_all(["h3", "a"]):
+        if el.name == "h3":
+            if "c-heading-no2" not in (el.get("class") or []): continue
+            if sec == "デザート": done = True        # デザートの後ろはテイクアウト（限定・弁当・惣菜・オードブル）
             sec = el.get_text(" ", strip=True); continue
+        if done: break
         if "c-card-01" not in (el.get("class") or []): continue
         u = el.get("href") or ""
         u = u if u.startswith("http") else OD + u

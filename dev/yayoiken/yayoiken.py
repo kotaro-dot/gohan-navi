@@ -69,7 +69,7 @@ def yk_fetch():
         role = yk_role(it)
         teishoku = role == "メイン" and re.search(r"定食|御膳|朝食", it["name"]) is not None
         it.update({"role": role, "cat": "morning" if it["name"].endswith("朝食") else ("main" if role == "メイン" else "side"),
-                   "rice": role == "メイン" and not re.search(r"ちゃんぽん", it["name"]),
+                   "rice": role == "メイン" and not re.search(r"ちゃんぽん\(単品\)", it["name"]),
                    "miso": teishoku, "isMiso": role == "汁物",
                    "daypart": ["朝"] if it["name"].endswith("朝食") else []})
         it.pop("sec", None)

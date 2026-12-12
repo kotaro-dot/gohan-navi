@@ -390,7 +390,7 @@ header.bar h1{font-size:18px;line-height:1.4;margin:0;flex:1;min-width:0;white-s
       // サイズ（小盛・並盛・大盛…、うどんは小・並・大）ごとに1商品。丼・うどんには、それぞれのセット（setCat）を付けられる
       const items = C.nakau.items.map(i => ({ ...i, chain: "nakau", displayName: i.size ? `${i.name}（${i.size}）` : i.name }));
       chains.nakau = { key: "nakau", name: C.nakau.name, short: "な", color: "#d7000f",
-        logo: "https://www.nakau.co.jp/jp/resource/img/logo.png", logoFit: { scale: 0.86, x: 0, y: 0 }, sub: "サイズ別", items, sets: [] };
+        logo: "https://www.nakau.co.jp/jp/resource/img/logo.png", logoFit: { scale: 0.86, x: 0.6, y: 2.1 }, sub: "サイズ別", items, sets: [] };
     }
     if (C.yoshinoya) {
       // サイズごとに1商品。定食・膳・朝食はみそ汁付き（miso）なので、みそ汁・〜セットは重ねない

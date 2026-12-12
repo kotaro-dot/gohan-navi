@@ -175,7 +175,8 @@ const ICON = {
 const LOGO = s => `<svg aria-hidden="true" width="${s}" height="${s}" viewBox="0 0 100 100"><circle cx="50" cy="50" r="33" fill="none" stroke="#178A4F" stroke-width="5"/><circle cx="41" cy="47" r="7" fill="#E8664D"/><circle cx="59" cy="47" r="7" fill="#3D6FD8"/><circle cx="50" cy="35" r="7" fill="#F2B33D"/><path d="M27 54 H73 A23 20 0 0 1 27 54 Z" fill="#178A4F" stroke="#F5F8F5" stroke-width="3"/></svg>`;
 const DECO = `<svg aria-hidden="true" width="300" height="300" viewBox="0 0 300 300" class="deco" style="right:-150px;top:-110px"><circle cx="150" cy="150" r="140"/><circle cx="150" cy="150" r="95"/></svg>`;
 // チェーンのロゴ（現行アプリと同じ：logoFit で大きさと位置を補正。読み込めないときは文字のマス）
-function logoStyle(c){ const f = c.logoFit || { scale:0.8, x:0, y:0 }; return `width:${f.scale*100}%;height:${f.scale*100}%;transform:translate(${f.x}%,${f.y}%)`; }
+// タイルの中心に置いてから補正分ずらす（拡大してタイルからはみ出すロゴでも上下左右の中心がずれないよう、絶対位置で置く）
+function logoStyle(c){ const f = c.logoFit || { scale:0.8, x:0, y:0 }; return `position:absolute;left:50%;top:50%;width:${f.scale*100}%;height:${f.scale*100}%;transform:translate(-50%,-50%) translate(${f.x}%,${f.y}%)`; }
 function logoTile(c, cls){
   const fb = `<div class="logo ${cls||''}" style="background:${c.color}">${esc(c.short)}</div>`;
   if (!c.logo) return fb;

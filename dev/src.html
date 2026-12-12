@@ -107,6 +107,7 @@ header.bar h1{font-size:18px;line-height:1.4;margin:0;flex:1;min-width:0;white-s
 .thumb.ph{display:grid;place-items:center;color:#a7aca9;font-size:18px;font-weight:700}
 .items li{align-items:center}
 .items .nmw{flex:1;min-width:0}
+.estnote{grid-column:1/-1;font-size:11px;color:#8a5a00;background:#fff4d6;border-radius:6px;padding:2px 7px;justify-self:start}
 .more{display:block;width:100%;border:1px dashed var(--line);background:transparent;padding:10px;border-radius:10px;color:var(--sub);margin-top:6px}
 </style>
 </head>
@@ -169,7 +170,7 @@ function renderHome() {
       <p class="note" style="margin-top:18px">データ更新日：${esc(state.updated)}<br>価格・栄養は各社公式サイトの掲載値です。店舗により異なる場合があります。</p>
     </div>`;
   const grid = document.getElementById("grid");
-  const ALIAS = { seven: "セブン せぶん 7 イレブン コンビニ", lawson: "ローソン ろーそん lawson コンビニ", mcd: "マック マクド まっく mcdonald ハンバーガー", sukiya: "すきや スキヤ 牛丼" };
+  const ALIAS = { seven: "セブン せぶん 7 イレブン コンビニ", lawson: "ローソン ろーそん lawson コンビニ", saizeriya: "サイゼリヤ サイゼリア さいぜりや サイゼ ファミレス イタリアン", mcd: "マック マクド まっく mcdonald ハンバーガー", sukiya: "すきや スキヤ 牛丼" };
   const draw = q => {
     const qq = q.trim().toLowerCase();
     const shown = list.filter(c => !qq || (c.name + " " + (ALIAS[c.key] || "")).toLowerCase().includes(qq));
@@ -298,6 +299,7 @@ function drawResults(ch) {
       ${over ? `<span class="overtag">予算＋${yen(r.price - R.budget)}</span>` : ""}
       <ul class="items">${r.items.map(it => `<li>${thumb(it, "sm")}<span class="nmw">${state.pins[ch.key].includes(it.id) ? "📌 " : ""}${esc(it.displayName || it.name)}${it.parts ? `<span class="parts">${esc(it.parts.join(" ＋ "))}</span>` : ""}</span><span class="pr">${yen(it.price)}</span></li>`).join("")}</ul>
       <div class="bars">
+        ${ch.pfcEstimated ? `<div class="estnote">PFCは外部サイトの推定値です（カロリーは公式）</div>` : ""}
         ${bar("P", r.p, t.P, "var(--p)")}${bar("F", r.f, t.F, "var(--f)")}${bar("C", r.c, t.C, "var(--c)")}${r.fiber != null ? bar("繊維", r.fiber, t.fiber, "#7a5af8") : ""}
       </div>
     </div>`;
@@ -332,7 +334,7 @@ function drawMenu(ch) {
     const pins = state.pins[ch.key];
     document.getElementById("menu").innerHTML = shown.length ? shown.map(i => `
       <li>${thumb(i)}<div class="info"><div class="nm">${esc(i.displayName || i.name)}</div>
-        <div class="meta">${yen(i.price)}・${r0(i.kcal)}kcal・P${i.p} F${i.f} C${i.c}</div></div>
+        <div class="meta">${yen(i.price)}・${r0(i.kcal)}kcal・${i.p == null ? "PFCの推定なし（提案には使いません）" : `P${i.p} F${i.f} C${i.c}${i.pfc_est ? "（推定）" : ""}`}</div></div>
         <button class="pinbtn ${pins.includes(i.id) ? "on" : ""}" data-pin="${esc(i.id)}">${pins.includes(i.id) ? "📌 指定中" : "📌"}</button></li>`).join("")
       + (items.length > shown.length ? `<li style="display:block"><button class="more" id="more">さらに表示（残り${items.length - shown.length}件）</button></li>` : "")
       : `<li class="empty" style="display:block">該当するメニューがありません</li>`;

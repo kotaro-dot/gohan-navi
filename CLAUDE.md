@@ -3,7 +3,8 @@
 ## 構成
 - `index.html` は **生成物**。編集するのは `dev/src.html`（画面）と `dev/engine.js`（提案エンジン）で、`python3 dev/build.py` で作り直す
 - `food_data.json` は `tools/meal_data_fetch.ipynb`（Google Colab）で作る。**ノートブック本体が正**（`dev/build_notebook.py` は初版の生成スクリプトで、以降の追加はノートブックを直接編集している）
-- ローソンの取得処理：`dev/lawson/lawson.py`（ノートブックに同じコード）
+- ローソンの取得処理：`dev/lawson/lawson.py`、サイゼリヤ：`dev/saizeriya/saizeriya.py`（ノートブックに同じコード）
+- ノートブックは「設定」セルの `UPDATE` に書いた店舗だけ取得し、ほかの店舗は公開中の `food_data.json` を引き継ぐ
 - すき家の栄養PDF読み取り：`dev/sukiya/parse_pdf.py`、Webの価格との結びつけ：`dev/sukiya/match.py`（ノートブックに同じコードが入っている）
 - 動作確認：`node dev/test.js`（提案結果をコンソールに出す）
 
@@ -16,4 +17,5 @@
 
 ## 店舗ごとのメモ
 - ファミリーマート：公式サイトの栄養表示が約13%の商品にしかない（2026-12時点）ため見送り
-- サイゼリヤ：公式の栄養表示はカロリーと食塩のみ（PFCなし）
+- サイゼリヤ：公式の栄養表示はカロリーと食塩のみ（PFCなし）。PFCはカロミー（AI推定）とNutrola（推定、約10品）の値をエネルギー比にして公式カロリーで補正。2サイトの割合が15ポイント以上違う商品は推定値を使わず提案から除外。アプリでは「推定」と表示し、PFCの重みを0.5にしている
+- fatsecret は「無断複写・複製・転載を禁じます」と明記しているため使わない

@@ -108,6 +108,15 @@
         logo: "https://is1-ssl.mzstatic.com/image/thumb/Purple221/v4/24/bf/38/24bf386d-6a4c-1580-a87b-7c7f2b52bb14/LawsonAppIcon-0-0-1x_U007epad-0-1-sRGB-85-220.png/512x512bb.png",
         logoFit: { scale: 1.0, x: 0, y: 0 }, sub: C.lawson.region + "の商品", items, sets: [] };
     }
+    if (C.saizeriya) {
+      // PFCは外部サイトの推定値（公式カロリーに合わせて補正済み）。推定値がない商品は提案に使わない
+      const items = C.saizeriya.items.map(i => ({ ...i, chain: "saizeriya",
+        role: i.p == null ? "推定なし" : i.role,
+        rice: !/ハンバーグ|ディアボラ|チキンのチーズ焼き|グリル|ステーキ/.test(i.name) }));
+      chains.saizeriya = { key: "saizeriya", name: C.saizeriya.name, short: "サ", color: "#00843d",
+        logo: "https://www.saizeriya.co.jp/files/saizeriya_favicon-300x300.png", logoFit: { scale: 0.86, x: 0, y: -4 },
+        sub: "PFCは推定値", pfcEstimated: true, items, sets: [] };
+    }
     if (C.mcd) {
       const SWEET = /ソフトツイスト|パイ|パンケーキ|フルーリー|サンデー|クッキー|マカロン|ドーナツ|ケーキ/;
       const items = C.mcd.items.filter(i => i.price > 0).map(i => ({ ...i, chain: "mcd",
@@ -136,6 +145,11 @@
       if (meal === "late") return dp.some(d => d.includes("夜"));
       return dp.some(d => d.includes("レギュラー") || d.includes("夜"));
     }
+    if (chain === "saizeriya") {
+      if (dp.includes("朝")) return meal === "breakfast";
+      if (dp.includes("昼")) return meal === "lunch";
+      return meal !== "breakfast";
+    }
     if (chain === "sukiya") {
       if (dp.includes("朝")) return meal === "breakfast";
       if (dp.includes("夜")) return meal === "dinner" || meal === "late";
@@ -151,6 +165,7 @@
     if (meal === "snack") {
       if (chainKey === "seven" || chainKey === "lawson") return [[{ roles: ["主食", "主菜", "副菜", "デザート", "汁物"], min: 1, max: 2 }]];
       if (chainKey === "mcd") return [[{ roles: ["サイド", "デザート・カフェ", "バーガー"], min: 1, max: 2 }]];
+      if (chainKey === "saizeriya") return [[{ roles: ["副菜", "汁物", "デザート", "主食"], min: 1, max: 2 }]];
       return [[{ roles: ["サイド", "汁物", "飲み物"], min: 1, max: 2 }]];
     }
     if (chainKey === "seven" || chainKey === "lawson") return [
@@ -161,6 +176,10 @@
       // バーガーは1個まで（倍バーガーなど量の多いメニューで調整する）
       [{ roles: ["__set"], min: 1, max: 1 }, { roles: ["サイド"], min: 0, max: 1 }, ...dessert],
       ...(opt.flexible ? [[{ roles: ["バーガー"], min: 1, max: 1 }, { roles: ["サイド"], min: 0, max: 2 }, { roles: ["飲み物"], min: 0, max: 1 }, ...dessert]] : []),
+    ];
+    if (chainKey === "saizeriya") return [
+      // 料理1品＋サラダ・前菜・スープ。肉料理にはライスかフォッカチオを付けられる
+      [{ roles: ["メイン"], min: 1, max: 1 }, { roles: ["副菜"], min: 0, max: 2 }, { roles: ["汁物"], min: 0, max: 1 }, { roles: ["主食"], min: 0, max: 1, needNoRice: true }, ...dessert],
     ];
     // すき家
     return [
@@ -234,7 +253,8 @@
     const fOver = Math.max(0, t.f - target.F) / Math.max(target.F, 1);
     const dc = Math.abs(t.c - target.C) / Math.max(target.C, 1);
     const kOver = Math.max(0, t.kcal - target.kcal) / target.kcal;
-    let s = 1.6 * dk + 1.3 * pUnder + 0.3 * pOver + 0.6 * df + 0.4 * dc;
+    const w = target.pfcWeight == null ? 1 : target.pfcWeight;   // 推定PFCのお店は重みを軽く
+    let s = 1.6 * dk + w * (1.3 * pUnder + 0.3 * pOver + 0.6 * df + 0.4 * dc);
     if (t.fiber !== null && t.fiber !== undefined && target.fiber) s += 0.6 * Math.max(0, target.fiber - t.fiber) / target.fiber;
     if (goal === "lose") s += 0.8 * kOver + 0.4 * fOver;
     if (goal === "gain") s += 0.5 * Math.max(0, target.kcal - t.kcal) / target.kcal;
@@ -245,12 +265,12 @@
   function suggest(chain, opts) {
     const { meal, budget, profile, ratio, pinned = [], allowDessert = false, caloricDrinks = false, flexible = false, topN = 5 } = opts;
     const okDrink = d => caloricDrinks || d.kcal <= 15;
-    const target = mealTarget(profile, meal, ratio);
+    const target = { ...mealTarget(profile, meal, ratio), pfcWeight: chain.pfcEstimated ? 0.5 : 1 };
     const limit = budget * 1.1;                     // 1割までの超過はOK
     const tpls = templates(chain.key, meal, { allowDessert, flexible });
 
     // 使える商品
-    const avail = chain.items.filter(i => i.role !== "除外" && i.role !== "トッピング" && availableAt(i, chain.key, meal)
+    const avail = chain.items.filter(i => i.role !== "除外" && i.role !== "トッピング" && i.role !== "推定なし" && availableAt(i, chain.key, meal)
       && (i.role !== "飲み物" || okDrink(i)));
     const byRole = {};
     for (const it of avail) (byRole[it.role] = byRole[it.role] || []).push(it);

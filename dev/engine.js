@@ -431,6 +431,12 @@
         logo: "https://www.osaka-ohsho.com/assets/images/common/logo.png", logoFit: { scale: 1.0, x: 0, y: 0 },
         sub: "PFCは推定値・調布店の価格", pfcEstimated: true, items, sets: [] };
     }
+    if (C.hamasushi) {
+      // 価格・写真は公式のメニューページ、カロリーは公式PDF、PFCは材料からの推定（くら寿司と同じ作り方）
+      const items = C.hamasushi.items.map(i => ({ ...i, chain: "hamasushi", displayName: i.displayName || i.name, role: i.p == null ? "推定なし" : i.role }));
+      chains.hamasushi = { key: "hamasushi", name: C.hamasushi.name, short: "は", color: "#e60012",
+        sub: "PFCは推定値", pfcEstimated: true, items, sets: [] };
+    }
     if (C.doutor) {
       // ミラノサンド・ドック・ホットサンドなどのフードとデザート。モーニング・セットはドリンク（S）込みの価格で、朝だけ
       const items = C.doutor.items.map(i => ({ ...i, chain: "doutor", role: i.role === "主食" ? "メイン" : i.role, displayName: i.withDrink ? `${i.name}（ドリンク付き）` : i.name }));
@@ -468,6 +474,7 @@
     if (chain === "tenya" || chain === "hanamaru") return meal !== "breakfast";   // 朝の営業はほぼない
     if (chain === "misterdonut") return meal !== "breakfast" || item.role !== "メイン";   // 朝は飲茶なし
     if (chain === "kfc") return meal !== "breakfast";        // 朝の営業はない   // 朝の営業はほぼない
+    if (chain === "hamasushi") return meal !== "breakfast";
     if (chain === "kura") {
       if (meal === "breakfast") return false;   // 朝は営業していない
       if (dp.includes("昼")) return meal === "lunch";
@@ -501,6 +508,7 @@
       if (chainKey === "misterdonut") return [[{ roles: ["ドーナツ", "パイ"], min: 1, max: 2 }]];
       if (chainKey === "ohsho") return [[{ roles: ["餃子", "サイド", "デザート"], min: 1, max: 2 }]];
       if (chainKey === "kura") return [[{ roles: ["寿司", "サイド", "デザート"], min: 1, max: 2 }]];
+      if (chainKey === "hamasushi") return [[{ roles: ["寿司", "サイド", "デザート"], min: 1, max: 2 }]];
       if (chainKey === "hidakaya") return [[{ roles: ["サイド", "デザート"], min: 1, max: 2 }]];
       if (chainKey === "mos") return [[{ roles: ["サイド", "汁物", "デザート", "バーガー"], min: 1, max: 2 }]];
       if (chainKey === "hottomotto") return [[{ roles: ["サイド", "汁物", "デザート"], min: 1, max: 2 }]];
@@ -570,6 +578,10 @@
     if (chainKey === "hidakaya") return [
       // ラーメン・セット・定食・炒飯・炒め物の単品1つ＋餃子・おつまみ。ごはんのないもの（ラーメン・炒め物の単品）にはライス・半チャーハンを足せる
       [{ roles: ["メイン"], min: 1, max: 1 }, { roles: ["サイド"], min: 0, max: 2 }, { roles: ["ごはん"], min: 0, max: 1, needNoRice: true }, ...dessert],
+    ];
+    if (chainKey === "hamasushi") return [
+      // 寿司3〜7皿＋汁物（みそ汁・茶碗蒸し）・サイド・麺・デザート
+      [{ roles: ["寿司"], min: 3, max: 7 }, { roles: ["汁物"], min: 0, max: 1 }, { roles: ["サイド"], min: 0, max: 1 }, { roles: ["麺"], min: 0, max: 1 }, ...dessert],
     ];
     if (chainKey === "kura") return [
       // 寿司3〜7皿＋汁物・サイド・麺（らーめん・うどん）・デザート
@@ -858,8 +870,8 @@
   function dupOk(items, c) {
     if (c.role === "飲み物" || c.role === "ごはん") return true;
     // 寿司：巻物（手巻を含む）は1本まで、軍艦はにぎりの皿数まで（にぎり中心の自然な頼み方に）
-    if (c.chain === "kura" && c.role === "寿司") {
-      const sushi = items.filter(i => i.role === "寿司"), maki = i => /巻|鉄火/.test(i.name || "");
+    if ((c.chain === "kura" || c.chain === "hamasushi") && c.role === "寿司") {
+      const sushi = items.filter(i => i.role === "寿司"), maki = i => /巻|鉄火|ロール/.test(i.name || "");
       if (maki(c) && sushi.some(maki)) return false;
       if (c.cat === "gunkan" && !maki(c) && sushi.filter(i => i.cat === "gunkan" && !maki(i)).length >= Math.max(1, sushi.filter(i => i.cat !== "gunkan").length)) return false;
     }
@@ -886,7 +898,7 @@
     if (chainKey === "seven" || chainKey === "lawson") return true;
     const plainName = i => (i.name || "").normalize("NFKC").replace(/[(（].*$/, "").replace(/^(単品|追加)\s*/, "").replace(/\s/g, "");
     // 寿司屋の「納豆」「たまご」は寿司なので、ごはんのお供・卵の決まりは使わない
-    const sushi = chainKey === "kura";
+    const sushi = chainKey === "kura" || chainKey === "hamasushi";
     const friends = sushi ? [] : items.filter(i => i.role !== "メイン" && (RX_RICE_FRIEND.test(coreName(i.name)) || RX_RICE_FRIEND.test(plainName(i))));
     const eggs = sushi ? [] : items.filter(i => i.role !== "メイン" && (RX_EGG.test(plainName(i)) || RX_EGG.test(coreName(i.name))));
     // 汁物のある麺（らーめん・うどん）に味噌汁は重ねない

@@ -29,6 +29,21 @@ for name in recipes.KURA:
     if t is None: bad.append(f"{name}（倍率 {s:.2f}）"); continue
     out["kura"][name] = {k: round(v, 1) for k, v in t.items()}
 if bad: print("くら寿司：見積もりが公式カロリーと合わないもの（使わない）:", bad)
+# はま寿司：寿司は recipes_hama.py（gen_hama.py で作成）のネタを公式PDFのカロリーから逆算、サイド・デザートは HAMA_SIDE
+from recipes_hama import HAMA
+hk = {}
+for r in json.load(open(os.path.join(D, "..", "pdfdata", "hamasushi.json"), encoding="utf-8"))["rows"]: hk.setdefault(r["name"], r["kcal"])
+out["hamasushi"], bad = {}, []
+for name in HAMA:
+    t, s, miss = solve(HAMA, name, hk.get(name), T)
+    if miss: raise SystemExit(f"hamasushi {name}: 成分表にない材料 {miss}")
+    if t is None: bad.append(name); continue
+    out["hamasushi"][name] = {k: round(v, 1) for k, v in t.items()}
+for name in recipes.HAMA_SIDE:
+    t, miss = nutrition(parse(recipes.HAMA_SIDE, name), T)
+    if miss: raise SystemExit(f"hamasushi {name}: 成分表にない材料 {miss}")
+    out["hamasushi"][name] = {k: round(v, 1) for k, v in t.items()}
+if bad: print("はま寿司：合わないもの（使わない）:", bad)
 dst = os.path.join(D, "..", "..", "pfc_estimates.json")
 json.dump({"source": "材料と量はClaudeの推定、栄養は日本食品標準成分表（八訂）増補2023年", "chains": out}, open(dst, "w", encoding="utf-8"), ensure_ascii=False)
 print("保存:", os.path.normpath(dst), {k: len(v) for k, v in out.items()})

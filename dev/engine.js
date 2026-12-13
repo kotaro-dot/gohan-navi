@@ -383,6 +383,14 @@
         logo: "https://www.marugame.com/icon.svg", logoFit: { scale: 1.0, x: 0, y: 0 }, logoBg: "#ba1830",
         sub: "サイズ別", items, sets: [] };
     }
+    if (C.subway) {
+      // 価格・写真・栄養はすべて公式。サンド（レギュラー・フットロング）かサラダ1つ＋ポテト・スープ・クッキー。モーニングのセットはドリンク付きの価格で朝だけ
+      const items = C.subway.items.map(i => ({ ...i, chain: "subway", displayName: i.displayName || i.name }));
+      chains.subway = { key: "subway", name: C.subway.name, short: "S", color: "#008740",
+        // 公式の正方形SVG（150×150、緑の地にロゴ、中心どおり）
+        logo: "https://subway.co.jp/assets/img/common/logo_simple.svg", logoFit: { scale: 1.0, x: 0, y: 0 }, logoBg: "#008740",
+        sub: "レギュラー・フットロング", items, sets: [] };
+    }
     if (C.doutor) {
       // ミラノサンド・ドック・ホットサンドなどのフードとデザート。モーニング・セットはドリンク（S）込みの価格で、朝だけ
       const items = C.doutor.items.map(i => ({ ...i, chain: "doutor", role: i.role === "主食" ? "メイン" : i.role, displayName: i.withDrink ? `${i.name}（ドリンク付き）` : i.name }));
@@ -409,7 +417,7 @@
       if (dp.includes("昼")) return meal === "lunch";
       return meal !== "breakfast";
     }
-    if (chain === "matsuya" || chain === "matsunoya" || chain === "mos" || chain === "nakau" || chain === "yoshinoya" || chain === "yayoiken" || chain === "ootoya" || chain === "doutor") {
+    if (chain === "matsuya" || chain === "matsunoya" || chain === "mos" || chain === "nakau" || chain === "yoshinoya" || chain === "yayoiken" || chain === "ootoya" || chain === "doutor" || chain === "subway") {
       if (dp.includes("朝")) return meal === "breakfast";
       if (dp.includes("昼")) return meal === "lunch";
       if (dp.includes("夕")) return meal === "dinner" || meal === "late" || meal === "snack";   // 15時から販売など
@@ -441,6 +449,7 @@
       if (chainKey === "matsuya" || chainKey === "matsunoya") return [[{ roles: ["サイド", "汁物", "デザート"], min: 1, max: 2 }]];
       if (chainKey === "ringerhut") return [[{ roles: ["サイド", "デザート"], min: 1, max: 2 }]];
       if (chainKey === "doutor") return [[{ roles: ["メイン", "デザート"], min: 1, max: 1 }]];
+      if (chainKey === "subway") return [[{ roles: ["サイド", "デザート", "汁物"], min: 1, max: 2 }]];
       if (chainKey === "marugame") return [[{ roles: ["サイド", "ごはん"], min: 1, max: 2 }]];
       if (chainKey === "kura") return [[{ roles: ["寿司", "サイド", "デザート"], min: 1, max: 2 }]];
       if (chainKey === "hidakaya") return [[{ roles: ["サイド", "デザート"], min: 1, max: 2 }]];
@@ -522,6 +531,10 @@
     if (chainKey === "marugame") return [
       // うどん1杯＋天ぷら0〜2＋おむすび・いなり・白ごはん（丼付きのセットには付けない）
       [{ roles: ["メイン"], min: 1, max: 1 }, { roles: ["サイド"], min: 0, max: 2 }, { roles: ["ごはん"], min: 0, max: 1, needNoRice: true }],
+    ];
+    if (chainKey === "subway") return [
+      // サンド（またはサラダ）1つ＋ポテト・スープ・クッキー
+      [{ roles: ["メイン"], min: 1, max: 1 }, { roles: ["サイド"], min: 0, max: 1 }, { roles: ["汁物"], min: 0, max: 1 }, ...dessert],
     ];
     if (chainKey === "doutor") return [
       // サンド・ドック・トースト1〜2つ＋デザート

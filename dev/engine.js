@@ -391,6 +391,14 @@
         logo: "https://subway.co.jp/assets/img/common/logo_simple.svg", logoFit: { scale: 1.0, x: 0, y: 0 }, logoBg: "#008740",
         sub: "レギュラー・フットロング", items, sets: [] };
     }
+    if (C.kfc) {
+      // 公式PDF（栄養・メニュー価格）から作った一覧。自動取得が禁止されているので写真はなし
+      const items = C.kfc.items.map(i => ({ ...i, chain: "kfc", displayName: i.displayName || i.name }));
+      chains.kfc = { key: "kfc", name: C.kfc.name, short: "KFC", color: "#e4002b",
+        // 公式SVG（60×60、バケツの絵。絵が少し上に寄っているので下へ）
+        logo: "https://www.kfc.co.jp/images/footer/kfc-logo.svg", logoFit: { scale: 0.9, x: 0, y: 0.83 },
+        sub: "公式PDFの価格", items, sets: [] };
+    }
     if (C.doutor) {
       // ミラノサンド・ドック・ホットサンドなどのフードとデザート。モーニング・セットはドリンク（S）込みの価格で、朝だけ
       const items = C.doutor.items.map(i => ({ ...i, chain: "doutor", role: i.role === "主食" ? "メイン" : i.role, displayName: i.withDrink ? `${i.name}（ドリンク付き）` : i.name }));
@@ -423,7 +431,8 @@
       if (dp.includes("夕")) return meal === "dinner" || meal === "late" || meal === "snack";   // 15時から販売など
       return true;
     }
-    if (chain === "marugame") return meal !== "breakfast";   // 朝の営業はほぼない
+    if (chain === "marugame") return meal !== "breakfast";
+    if (chain === "kfc") return meal !== "breakfast";        // 朝の営業はない   // 朝の営業はほぼない
     if (chain === "kura") {
       if (meal === "breakfast") return false;   // 朝は営業していない
       if (dp.includes("昼")) return meal === "lunch";
@@ -449,6 +458,7 @@
       if (chainKey === "matsuya" || chainKey === "matsunoya") return [[{ roles: ["サイド", "汁物", "デザート"], min: 1, max: 2 }]];
       if (chainKey === "ringerhut") return [[{ roles: ["サイド", "デザート"], min: 1, max: 2 }]];
       if (chainKey === "doutor") return [[{ roles: ["メイン", "デザート"], min: 1, max: 1 }]];
+      if (chainKey === "kfc") return [[{ roles: ["チキン", "サイド", "デザート"], min: 1, max: 2 }]];
       if (chainKey === "subway") return [[{ roles: ["サイド", "デザート", "汁物"], min: 1, max: 2 }]];
       if (chainKey === "marugame") return [[{ roles: ["サイド", "ごはん"], min: 1, max: 2 }]];
       if (chainKey === "kura") return [[{ roles: ["寿司", "サイド", "デザート"], min: 1, max: 2 }]];
@@ -535,6 +545,14 @@
     if (chainKey === "subway") return [
       // サンド（またはサラダ）1つ＋ポテト・スープ・クッキー
       [{ roles: ["メイン"], min: 1, max: 1 }, { roles: ["サイド"], min: 0, max: 1 }, { roles: ["汁物"], min: 0, max: 1 }, ...dessert],
+    ];
+    if (chainKey === "kfc") return [
+      // バーガーセット（ポテトS・ドリンク付き）＋チキン0〜1
+      [{ roles: ["バーガーセット"], min: 1, max: 1 }, { roles: ["チキン"], min: 0, max: 1 }, { roles: ["サイド"], min: 0, max: 1 }, ...dessert],
+      // バーガー単品＋チキン・サイド
+      [{ roles: ["バーガー"], min: 1, max: 1 }, { roles: ["チキン"], min: 0, max: 1 }, { roles: ["サイド"], min: 0, max: 2 }, ...dessert],
+      // チキン1〜3本＋ビスケット・ポテトなど
+      [{ roles: ["チキン"], min: 1, max: 3 }, { roles: ["サイド"], min: 0, max: 2 }, ...dessert],
     ];
     if (chainKey === "doutor") return [
       // サンド・ドック・トースト1〜2つ＋デザート

@@ -611,6 +611,14 @@ a{color:var(--green)}
         logo: "https://subway.co.jp/assets/img/common/logo_simple.svg", logoFit: { scale: 1.0, x: 0, y: 0 }, logoBg: "#008740",
         sub: "レギュラー・フットロング", items, sets: [] };
     }
+    if (C.kfc) {
+      // 公式PDF（栄養・メニュー価格）から作った一覧。自動取得が禁止されているので写真はなし
+      const items = C.kfc.items.map(i => ({ ...i, chain: "kfc", displayName: i.displayName || i.name }));
+      chains.kfc = { key: "kfc", name: C.kfc.name, short: "KFC", color: "#e4002b",
+        // 公式SVG（60×60、バケツの絵。絵が少し上に寄っているので下へ）
+        logo: "https://www.kfc.co.jp/images/footer/kfc-logo.svg", logoFit: { scale: 0.9, x: 0, y: 0.83 },
+        sub: "公式PDFの価格", items, sets: [] };
+    }
     if (C.doutor) {
       // ミラノサンド・ドック・ホットサンドなどのフードとデザート。モーニング・セットはドリンク（S）込みの価格で、朝だけ
       const items = C.doutor.items.map(i => ({ ...i, chain: "doutor", role: i.role === "主食" ? "メイン" : i.role, displayName: i.withDrink ? `${i.name}（ドリンク付き）` : i.name }));
@@ -643,7 +651,8 @@ a{color:var(--green)}
       if (dp.includes("夕")) return meal === "dinner" || meal === "late" || meal === "snack";   // 15時から販売など
       return true;
     }
-    if (chain === "marugame") return meal !== "breakfast";   // 朝の営業はほぼない
+    if (chain === "marugame") return meal !== "breakfast";
+    if (chain === "kfc") return meal !== "breakfast";        // 朝の営業はない   // 朝の営業はほぼない
     if (chain === "kura") {
       if (meal === "breakfast") return false;   // 朝は営業していない
       if (dp.includes("昼")) return meal === "lunch";
@@ -669,6 +678,7 @@ a{color:var(--green)}
       if (chainKey === "matsuya" || chainKey === "matsunoya") return [[{ roles: ["サイド", "汁物", "デザート"], min: 1, max: 2 }]];
       if (chainKey === "ringerhut") return [[{ roles: ["サイド", "デザート"], min: 1, max: 2 }]];
       if (chainKey === "doutor") return [[{ roles: ["メイン", "デザート"], min: 1, max: 1 }]];
+      if (chainKey === "kfc") return [[{ roles: ["チキン", "サイド", "デザート"], min: 1, max: 2 }]];
       if (chainKey === "subway") return [[{ roles: ["サイド", "デザート", "汁物"], min: 1, max: 2 }]];
       if (chainKey === "marugame") return [[{ roles: ["サイド", "ごはん"], min: 1, max: 2 }]];
       if (chainKey === "kura") return [[{ roles: ["寿司", "サイド", "デザート"], min: 1, max: 2 }]];
@@ -755,6 +765,14 @@ a{color:var(--green)}
     if (chainKey === "subway") return [
       // サンド（またはサラダ）1つ＋ポテト・スープ・クッキー
       [{ roles: ["メイン"], min: 1, max: 1 }, { roles: ["サイド"], min: 0, max: 1 }, { roles: ["汁物"], min: 0, max: 1 }, ...dessert],
+    ];
+    if (chainKey === "kfc") return [
+      // バーガーセット（ポテトS・ドリンク付き）＋チキン0〜1
+      [{ roles: ["バーガーセット"], min: 1, max: 1 }, { roles: ["チキン"], min: 0, max: 1 }, { roles: ["サイド"], min: 0, max: 1 }, ...dessert],
+      // バーガー単品＋チキン・サイド
+      [{ roles: ["バーガー"], min: 1, max: 1 }, { roles: ["チキン"], min: 0, max: 1 }, { roles: ["サイド"], min: 0, max: 2 }, ...dessert],
+      // チキン1〜3本＋ビスケット・ポテトなど
+      [{ roles: ["チキン"], min: 1, max: 3 }, { roles: ["サイド"], min: 0, max: 2 }, ...dessert],
     ];
     if (chainKey === "doutor") return [
       // サンド・ドック・トースト1〜2つ＋デザート
@@ -1179,8 +1197,8 @@ const store = {
 };
 
 /* ---------- 定数 ---------- */
-const SHORT = { seven:'セブン', lawson:'ローソン', mcd:'マック', sukiya:'すき家', saizeriya:'サイゼ', matsuya:'松屋', mos:'モス', hottomotto:'ほっともっと', nakau:'なか卯', yoshinoya:'吉野家', coco:'ココイチ', yayoiken:'やよい軒', ootoya:'大戸屋', matsunoya:'松のや', ringerhut:'リンガーハット', doutor:'ドトール', hidakaya:'日高屋', kura:'くら寿司', marugame:'丸亀製麺', subway:'サブウェイ' };
-const ALIAS = { seven:'セブン せぶん 7 イレブン コンビニ', lawson:'ローソン ろーそん lawson コンビニ', saizeriya:'サイゼリヤ サイゼリア さいぜりや サイゼ ファミレス イタリアン', mcd:'マック マクド まっく mcdonald ハンバーガー', sukiya:'すきや スキヤ 牛丼', matsuya:'まつや マツヤ 牛めし 牛丼 定食 カレー', mos:'もす モス もすばーがー モスバーガー mos ハンバーガー', hottomotto:'ほっともっと ホットモット ほっと hotto 弁当 お弁当', nakau:'なかう ナカウ なか卯 親子丼 うどん 丼', yoshinoya:'よしのや ヨシノヤ 吉野家 牛丼 定食', coco:'ここいち ココイチ coco 壱番屋 カレー', yayoiken:'やよいけん ヤヨイケン やよい軒 定食', ootoya:'おおとや オオトヤ 大戸屋 定食', matsunoya:'まつのや マツノヤ 松のや とんかつ かつ', ringerhut:'りんがーはっと リンガー ちゃんぽん 皿うどん ぎょうざ', doutor:'どとーる ドトール doutor カフェ ミラノサンド', hidakaya:'ひだかや ヒダカヤ 日高屋 中華 ラーメン 餃子 定食', kura:'くらずし クラ くら寿司 くら 寿司 すし 回転寿司', marugame:'まるがめ マルガメ 丸亀 丸亀製麺 うどん 天ぷら', subway:'さぶうぇい サブウェイ subway サンド サンドイッチ サラダ' };
+const SHORT = { seven:'セブン', lawson:'ローソン', mcd:'マック', sukiya:'すき家', saizeriya:'サイゼ', matsuya:'松屋', mos:'モス', hottomotto:'ほっともっと', nakau:'なか卯', yoshinoya:'吉野家', coco:'ココイチ', yayoiken:'やよい軒', ootoya:'大戸屋', matsunoya:'松のや', ringerhut:'リンガーハット', doutor:'ドトール', hidakaya:'日高屋', kura:'くら寿司', marugame:'丸亀製麺', subway:'サブウェイ', kfc:'ケンタッキー' };
+const ALIAS = { seven:'セブン せぶん 7 イレブン コンビニ', lawson:'ローソン ろーそん lawson コンビニ', saizeriya:'サイゼリヤ サイゼリア さいぜりや サイゼ ファミレス イタリアン', mcd:'マック マクド まっく mcdonald ハンバーガー', sukiya:'すきや スキヤ 牛丼', matsuya:'まつや マツヤ 牛めし 牛丼 定食 カレー', mos:'もす モス もすばーがー モスバーガー mos ハンバーガー', hottomotto:'ほっともっと ホットモット ほっと hotto 弁当 お弁当', nakau:'なかう ナカウ なか卯 親子丼 うどん 丼', yoshinoya:'よしのや ヨシノヤ 吉野家 牛丼 定食', coco:'ここいち ココイチ coco 壱番屋 カレー', yayoiken:'やよいけん ヤヨイケン やよい軒 定食', ootoya:'おおとや オオトヤ 大戸屋 定食', matsunoya:'まつのや マツノヤ 松のや とんかつ かつ', ringerhut:'りんがーはっと リンガー ちゃんぽん 皿うどん ぎょうざ', doutor:'どとーる ドトール doutor カフェ ミラノサンド', hidakaya:'ひだかや ヒダカヤ 日高屋 中華 ラーメン 餃子 定食', kura:'くらずし クラ くら寿司 くら 寿司 すし 回転寿司', marugame:'まるがめ マルガメ 丸亀 丸亀製麺 うどん 天ぷら', subway:'さぶうぇい サブウェイ subway サンド サンドイッチ サラダ', kfc:'けんたっきー ケンタッキー ケンタ kfc フライドチキン チキン' };
 const GOALS = { lose:{label:'減量', desc:'カロリー控えめ・たんぱく質しっかり'}, keep:{label:'維持', desc:'今の体重をキープ'}, gain:{label:'増量', desc:'カロリー多め・しっかり食べる'} };
 const ACTS = { low:'低め', mid:'ふつう', high:'高め' };
 const MEAL_KEYS = ['breakfast','lunch','dinner','snack','late'];
@@ -1278,6 +1296,10 @@ const MOODS = {
     { k:'sara', label:'皿うどん', test:i => /皿うどん/.test(i.name) },
     { k:'gyoza', label:'ぎょうざ定食', test:i => /定食/.test(i.name) },
     { k:'light', label:'麺少なめ・軽め', test:i => /麺少なめ|スモール/.test((i.size || '') + i.name) || i.kcal < 500 },
+  ],
+  kfc: [
+    { k:'chicken', label:'チキン', test:i => i.role === 'チキン' },
+    { k:'burger', label:'バーガー・ツイスター', test:i => i.role === 'バーガー' || i.role === 'バーガーセット' },
   ],
   subway: [
     { k:'sand', label:'サンド', test:i => i.cat === 'sandwich' || i.cat === 'wrap' },

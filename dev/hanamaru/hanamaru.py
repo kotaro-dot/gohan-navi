@@ -32,7 +32,7 @@ def hn_fetch():
         for x in s2(["script", "style"]): x.decompose()
         t = re.sub(r"\s+", " ", s2.get_text(" ", strip=True))
         img = next((urljoin(HN, i.get("src", "").split("?")[0]) for i in s2.select("img") if "kv-item" in i.get("src", "")), "")
-        for m in re.finditer(r"(小|中|大)?\s*([\d,]+)円（税込）\s*/\s*([\d.]+)\s*kcal", t):
+        for m in re.finditer(r"(小|中|大)?\s*([\d,]+)\s*円\s*（税込）\s*/\s*([\d.]+)\s*kcal", t):
             size, price, kcal = m.group(1), int(m.group(2).replace(",", "")), float(m.group(3))
             key = pdf_norm(name)
             cands = [r for r in rows if r["kcal"] == kcal]

@@ -34,7 +34,7 @@ def md_fetch():
             if not r: miss.append(name); continue
             img = li.select_one("img"); a = li.select_one("a")
             items.append({"id": "md-" + re.sub(r"\W", "", (a.get("href", "") if a else name).split("/")[-1].replace(".html", "")),
-                          "name": name, "displayName": name, "price": ps[-1], "kcal": r["kcal"], "p": r["p"], "f": r["f"], "c": r["c"],
+                          "name": name, "displayName": name, "price": int(ps[-1]), "kcal": r["kcal"], "p": r["p"], "f": r["f"], "c": r["c"],
                           "salt": r.get("salt"), "fiber": None, "cat": cat, "role": md_role(cat, name), "daypart": [],
                           "img": urljoin(MD, img.get("src", "")) if img else "", "url": urljoin(MD, a.get("href", "")) if a else ""})
     print("  栄養が見つからなかったもの:", miss)

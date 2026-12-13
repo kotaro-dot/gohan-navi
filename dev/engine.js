@@ -375,6 +375,14 @@
         logo: "https://www.kurasushi.co.jp/common/images/logo.svg", logoFit: { scale: 0.86, x: 0, y: 0 },
         sub: "PFCは推定値", pfcEstimated: true, items, sets: [] };
     }
+    if (C.marugame) {
+      // 価格・写真・栄養はすべて公式（サイズ・温冷ごと）。うどん（セットは丼付き）1つ＋天ぷら・おむすび
+      const items = C.marugame.items.map(i => ({ ...i, chain: "marugame", displayName: i.displayName || i.name }));
+      chains.marugame = { key: "marugame", name: C.marugame.name, short: "丸", color: "#ba1830",
+        // 公式の正方形SVG（512×512、赤い角丸の地に白い「丸亀製麺」）。角の透明部分を地の色で埋める
+        logo: "https://www.marugame.com/icon.svg", logoFit: { scale: 1.0, x: 0, y: 0 }, logoBg: "#ba1830",
+        sub: "サイズ別", items, sets: [] };
+    }
     if (C.doutor) {
       // ミラノサンド・ドック・ホットサンドなどのフードとデザート。モーニング・セットはドリンク（S）込みの価格で、朝だけ
       const items = C.doutor.items.map(i => ({ ...i, chain: "doutor", role: i.role === "主食" ? "メイン" : i.role, displayName: i.withDrink ? `${i.name}（ドリンク付き）` : i.name }));
@@ -407,6 +415,7 @@
       if (dp.includes("夕")) return meal === "dinner" || meal === "late" || meal === "snack";   // 15時から販売など
       return true;
     }
+    if (chain === "marugame") return meal !== "breakfast";   // 朝の営業はほぼない
     if (chain === "kura") {
       if (meal === "breakfast") return false;   // 朝は営業していない
       if (dp.includes("昼")) return meal === "lunch";
@@ -432,6 +441,7 @@
       if (chainKey === "matsuya" || chainKey === "matsunoya") return [[{ roles: ["サイド", "汁物", "デザート"], min: 1, max: 2 }]];
       if (chainKey === "ringerhut") return [[{ roles: ["サイド", "デザート"], min: 1, max: 2 }]];
       if (chainKey === "doutor") return [[{ roles: ["メイン", "デザート"], min: 1, max: 1 }]];
+      if (chainKey === "marugame") return [[{ roles: ["サイド", "ごはん"], min: 1, max: 2 }]];
       if (chainKey === "kura") return [[{ roles: ["寿司", "サイド", "デザート"], min: 1, max: 2 }]];
       if (chainKey === "hidakaya") return [[{ roles: ["サイド", "デザート"], min: 1, max: 2 }]];
       if (chainKey === "mos") return [[{ roles: ["サイド", "汁物", "デザート", "バーガー"], min: 1, max: 2 }]];
@@ -508,6 +518,10 @@
       [{ roles: ["寿司"], min: 3, max: 7 }, { roles: ["汁物"], min: 0, max: 1 }, { roles: ["サイド"], min: 0, max: 1 }, { roles: ["麺"], min: 0, max: 1 }, ...dessert],
       // 平日ランチの丼（昼だけ）＋寿司を少し
       [{ roles: ["丼"], min: 1, max: 1 }, { roles: ["寿司"], min: 0, max: 2 }, ...dessert],
+    ];
+    if (chainKey === "marugame") return [
+      // うどん1杯＋天ぷら0〜2＋おむすび・いなり・白ごはん（丼付きのセットには付けない）
+      [{ roles: ["メイン"], min: 1, max: 1 }, { roles: ["サイド"], min: 0, max: 2 }, { roles: ["ごはん"], min: 0, max: 1, needNoRice: true }],
     ];
     if (chainKey === "doutor") return [
       // サンド・ドック・トースト1〜2つ＋デザート
@@ -789,7 +803,7 @@
     // 卵入りのメイン（とろたま・月見・玉子かけ・目玉焼き など）に卵は足さない
     if (eggs.length && items.some(i => i.role === "メイン" && /玉|たま|卵|月見|エッグ/.test(i.name || ""))) return false;
     // 同じ具（キムチ・とろろ・納豆・チーズ・明太・鮭・から揚げ・ソーセージ など）が2つの品に入らない
-    const KEY = /キムチ|とろろ|納豆|チーズ|明太|鮭|しゃけ|から揚|唐揚|ソーセージ|ウインナー|ベーコン|目玉焼き|ハムエッグ|餃子|ぎょうざ|チャーハン|炒飯|ドラゴンチキン|タルタルチキン/g;
+    const KEY = /キムチ|とろろ|納豆|チーズ|明太|鮭|しゃけ|から揚|唐揚|ソーセージ|ウインナー|ベーコン|目玉焼き|ハムエッグ|餃子|ぎょうざ|チャーハン|炒飯|ドラゴンチキン|タルタルチキン|ちくわ|かき揚げ/g;
     const seenKey = new Set();
     for (const i of items) {
       if (i.role === "飲み物") continue;

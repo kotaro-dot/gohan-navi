@@ -352,6 +352,13 @@
         logo: "https://www.ringerhut.jp/common_2017/img/logo.png", logoFit: { scale: 0.9, x: 0.2, y: 0.2 },
         sub: C.ringerhut.zone === "standard" ? "標準価格" : "東京23区の価格", items, sets: [] };
     }
+    if (C.doutor) {
+      // ミラノサンド・ドック・ホットサンドなどのフードとデザート。モーニング・セットはドリンク（S）込みの価格で、朝だけ
+      const items = C.doutor.items.map(i => ({ ...i, chain: "doutor", displayName: i.withDrink ? `${i.name}（ドリンク付き）` : i.name }));
+      chains.doutor = { key: "doutor", name: C.doutor.name, short: "ド", color: "#1a1a1a",
+        // 公式の ogp.png（1200×630）の真ん中に540×140のロゴ。拡大して見やすく
+        logo: "https://www.doutor.co.jp/dcs/common/images/ogp.png", logoFit: { scale: 1.9, x: 0, y: 0 }, sub: "フード", items, sets: [] };
+    }
     return chains;
   }
 
@@ -371,7 +378,7 @@
       if (dp.includes("昼")) return meal === "lunch";
       return meal !== "breakfast";
     }
-    if (chain === "matsuya" || chain === "matsunoya" || chain === "mos" || chain === "nakau" || chain === "yoshinoya" || chain === "yayoiken" || chain === "ootoya") {
+    if (chain === "matsuya" || chain === "matsunoya" || chain === "mos" || chain === "nakau" || chain === "yoshinoya" || chain === "yayoiken" || chain === "ootoya" || chain === "doutor") {
       if (dp.includes("朝")) return meal === "breakfast";
       if (dp.includes("昼")) return meal === "lunch";
       if (dp.includes("夕")) return meal === "dinner" || meal === "late" || meal === "snack";   // 15時から販売など
@@ -395,6 +402,7 @@
       if (chainKey === "saizeriya") return [[{ roles: ["副菜", "汁物", "デザート", "主食"], min: 1, max: 2 }]];
       if (chainKey === "matsuya" || chainKey === "matsunoya") return [[{ roles: ["サイド", "汁物", "デザート"], min: 1, max: 2 }]];
       if (chainKey === "ringerhut") return [[{ roles: ["サイド", "デザート"], min: 1, max: 2 }]];
+      if (chainKey === "doutor") return [[{ roles: ["メイン", "主食", "デザート"], min: 1, max: 1 }]];
       if (chainKey === "mos") return [[{ roles: ["サイド", "汁物", "デザート", "バーガー"], min: 1, max: 2 }]];
       if (chainKey === "hottomotto") return [[{ roles: ["サイド", "汁物", "デザート"], min: 1, max: 2 }]];
       if (chainKey === "nakau" || chainKey === "yoshinoya" || chainKey === "yayoiken" || chainKey === "ootoya") return [[{ roles: ["サイド", "汁物", "デザート"], min: 1, max: 2 }]];
@@ -459,6 +467,10 @@
     if (chainKey === "ringerhut") return [
       // ちゃんぽん・皿うどん・ぎょうざ定食1つ＋ぎょうざ・半チャーハンなど
       [{ roles: ["メイン"], min: 1, max: 1 }, { roles: ["サイド"], min: 0, max: 2 }, { roles: ["ごはん"], min: 0, max: 1, needNoRice: true }, ...dessert],
+    ];
+    if (chainKey === "doutor") return [
+      // サンド・ドック1〜2つ（＋トースト）＋デザート
+      [{ roles: ["メイン"], min: 1, max: 2 }, { roles: ["主食"], min: 0, max: 1 }, ...dessert],
     ];
     if (chainKey === "hottomotto") return [
       // お弁当（ごはん付き）かおかずのみ＋白ごはん。カップスープ・サイドを足せる

@@ -839,7 +839,7 @@ header.bar h1{font-size:18px;line-height:1.4;margin:0;flex:1;min-width:0;white-s
   function naturalOk(items, chainKey) {
     if (items.some(isCondiment)) return false;
     // ラーメンは主役。ほかのメイン（丼・定食）の付け合わせにしない。汁物も重ねない
-    const ramen = items.filter(i => /らーめん|ラーメン/.test(i.name || ""));
+    const ramen = items.filter(i => /らーめん|ラーメン|中華そば|タンメン|チャーシューメン|ニラ南蛮/.test(i.name || ""));
     if (ramen.length > 1) return false;
     if (ramen.length && items.some(i => !ramen.includes(i) && (i.role === "メイン" || i.role === "汁物" || i.isMiso))) return false;
     // メインと同じものをもう1つ足さない（納豆定食＋納豆、キムチ牛めし＋キムチ、目玉焼き朝食＋目玉焼き など）
@@ -857,12 +857,12 @@ header.bar h1{font-size:18px;line-height:1.4;margin:0;flex:1;min-width:0;white-s
     // 卵入りのメイン（とろたま・月見・玉子かけ・目玉焼き など）に卵は足さない
     if (eggs.length && items.some(i => i.role === "メイン" && /玉|たま|卵|月見|エッグ/.test(i.name || ""))) return false;
     // 同じ具（キムチ・とろろ・納豆・チーズ・明太・鮭・から揚げ・ソーセージ など）が2つの品に入らない
-    const KEY = /キムチ|とろろ|納豆|チーズ|明太|鮭|しゃけ|から揚|唐揚|ソーセージ|ウインナー|ベーコン|目玉焼き|ハムエッグ/g;
+    const KEY = /キムチ|とろろ|納豆|チーズ|明太|鮭|しゃけ|から揚|唐揚|ソーセージ|ウインナー|ベーコン|目玉焼き|ハムエッグ|餃子|ぎょうざ|チャーハン|炒飯|ドラゴンチキン|タルタルチキン/g;
     const seenKey = new Set();
     for (const i of items) {
       if (i.role === "飲み物") continue;
       const ks = new Set(((i.name || "") + " " + (i.parts || []).join(" ")).match(KEY) || []);
-      for (const k of ks) { const kk = k.replace("唐揚", "から揚").replace("しゃけ", "鮭"); if (seenKey.has(kk)) return false; seenKey.add(kk); }
+      for (const k of ks) { const kk = k.replace("唐揚", "から揚").replace("しゃけ", "鮭").replace("ぎょうざ", "餃子").replace("炒飯", "チャーハン"); if (seenKey.has(kk)) return false; seenKey.add(kk); }
     }
     const plain = hasPlainRice(items);
     if (friends.length && !plain) return false;

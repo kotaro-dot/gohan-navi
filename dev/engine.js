@@ -412,7 +412,7 @@
       const items = C.hanamaru.items.map(i => ({ ...i, chain: "hanamaru", displayName: i.displayName || i.name }));
       chains.hanamaru = { key: "hanamaru", name: C.hanamaru.name, short: "は", color: "#eb5c01",
         // 公式SVG（412×507、花の絵の下に「はなまるうどん」の縦長ロゴ）
-        logo: "https://www.hanamaruudon.com/assets/img/shared/f-logo.svg", logoFit: { scale: 1.0, x: 0, y: 0 }, logoBg: "#ffffff",
+        logo: "https://www.hanamaruudon.com/assets/img/shared/f-logo.svg", logoFit: { scale: 0.88, x: 0, y: 0 }, logoBg: "#ffffff",
         sub: "サイズ別", items, sets: [] };
     }
     if (C.misterdonut) {

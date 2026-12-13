@@ -624,7 +624,7 @@ a{color:var(--green)}
       const items = C.tenya.items.map(i => ({ ...i, chain: "tenya", displayName: i.displayName || i.name }));
       chains.tenya = { key: "tenya", name: C.tenya.name, short: "て", color: "#1d2f6f",
         // 公式SVG（300×85、紋＋「てんや」の文字）
-        logo: "https://www.tenya.jp/assets/img/common/logo_tenya.svg", logoFit: { scale: 1.0, x: 0, y: 0 },
+        logo: "https://www.tenya.jp/assets/img/common/logo_tenya.svg", logoFit: { scale: 0.92, x: 0, y: 0 },
         sub: "公式PDFの栄養", items, sets: [] };
     }
     if (C.hanamaru) {
@@ -648,13 +648,15 @@ a{color:var(--green)}
       const items = C.ohsho.items.map(i => ({ ...i, chain: "ohsho", displayName: i.displayName || i.name, role: i.p == null ? "推定なし" : i.role }));
       chains.ohsho = { key: "ohsho", name: C.ohsho.name, short: "王", color: "#d7000f",
         // 公式PNG（923×192、横長の「大阪王将」ロゴ）
-        logo: "https://www.osaka-ohsho.com/assets/images/common/logo.png", logoFit: { scale: 1.0, x: 0, y: 0 },
+        logo: "https://www.osaka-ohsho.com/assets/images/common/logo.png", logoFit: { scale: 0.92, x: 0, y: 0 },
         sub: "PFCは推定値・調布店の価格", pfcEstimated: true, items, sets: [] };
     }
     if (C.hamasushi) {
       // 価格・写真は公式のメニューページ、カロリーは公式PDF、PFCは材料からの推定（くら寿司と同じ作り方）
       const items = C.hamasushi.items.map(i => ({ ...i, chain: "hamasushi", displayName: i.displayName || i.name, role: i.p == null ? "推定なし" : i.role }));
-      chains.hamasushi = { key: "hamasushi", name: C.hamasushi.name, short: "は", color: "#e60012",
+      chains.hamasushi = { key: "hamasushi", name: C.hamasushi.name, short: "は", color: "#0c2340",
+        // 公式サイトに大きいロゴがないので、OGP画像（1200×630、真ん中に約240pxの紺の四角いロゴ）を拡大して四角をタイルいっぱいに
+        logo: "https://www.hama-sushi.co.jp/assets/common/img/og_images_hs.png", logoFit: { scale: 4.5, x: 0, y: 0 }, logoBg: "#0c2340",
         sub: "PFCは推定値", pfcEstimated: true, items, sets: [] };
     }
     if (C.doutor) {

@@ -64,7 +64,7 @@ def mn_parse(html, url, cat):
 
 def mn_role(it):
     c, n = it["cat"], it["name"]
-    if re.search(r"マヨネーズ|タルタルソース|鬼おろしポン酢|味噌ソース|ソース$", n): return "トッピング"
+    if re.search(r"^(単品)?(マヨネーズ|タルタルソース|鬼おろしポン酢|味噌ソース)$|ソース$", n): return "トッピング"
     if c in MN_MAIN_CATS: return "メイン"
     if c == "souzai" and re.search(r"かつ|フライ|唐揚", n): return "メイン"      # 単品のかつ（ごはんなし。ライスを付けられる）
     if c == "topping": return "サイドセット"       # 生野菜生玉子セットなど（メインと一緒に頼むセット）

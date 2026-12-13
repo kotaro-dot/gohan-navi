@@ -98,7 +98,7 @@ def rh_fetch():
             if not pg or not pg["name"]: continue
             t = pg["text"]
             # 一部の店だけの商品（〜店のみで販売・都心価格・地域限定）と、1ページに2商品あるもの（かき2個/3個・しゅうまい1個/2個）は使わない
-            if re.search(r"のみで販売|のみでの販売|都心価格", t) or t.count("店内") > 1: continue
+            if re.search(r"のみで販売|のみでの販売", t[:max(0, t.find("店内"))]) or "都心価格" in t or t.count("店内") > 1: continue
             price, small = rh_price(t)
             if not price: miss.append(pg["name"] + "（価格）"); continue
             base = rh_gyoza_name(pg["name"]) if "ぎょうざ" in pg["name"] else pg["name"]

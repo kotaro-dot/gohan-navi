@@ -28,6 +28,7 @@ def hn_fetch():
         s2 = BeautifulSoup(h, "html.parser")
         title = s2.title.get_text() if s2.title else ""
         name = re.sub(r"【[^】]*】", "", title.split("|")[0]).strip()
+        if re.search(r"にこはな|お子さま|キッズ", name): continue          # お子さま向け
         for x in s2(["script", "style"]): x.decompose()
         t = re.sub(r"\s+", " ", s2.get_text(" ", strip=True))
         img = next((urljoin(HN, i.get("src", "").split("?")[0]) for i in s2.select("img") if "kv-item" in i.get("src", "")), "")

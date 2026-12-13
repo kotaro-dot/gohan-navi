@@ -13,13 +13,15 @@ def ty_candidates(cat, name):
     if cat == "limited":
         if n.endswith("と藪そばセット"): cat = "tendon-yabusoba-set"
         elif n.endswith("天丼"): cat = "tendon"
-        elif "つけそば" in n: return [("", "てんや流カレーつけそば"), ("", "てんや流鴨つけそば")]
+        elif "つけそば" in n: return [("鴨", "てんや流鴨つけそば"), ("カレー", "てんや流カレーつけそば")]
     if cat == "tendon": return [("", n + "（みそ汁付き）")]
     if cat == "tendon-yabusoba-set":
         base = n.replace("と藪そばセット", "")
-        return [("冷", f"{base}(小)藪そばセット(冷)"), ("温", f"{base}(小)藪そばセット(温)")]
+        return [("冷", f"{base}(1人前)藪そばセット(冷)"), ("温", f"{base}(1人前)藪そばセット(温)")]   # Webの価格は1人前の天丼のセット
     if cat == "tenpura-yabusoba": return [("冷", n + "(冷)"), ("温", n + "(温)")]
     if cat == "teishoku": return [("", n + "（小鉢のしょうゆ除く）")]
+    if n == "みそ汁（単品）": return [("", "みそ汁")]
+    if n == "ごはん（単品）": return [("", "ごはん（普通盛り）")]
     return [("", n)]
 
 
@@ -53,7 +55,8 @@ def ty_fetch():
                 if not r: continue
                 found = True
                 role = ty_role(cat, name)
-                items.append({"id": "ty-" + re.sub(r"\W", "", href.split("/")[-1].replace(".html", "") or name) + (f"-{temp}" if temp else ""),
+                slug = [x for x in href.split("?")[0].replace(".html", "").split("/") if x][-1] + ("-set" if "setMenu" in href else "")
+                items.append({"id": f"ty-{slug}" + ({"冷": "-c", "温": "-h", "鴨": "-kamo", "カレー": "-curry"}.get(temp, "")),
                               "name": name, "displayName": name + (f"（{temp}）" if temp else ""), "size": None, "temp": temp or None,
                               "price": price, "kcal": r["kcal"], "p": r["p"], "f": r["f"], "c": r["c"], "salt": r.get("salt"), "fiber": None,
                               "cat": cat, "role": role,

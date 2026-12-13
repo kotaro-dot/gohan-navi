@@ -399,6 +399,30 @@
         logo: "https://www.kfc.co.jp/images/footer/kfc-logo.svg", logoFit: { scale: 0.9, x: 0, y: 0.83 },
         sub: "公式PDFの価格", items, sets: [] };
     }
+    if (C.tenya) {
+      // 価格・写真は公式の店内メニュー、栄養は公式PDF（店内用）。天丼・定食はみそ汁付き。藪そばは冷・温を別の商品
+      const items = C.tenya.items.map(i => ({ ...i, chain: "tenya", displayName: i.displayName || i.name }));
+      chains.tenya = { key: "tenya", name: C.tenya.name, short: "て", color: "#1d2f6f",
+        // 公式SVG（300×85、紋＋「てんや」の文字）
+        logo: "https://www.tenya.jp/assets/img/common/logo_tenya.svg", logoFit: { scale: 1.0, x: 0, y: 0 },
+        sub: "公式PDFの栄養", items, sets: [] };
+    }
+    if (C.hanamaru) {
+      // 価格・写真は公式の商品ページ、栄養は公式PDF（サイズごと）。うどん1杯＋天ぷら・おにぎり・ミニ丼
+      const items = C.hanamaru.items.map(i => ({ ...i, chain: "hanamaru", displayName: i.displayName || i.name }));
+      chains.hanamaru = { key: "hanamaru", name: C.hanamaru.name, short: "は", color: "#eb5c01",
+        // 公式SVG（412×507、花の絵の下に「はなまるうどん」の縦長ロゴ）
+        logo: "https://www.hanamaruudon.com/assets/img/shared/f-logo.svg", logoFit: { scale: 1.0, x: 0, y: 0 }, logoBg: "#ffffff",
+        sub: "サイズ別", items, sets: [] };
+    }
+    if (C.misterdonut) {
+      // 価格（イートイン）・写真は公式の商品一覧、栄養は公式PDF。飲茶（麺・チャーハン）・おかずパイ・ドーナツ・コーンスープ
+      const items = C.misterdonut.items.map(i => ({ ...i, chain: "misterdonut", displayName: i.displayName || i.name }));
+      chains.misterdonut = { key: "misterdonut", name: C.misterdonut.name, short: "ミ", color: "#e8382e",
+        // 公式PNG（260×160、絵と「Mister Donut」の文字が画像いっぱい）
+        logo: "https://www.misterdonut.jp/common_2022/images/logo.png", logoFit: { scale: 0.9, x: 0, y: 0 },
+        sub: "イートイン価格", items, sets: [] };
+    }
     if (C.doutor) {
       // ミラノサンド・ドック・ホットサンドなどのフードとデザート。モーニング・セットはドリンク（S）込みの価格で、朝だけ
       const items = C.doutor.items.map(i => ({ ...i, chain: "doutor", role: i.role === "主食" ? "メイン" : i.role, displayName: i.withDrink ? `${i.name}（ドリンク付き）` : i.name }));
@@ -432,6 +456,8 @@
       return true;
     }
     if (chain === "marugame") return meal !== "breakfast";
+    if (chain === "tenya" || chain === "hanamaru") return meal !== "breakfast";   // 朝の営業はほぼない
+    if (chain === "misterdonut") return meal !== "breakfast" || item.role !== "メイン";   // 朝は飲茶なし
     if (chain === "kfc") return meal !== "breakfast";        // 朝の営業はない   // 朝の営業はほぼない
     if (chain === "kura") {
       if (meal === "breakfast") return false;   // 朝は営業していない
@@ -461,6 +487,9 @@
       if (chainKey === "kfc") return [[{ roles: ["チキン", "サイド", "デザート"], min: 1, max: 2 }]];
       if (chainKey === "subway") return [[{ roles: ["サイド", "デザート", "汁物"], min: 1, max: 2 }]];
       if (chainKey === "marugame") return [[{ roles: ["サイド", "ごはん"], min: 1, max: 2 }]];
+      if (chainKey === "hanamaru") return [[{ roles: ["サイド", "ごはん"], min: 1, max: 2 }]];
+      if (chainKey === "tenya") return [[{ roles: ["サイド"], min: 1, max: 2 }]];
+      if (chainKey === "misterdonut") return [[{ roles: ["ドーナツ", "パイ"], min: 1, max: 2 }]];
       if (chainKey === "kura") return [[{ roles: ["寿司", "サイド", "デザート"], min: 1, max: 2 }]];
       if (chainKey === "hidakaya") return [[{ roles: ["サイド", "デザート"], min: 1, max: 2 }]];
       if (chainKey === "mos") return [[{ roles: ["サイド", "汁物", "デザート", "バーガー"], min: 1, max: 2 }]];
@@ -541,6 +570,20 @@
     if (chainKey === "marugame") return [
       // うどん1杯＋天ぷら0〜2＋おむすび・いなり・白ごはん（丼付きのセットには付けない）
       [{ roles: ["メイン"], min: 1, max: 1 }, { roles: ["サイド"], min: 0, max: 2 }, { roles: ["ごはん"], min: 0, max: 1, needNoRice: true }],
+    ];
+    if (chainKey === "hanamaru") return [
+      // うどん1杯＋天ぷら0〜2＋おにぎり・いなり・ライス・ミニ丼・カレー
+      [{ roles: ["メイン"], min: 1, max: 1 }, { roles: ["サイド"], min: 0, max: 2 }, { roles: ["ごはん"], min: 0, max: 1 }],
+    ];
+    if (chainKey === "misterdonut") return [
+      // 飲茶（麺・チャーハン）1つ＋おかずパイ・ドーナツ・コーンスープ
+      [{ roles: ["メイン"], min: 1, max: 1 }, { roles: ["パイ"], min: 0, max: 1 }, { roles: ["ドーナツ"], min: 0, max: 1 }, { roles: ["汁物"], min: 0, max: 1 }],
+      // おかずパイ1〜2つ＋ドーナツ0〜2＋コーンスープ（朝はこちら）
+      [{ roles: ["パイ"], min: 1, max: 2 }, { roles: ["ドーナツ"], min: 0, max: 2 }, { roles: ["汁物"], min: 0, max: 1 }],
+    ];
+    if (chainKey === "tenya") return [
+      // 天丼・定食・天ぷらと藪そば1つ＋天ぷらの追加・小鉢＋汁物（みそ汁付きには付けない）・ごはん（天丼・定食には付けない）
+      [{ roles: ["メイン"], min: 1, max: 1 }, { roles: ["サイド"], min: 0, max: 2 }, { roles: ["汁物"], min: 0, max: 1 }, { roles: ["ごはん"], min: 0, max: 1, needNoRice: true }],
     ];
     if (chainKey === "subway") return [
       // サンド（またはサラダ）1つ＋ポテト・スープ・クッキー
@@ -782,7 +825,7 @@
   // 薬味・追加料金の品・ルーだけの商品は1品として出さない
   const RX_CONDIMENT = /^(刻み|トッピング用)|刻み(青|白)?ねぎ|ホイップクリーム|エクストラショット|シロップ|ルーのみ|^カレールー$|^\+/;
   // ごはんのお供：白いごはん（定食・朝食・ご飯単品）があるときだけ付ける。丼・麺・カレーや、ごはんのない間食には付けない
-  const RX_RICE_FRIEND = /^(納豆|とろろ|国産とろろ|国産大和芋のとろろ|とろろオクラ|明太子|大戸屋節|大戸屋節と黄身のごはんがけセット|しそひじき|なめ茸|なめ茸おろし|角切山椒昆布|ウマだしねば|牛しぐれ煮|長野の味 なめ茸|鶏そぼろ|かつお節オクラ|のり|焼のり|ふりかけ|ふりかけ|旨だれキムチ納豆|まぐろユッケ|【だし茶漬用】ほぐし鮭小鉢|鮭フレーク|お新香|浅漬けお新香|おしんこ|京風つけもの|漬物)$/;
+  const RX_RICE_FRIEND = /^(納豆|とろろ|国産とろろ|国産大和芋のとろろ|とろろオクラ|明太子|大戸屋節|大戸屋節と黄身のごはんがけセット|しそひじき|なめ茸|なめ茸おろし|角切山椒昆布|ウマだしねば|牛しぐれ煮|長野の味 なめ茸|鶏そぼろ|かつお節オクラ|のり|焼のり|ふりかけ|ふりかけ|旨だれキムチ納豆|まぐろユッケ|【だし茶漬用】ほぐし鮭小鉢|鮭フレーク|お新香|浅漬けお新香|おしんこ|京風つけもの|漬物|塩辛|広島菜)$/;
   // 卵：白いごはんか、丼・牛めし（のせて食べる）があるときだけ
   const RX_EGG = /^(生玉子|生たまご|たまご|玉子|卵|こだわり卵|きみだま|やみつき玉子|半熟玉子|半熟たまご|おんたま|温たま|こだわり温たま|ねぎ玉子|ネギたま|ねぎたま)$/;
   const coreName = n => (n || "").normalize("NFKC")
@@ -843,6 +886,8 @@
     }
     const plain = hasPlainRice(items);
     if (friends.length && !plain) return false;
+    // うどん屋の卵（生たまご・半熟たまご）はうどんに乗せるもの：うどんがあるときだけ
+    if (eggs.length && (chainKey === "hanamaru" || chainKey === "marugame")) return items.some(i => i.role === "メイン");
     if (eggs.length && !plain && !hasDon(items)) return false;
     return true;
   }

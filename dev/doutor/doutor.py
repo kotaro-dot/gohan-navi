@@ -39,7 +39,6 @@ def dt_nutrition():
 
 def dt_role(cat, name):
     if cat == "sweets": return "デザート"
-    if cat == "toast": return "主食"
     return "メイン"
 
 

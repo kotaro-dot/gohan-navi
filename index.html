@@ -473,7 +473,7 @@ header.bar h1{font-size:18px;line-height:1.4;margin:0;flex:1;min-width:0;white-s
     }
     if (C.doutor) {
       // ミラノサンド・ドック・ホットサンドなどのフードとデザート。モーニング・セットはドリンク（S）込みの価格で、朝だけ
-      const items = C.doutor.items.map(i => ({ ...i, chain: "doutor", displayName: i.withDrink ? `${i.name}（ドリンク付き）` : i.name }));
+      const items = C.doutor.items.map(i => ({ ...i, chain: "doutor", role: i.role === "主食" ? "メイン" : i.role, displayName: i.withDrink ? `${i.name}（ドリンク付き）` : i.name }));
       chains.doutor = { key: "doutor", name: C.doutor.name, short: "ド", color: "#1a1a1a",
         // 公式の ogp.png（1200×630）の真ん中に540×140のロゴ。拡大して見やすく
         logo: "https://www.doutor.co.jp/dcs/common/images/ogp.png", logoFit: { scale: 1.9, x: 0, y: 0 }, sub: "フード", items, sets: [] };
@@ -521,7 +521,7 @@ header.bar h1{font-size:18px;line-height:1.4;margin:0;flex:1;min-width:0;white-s
       if (chainKey === "saizeriya") return [[{ roles: ["副菜", "汁物", "デザート", "主食"], min: 1, max: 2 }]];
       if (chainKey === "matsuya" || chainKey === "matsunoya") return [[{ roles: ["サイド", "汁物", "デザート"], min: 1, max: 2 }]];
       if (chainKey === "ringerhut") return [[{ roles: ["サイド", "デザート"], min: 1, max: 2 }]];
-      if (chainKey === "doutor") return [[{ roles: ["メイン", "主食", "デザート"], min: 1, max: 1 }]];
+      if (chainKey === "doutor") return [[{ roles: ["メイン", "デザート"], min: 1, max: 1 }]];
       if (chainKey === "mos") return [[{ roles: ["サイド", "汁物", "デザート", "バーガー"], min: 1, max: 2 }]];
       if (chainKey === "hottomotto") return [[{ roles: ["サイド", "汁物", "デザート"], min: 1, max: 2 }]];
       if (chainKey === "nakau" || chainKey === "yoshinoya" || chainKey === "yayoiken" || chainKey === "ootoya") return [[{ roles: ["サイド", "汁物", "デザート"], min: 1, max: 2 }]];
@@ -588,8 +588,8 @@ header.bar h1{font-size:18px;line-height:1.4;margin:0;flex:1;min-width:0;white-s
       [{ roles: ["メイン"], min: 1, max: 1 }, { roles: ["サイド"], min: 0, max: 2 }, { roles: ["ごはん"], min: 0, max: 1, needNoRice: true }, ...dessert],
     ];
     if (chainKey === "doutor") return [
-      // サンド・ドック1〜2つ（＋トースト）＋デザート
-      [{ roles: ["メイン"], min: 1, max: 2 }, { roles: ["主食"], min: 0, max: 1 }, ...dessert],
+      // サンド・ドック・トースト1〜2つ＋デザート
+      [{ roles: ["メイン"], min: 1, max: 2 }, ...dessert],
     ];
     if (chainKey === "hottomotto") return [
       // お弁当（ごはん付き）かおかずのみ＋白ごはん。カップスープ・サイドを足せる

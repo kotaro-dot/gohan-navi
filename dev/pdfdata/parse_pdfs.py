@@ -56,6 +56,35 @@ def parse_simple(path, ncols, order, name_min_x=0, skip=(), alt=None):
     return out
 
 
+def parse_ohsho(path):
+    """大阪王将：「商品名 … カロリー 食塩」。左端の縦書きの分類（x<40）は使わない"""
+    out = []
+    for pi, top, words in lines_of(path):
+        ws = [(x, t) for x, t in words if x >= 40 and t not in ("●", "△")]
+        if len(ws) < 3: continue
+        if not (re.fullmatch(r"\d+", ws[-2][1]) and re.fullmatch(r"\d+\.\d", ws[-1][1])): continue
+        name = "".join(t for x, t in ws[:-2])
+        if not name or re.fullmatch(r"[\x20-\x7e]+", name): continue
+        out.append({"name": name, "page": pi + 1, "kcal": float(ws[-2][1]), "salt": float(ws[-1][1])})
+    return out
+
+
+def parse_hamasushi(path):
+    """はま寿司：「分類（x<85、何行かに1回だけ）｜商品名（x≈89）｜熱量（x≈265〜280）｜アレルゲン」"""
+    out, cat = [], ""
+    for pi, top, words in lines_of(path):
+        left = "".join(t for x, t in words if x < 85)
+        names = [(x, t) for x, t in words if 85 <= x < 255]
+        kc = [t for x, t in words if 255 <= x < 285 and re.fullmatch(r"\d+", t)]
+        if left and not re.search(r"分類", left):
+            cat = left if not cat.endswith("…") else cat
+        if not names or not kc: continue
+        name = "".join(t for x, t in names)
+        if "商品名" in name: continue
+        out.append({"name": name, "page": pi + 1, "cat": cat, "kcal": float(kc[0])})
+    return out
+
+
 def parse_hanamaru(path):
     """はなまるうどん：サイズ（小・中・大）の行が並び、商品名はその間の行にある"""
     out, block, pending = [], [], []
@@ -98,6 +127,10 @@ if __name__ == "__main__":
         rows = parse_simple(path, 7, ("kcal", "p", "f", "c", "_", "fiber", "salt"), alt=(6, ("kcal", "p", "f", "c", "fiber", "salt")))
     elif chain == "tenya":
         rows = parse_simple(path, 5, ("kcal", "p", "f", "c", "salt"))
+    elif chain == "ohsho":
+        rows = parse_ohsho(path)
+    elif chain == "hamasushi":
+        rows = parse_hamasushi(path)
     elif chain == "kfc":
         rows = parse_simple(path, 6, ("g", "kcal", "p", "f", "c", "_"))
     for r in rows: r["key"] = norm(r["name"])

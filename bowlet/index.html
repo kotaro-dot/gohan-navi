@@ -643,6 +643,14 @@ a{color:var(--green)}
         logo: "https://www.misterdonut.jp/common_2022/images/logo.png", logoFit: { scale: 0.9, x: 0, y: 0 },
         sub: "イートイン価格", items, sets: [] };
     }
+    if (C.ohsho) {
+      // 価格は店舗ごと（調布店のメニューの控え）、カロリーは公式PDF、PFCは材料からの推定
+      const items = C.ohsho.items.map(i => ({ ...i, chain: "ohsho", displayName: i.displayName || i.name, role: i.p == null ? "推定なし" : i.role }));
+      chains.ohsho = { key: "ohsho", name: C.ohsho.name, short: "王", color: "#d7000f",
+        // 公式PNG（923×192、横長の「大阪王将」ロゴ）
+        logo: "https://www.osaka-ohsho.com/assets/images/common/logo.png", logoFit: { scale: 1.0, x: 0, y: 0 },
+        sub: "PFCは推定値・調布店の価格", pfcEstimated: true, items, sets: [] };
+    }
     if (C.doutor) {
       // ミラノサンド・ドック・ホットサンドなどのフードとデザート。モーニング・セットはドリンク（S）込みの価格で、朝だけ
       const items = C.doutor.items.map(i => ({ ...i, chain: "doutor", role: i.role === "主食" ? "メイン" : i.role, displayName: i.withDrink ? `${i.name}（ドリンク付き）` : i.name }));
@@ -676,6 +684,7 @@ a{color:var(--green)}
       return true;
     }
     if (chain === "marugame") return meal !== "breakfast";
+    if (chain === "ohsho") return meal !== "breakfast";
     if (chain === "tenya" || chain === "hanamaru") return meal !== "breakfast";   // 朝の営業はほぼない
     if (chain === "misterdonut") return meal !== "breakfast" || item.role !== "メイン";   // 朝は飲茶なし
     if (chain === "kfc") return meal !== "breakfast";        // 朝の営業はない   // 朝の営業はほぼない
@@ -710,6 +719,7 @@ a{color:var(--green)}
       if (chainKey === "hanamaru") return [[{ roles: ["サイド", "ごはん"], min: 1, max: 2 }]];
       if (chainKey === "tenya") return [[{ roles: ["サイド"], min: 1, max: 2 }]];
       if (chainKey === "misterdonut") return [[{ roles: ["ドーナツ", "パイ"], min: 1, max: 2 }]];
+      if (chainKey === "ohsho") return [[{ roles: ["餃子", "サイド", "デザート"], min: 1, max: 2 }]];
       if (chainKey === "kura") return [[{ roles: ["寿司", "サイド", "デザート"], min: 1, max: 2 }]];
       if (chainKey === "hidakaya") return [[{ roles: ["サイド", "デザート"], min: 1, max: 2 }]];
       if (chainKey === "mos") return [[{ roles: ["サイド", "汁物", "デザート", "バーガー"], min: 1, max: 2 }]];
@@ -794,6 +804,14 @@ a{color:var(--green)}
     if (chainKey === "hanamaru") return [
       // うどん1杯＋天ぷら0〜2＋おにぎり・いなり・ライス・ミニ丼・カレー
       [{ roles: ["メイン"], min: 1, max: 1 }, { roles: ["サイド"], min: 0, max: 2 }, { roles: ["ごはん"], min: 0, max: 1 }],
+    ];
+    if (chainKey === "ohsho") return [
+      // 炒飯・天津飯・ラーメンなど1つ＋餃子・春巻きなど
+      [{ roles: ["メイン"], min: 1, max: 1 }, { roles: ["餃子"], min: 0, max: 1 }, { roles: ["サイド"], min: 0, max: 1 }, ...dessert],
+      // おかず（炒め物・揚げ物）＋ごはん（定食のように）＋餃子
+      [{ roles: ["おかず"], min: 1, max: 1 }, { roles: ["ごはん"], min: 1, max: 1 }, { roles: ["餃子"], min: 0, max: 1 }, ...dessert],
+      // 餃子定食のように：餃子1〜2皿＋ごはん
+      [{ roles: ["餃子"], min: 1, max: 2 }, { roles: ["ごはん"], min: 1, max: 1 }, { roles: ["サイド"], min: 0, max: 1 }],
     ];
     if (chainKey === "misterdonut") return [
       // 飲茶（麺・チャーハン）1つ＋おかずパイ・ドーナツ・コーンスープ
@@ -1242,8 +1260,8 @@ const store = {
 };
 
 /* ---------- 定数 ---------- */
-const SHORT = { seven:'セブン', lawson:'ローソン', mcd:'マック', sukiya:'すき家', saizeriya:'サイゼ', matsuya:'松屋', mos:'モス', hottomotto:'ほっともっと', nakau:'なか卯', yoshinoya:'吉野家', coco:'ココイチ', yayoiken:'やよい軒', ootoya:'大戸屋', matsunoya:'松のや', ringerhut:'リンガーハット', doutor:'ドトール', hidakaya:'日高屋', kura:'くら寿司', marugame:'丸亀製麺', subway:'サブウェイ', kfc:'ケンタッキー', tenya:'てんや', hanamaru:'はなまる', misterdonut:'ミスド' };
-const ALIAS = { seven:'セブン せぶん 7 イレブン コンビニ', lawson:'ローソン ろーそん lawson コンビニ', saizeriya:'サイゼリヤ サイゼリア さいぜりや サイゼ ファミレス イタリアン', mcd:'マック マクド まっく mcdonald ハンバーガー', sukiya:'すきや スキヤ 牛丼', matsuya:'まつや マツヤ 牛めし 牛丼 定食 カレー', mos:'もす モス もすばーがー モスバーガー mos ハンバーガー', hottomotto:'ほっともっと ホットモット ほっと hotto 弁当 お弁当', nakau:'なかう ナカウ なか卯 親子丼 うどん 丼', yoshinoya:'よしのや ヨシノヤ 吉野家 牛丼 定食', coco:'ここいち ココイチ coco 壱番屋 カレー', yayoiken:'やよいけん ヤヨイケン やよい軒 定食', ootoya:'おおとや オオトヤ 大戸屋 定食', matsunoya:'まつのや マツノヤ 松のや とんかつ かつ', ringerhut:'りんがーはっと リンガー ちゃんぽん 皿うどん ぎょうざ', doutor:'どとーる ドトール doutor カフェ ミラノサンド', hidakaya:'ひだかや ヒダカヤ 日高屋 中華 ラーメン 餃子 定食', kura:'くらずし クラ くら寿司 くら 寿司 すし 回転寿司', marugame:'まるがめ マルガメ 丸亀 丸亀製麺 うどん 天ぷら', subway:'さぶうぇい サブウェイ subway サンド サンドイッチ サラダ', tenya:'てんや テンヤ 天丼 天ぷら 藪そば そば', misterdonut:'みすど ミスド ミスタードーナツ misterdonut ドーナツ 飲茶 パイ', hanamaru:'はなまる ハナマル はなまるうどん うどん 天ぷら', kfc:'けんたっきー ケンタッキー ケンタ kfc フライドチキン チキン' };
+const SHORT = { seven:'セブン', lawson:'ローソン', mcd:'マック', sukiya:'すき家', saizeriya:'サイゼ', matsuya:'松屋', mos:'モス', hottomotto:'ほっともっと', nakau:'なか卯', yoshinoya:'吉野家', coco:'ココイチ', yayoiken:'やよい軒', ootoya:'大戸屋', matsunoya:'松のや', ringerhut:'リンガーハット', doutor:'ドトール', hidakaya:'日高屋', kura:'くら寿司', marugame:'丸亀製麺', subway:'サブウェイ', kfc:'ケンタッキー', tenya:'てんや', hanamaru:'はなまる', misterdonut:'ミスド', ohsho:'大阪王将' };
+const ALIAS = { seven:'セブン せぶん 7 イレブン コンビニ', lawson:'ローソン ろーそん lawson コンビニ', saizeriya:'サイゼリヤ サイゼリア さいぜりや サイゼ ファミレス イタリアン', mcd:'マック マクド まっく mcdonald ハンバーガー', sukiya:'すきや スキヤ 牛丼', matsuya:'まつや マツヤ 牛めし 牛丼 定食 カレー', mos:'もす モス もすばーがー モスバーガー mos ハンバーガー', hottomotto:'ほっともっと ホットモット ほっと hotto 弁当 お弁当', nakau:'なかう ナカウ なか卯 親子丼 うどん 丼', yoshinoya:'よしのや ヨシノヤ 吉野家 牛丼 定食', coco:'ここいち ココイチ coco 壱番屋 カレー', yayoiken:'やよいけん ヤヨイケン やよい軒 定食', ootoya:'おおとや オオトヤ 大戸屋 定食', matsunoya:'まつのや マツノヤ 松のや とんかつ かつ', ringerhut:'りんがーはっと リンガー ちゃんぽん 皿うどん ぎょうざ', doutor:'どとーる ドトール doutor カフェ ミラノサンド', hidakaya:'ひだかや ヒダカヤ 日高屋 中華 ラーメン 餃子 定食', kura:'くらずし クラ くら寿司 くら 寿司 すし 回転寿司', marugame:'まるがめ マルガメ 丸亀 丸亀製麺 うどん 天ぷら', subway:'さぶうぇい サブウェイ subway サンド サンドイッチ サラダ', tenya:'てんや テンヤ 天丼 天ぷら 藪そば そば', ohsho:'おおさかおうしょう 大阪王将 王将 中華 餃子 ぎょうざ 炒飯 チャーハン', misterdonut:'みすど ミスド ミスタードーナツ misterdonut ドーナツ 飲茶 パイ', hanamaru:'はなまる ハナマル はなまるうどん うどん 天ぷら', kfc:'けんたっきー ケンタッキー ケンタ kfc フライドチキン チキン' };
 const GOALS = { lose:{label:'減量', desc:'カロリー控えめ・たんぱく質しっかり'}, keep:{label:'維持', desc:'今の体重をキープ'}, gain:{label:'増量', desc:'カロリー多め・しっかり食べる'} };
 const ACTS = { low:'低め', mid:'ふつう', high:'高め' };
 const MEAL_KEYS = ['breakfast','lunch','dinner','snack','late'];
@@ -1359,6 +1377,11 @@ const MOODS = {
   hanamaru: [
     { k:'hot', label:'温かいうどん', test:i => i.role === 'メイン' && !/ぶっかけ|ざる|サラダうどん|おろししょうゆ/.test(i.name) },
     { k:'cold', label:'ぶっかけ・ざる', test:i => /ぶっかけ|ざる|サラダうどん|おろししょうゆ/.test(i.name) },
+  ],
+  ohsho: [
+    { k:'rice', label:'炒飯・飯もの', test:i => i.role === 'メイン' && /飯|丼|オムライス/.test(i.name) },
+    { k:'noodle', label:'麺', test:i => i.role === 'メイン' && /麺|ラーメン|そば/.test(i.name) },
+    { k:'okazu', label:'おかず＋ごはん', test:i => i.role === 'おかず' },
   ],
   misterdonut: [
     { k:'yamucha', label:'飲茶', test:i => i.role === 'メイン' },

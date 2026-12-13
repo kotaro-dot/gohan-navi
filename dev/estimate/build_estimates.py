@@ -8,7 +8,7 @@ from estimate import parse, nutrition, solve
 import recipes
 T = load_table(os.path.join(D, "seibun.json"))
 out = {}
-for chain, book in (("saizeriya", recipes.SAIZERIYA), ("hidakaya", recipes.HIDAKAYA)):
+for chain, book in (("saizeriya", recipes.SAIZERIYA), ("hidakaya", recipes.HIDAKAYA), ("ohsho", recipes.OHSHO)):
     out[chain] = {}
     for name in book:
         t, miss = nutrition(parse(book, name), T)

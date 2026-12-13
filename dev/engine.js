@@ -423,6 +423,14 @@
         logo: "https://www.misterdonut.jp/common_2022/images/logo.png", logoFit: { scale: 0.9, x: 0, y: 0 },
         sub: "イートイン価格", items, sets: [] };
     }
+    if (C.ohsho) {
+      // 価格は店舗ごと（調布店のメニューの控え）、カロリーは公式PDF、PFCは材料からの推定
+      const items = C.ohsho.items.map(i => ({ ...i, chain: "ohsho", displayName: i.displayName || i.name, role: i.p == null ? "推定なし" : i.role }));
+      chains.ohsho = { key: "ohsho", name: C.ohsho.name, short: "王", color: "#d7000f",
+        // 公式PNG（923×192、横長の「大阪王将」ロゴ）
+        logo: "https://www.osaka-ohsho.com/assets/images/common/logo.png", logoFit: { scale: 1.0, x: 0, y: 0 },
+        sub: "PFCは推定値・調布店の価格", pfcEstimated: true, items, sets: [] };
+    }
     if (C.doutor) {
       // ミラノサンド・ドック・ホットサンドなどのフードとデザート。モーニング・セットはドリンク（S）込みの価格で、朝だけ
       const items = C.doutor.items.map(i => ({ ...i, chain: "doutor", role: i.role === "主食" ? "メイン" : i.role, displayName: i.withDrink ? `${i.name}（ドリンク付き）` : i.name }));
@@ -456,6 +464,7 @@
       return true;
     }
     if (chain === "marugame") return meal !== "breakfast";
+    if (chain === "ohsho") return meal !== "breakfast";
     if (chain === "tenya" || chain === "hanamaru") return meal !== "breakfast";   // 朝の営業はほぼない
     if (chain === "misterdonut") return meal !== "breakfast" || item.role !== "メイン";   // 朝は飲茶なし
     if (chain === "kfc") return meal !== "breakfast";        // 朝の営業はない   // 朝の営業はほぼない
@@ -490,6 +499,7 @@
       if (chainKey === "hanamaru") return [[{ roles: ["サイド", "ごはん"], min: 1, max: 2 }]];
       if (chainKey === "tenya") return [[{ roles: ["サイド"], min: 1, max: 2 }]];
       if (chainKey === "misterdonut") return [[{ roles: ["ドーナツ", "パイ"], min: 1, max: 2 }]];
+      if (chainKey === "ohsho") return [[{ roles: ["餃子", "サイド", "デザート"], min: 1, max: 2 }]];
       if (chainKey === "kura") return [[{ roles: ["寿司", "サイド", "デザート"], min: 1, max: 2 }]];
       if (chainKey === "hidakaya") return [[{ roles: ["サイド", "デザート"], min: 1, max: 2 }]];
       if (chainKey === "mos") return [[{ roles: ["サイド", "汁物", "デザート", "バーガー"], min: 1, max: 2 }]];
@@ -574,6 +584,14 @@
     if (chainKey === "hanamaru") return [
       // うどん1杯＋天ぷら0〜2＋おにぎり・いなり・ライス・ミニ丼・カレー
       [{ roles: ["メイン"], min: 1, max: 1 }, { roles: ["サイド"], min: 0, max: 2 }, { roles: ["ごはん"], min: 0, max: 1 }],
+    ];
+    if (chainKey === "ohsho") return [
+      // 炒飯・天津飯・ラーメンなど1つ＋餃子・春巻きなど
+      [{ roles: ["メイン"], min: 1, max: 1 }, { roles: ["餃子"], min: 0, max: 1 }, { roles: ["サイド"], min: 0, max: 1 }, ...dessert],
+      // おかず（炒め物・揚げ物）＋ごはん（定食のように）＋餃子
+      [{ roles: ["おかず"], min: 1, max: 1 }, { roles: ["ごはん"], min: 1, max: 1 }, { roles: ["餃子"], min: 0, max: 1 }, ...dessert],
+      // 餃子定食のように：餃子1〜2皿＋ごはん
+      [{ roles: ["餃子"], min: 1, max: 2 }, { roles: ["ごはん"], min: 1, max: 1 }, { roles: ["サイド"], min: 0, max: 1 }],
     ];
     if (chainKey === "misterdonut") return [
       // 飲茶（麺・チャーハン）1つ＋おかずパイ・ドーナツ・コーンスープ

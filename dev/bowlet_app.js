@@ -15,8 +15,8 @@ const store = {
 };
 
 /* ---------- 定数 ---------- */
-const SHORT = { seven:'セブン', lawson:'ローソン', mcd:'マック', sukiya:'すき家', saizeriya:'サイゼ', matsuya:'松屋', mos:'モス', hottomotto:'ほっともっと', nakau:'なか卯', yoshinoya:'吉野家', coco:'ココイチ', yayoiken:'やよい軒', ootoya:'大戸屋', matsunoya:'松のや', ringerhut:'リンガーハット', doutor:'ドトール', hidakaya:'日高屋' };
-const ALIAS = { seven:'セブン せぶん 7 イレブン コンビニ', lawson:'ローソン ろーそん lawson コンビニ', saizeriya:'サイゼリヤ サイゼリア さいぜりや サイゼ ファミレス イタリアン', mcd:'マック マクド まっく mcdonald ハンバーガー', sukiya:'すきや スキヤ 牛丼', matsuya:'まつや マツヤ 牛めし 牛丼 定食 カレー', mos:'もす モス もすばーがー モスバーガー mos ハンバーガー', hottomotto:'ほっともっと ホットモット ほっと hotto 弁当 お弁当', nakau:'なかう ナカウ なか卯 親子丼 うどん 丼', yoshinoya:'よしのや ヨシノヤ 吉野家 牛丼 定食', coco:'ここいち ココイチ coco 壱番屋 カレー', yayoiken:'やよいけん ヤヨイケン やよい軒 定食', ootoya:'おおとや オオトヤ 大戸屋 定食', matsunoya:'まつのや マツノヤ 松のや とんかつ かつ', ringerhut:'りんがーはっと リンガー ちゃんぽん 皿うどん ぎょうざ', doutor:'どとーる ドトール doutor カフェ ミラノサンド', hidakaya:'ひだかや ヒダカヤ 日高屋 中華 ラーメン 餃子 定食' };
+const SHORT = { seven:'セブン', lawson:'ローソン', mcd:'マック', sukiya:'すき家', saizeriya:'サイゼ', matsuya:'松屋', mos:'モス', hottomotto:'ほっともっと', nakau:'なか卯', yoshinoya:'吉野家', coco:'ココイチ', yayoiken:'やよい軒', ootoya:'大戸屋', matsunoya:'松のや', ringerhut:'リンガーハット', doutor:'ドトール', hidakaya:'日高屋', kura:'くら寿司' };
+const ALIAS = { seven:'セブン せぶん 7 イレブン コンビニ', lawson:'ローソン ろーそん lawson コンビニ', saizeriya:'サイゼリヤ サイゼリア さいぜりや サイゼ ファミレス イタリアン', mcd:'マック マクド まっく mcdonald ハンバーガー', sukiya:'すきや スキヤ 牛丼', matsuya:'まつや マツヤ 牛めし 牛丼 定食 カレー', mos:'もす モス もすばーがー モスバーガー mos ハンバーガー', hottomotto:'ほっともっと ホットモット ほっと hotto 弁当 お弁当', nakau:'なかう ナカウ なか卯 親子丼 うどん 丼', yoshinoya:'よしのや ヨシノヤ 吉野家 牛丼 定食', coco:'ここいち ココイチ coco 壱番屋 カレー', yayoiken:'やよいけん ヤヨイケン やよい軒 定食', ootoya:'おおとや オオトヤ 大戸屋 定食', matsunoya:'まつのや マツノヤ 松のや とんかつ かつ', ringerhut:'りんがーはっと リンガー ちゃんぽん 皿うどん ぎょうざ', doutor:'どとーる ドトール doutor カフェ ミラノサンド', hidakaya:'ひだかや ヒダカヤ 日高屋 中華 ラーメン 餃子 定食', kura:'くらずし クラ くら寿司 くら 寿司 すし 回転寿司' };
 const GOALS = { lose:{label:'減量', desc:'カロリー控えめ・たんぱく質しっかり'}, keep:{label:'維持', desc:'今の体重をキープ'}, gain:{label:'増量', desc:'カロリー多め・しっかり食べる'} };
 const ACTS = { low:'低め', mid:'ふつう', high:'高め' };
 const MEAL_KEYS = ['breakfast','lunch','dinner','snack','late'];
@@ -114,6 +114,11 @@ const MOODS = {
     { k:'sara', label:'皿うどん', test:i => /皿うどん/.test(i.name) },
     { k:'gyoza', label:'ぎょうざ定食', test:i => /定食/.test(i.name) },
     { k:'light', label:'麺少なめ・軽め', test:i => /麺少なめ|スモール/.test((i.size || '') + i.name) || i.kcal < 500 },
+  ],
+  kura: [
+    { k:'nigiri', label:'にぎり', test:i => i.cat === 'nigiri' || i.cat === 'ikkan' },
+    { k:'gunkan', label:'軍艦・巻物', test:i => i.cat === 'gunkan' },
+    { k:'lunch', label:'ランチ丼', test:i => i.role === '丼' },
   ],
   hidakaya: [
     { k:'ramen', label:'ラーメン', test:i => i.cat === 'ramen' },

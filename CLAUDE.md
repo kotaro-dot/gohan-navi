@@ -3,18 +3,18 @@
 ## 構成
 - `index.html` は **生成物**。編集するのは `dev/src.html`（画面）と `dev/engine.js`（提案エンジン）で、`python3 dev/build.py` で作り直す
 - `food_data.json` は `tools/meal_data_fetch.ipynb`（Google Colab）で作る。**ノートブック本体が正**（`dev/build_notebook.py` は初版の生成スクリプトで、以降の追加はノートブックを直接編集している）
-- ローソンの取得処理：`dev/lawson/lawson.py`、サイゼリヤ：`dev/saizeriya/saizeriya.py`、松屋：`dev/matsuya/matsuya.py`、モス：`dev/mos/mos.py`、ほっともっと：`dev/hottomotto/hottomotto.py`、なか卯：`dev/nakau/nakau.py`、吉野家：`dev/yoshinoya/yoshinoya.py`（PDFの読み取りだけは `yoshinoya_pdf.py` にも）、ココイチ：`dev/coco/coco.py`、やよい軒：`dev/yayoiken/yayoiken.py`、大戸屋：`dev/ootoya/ootoya.py`、松のや：`dev/matsunoya/matsunoya.py`、リンガーハット：`dev/ringerhut/ringerhut.py`、ドトール：`dev/doutor/doutor.py`、日高屋：`dev/hidakaya/hidakaya.py`（ノートブックに同じコード）
+- ローソンの取得処理：`dev/lawson/lawson.py`、サイゼリヤ：`dev/saizeriya/saizeriya.py`、松屋：`dev/matsuya/matsuya.py`、モス：`dev/mos/mos.py`、ほっともっと：`dev/hottomotto/hottomotto.py`、なか卯：`dev/nakau/nakau.py`、吉野家：`dev/yoshinoya/yoshinoya.py`（PDFの読み取りだけは `yoshinoya_pdf.py` にも）、ココイチ：`dev/coco/coco.py`、やよい軒：`dev/yayoiken/yayoiken.py`、大戸屋：`dev/ootoya/ootoya.py`、松のや：`dev/matsunoya/matsunoya.py`、リンガーハット：`dev/ringerhut/ringerhut.py`、ドトール：`dev/doutor/doutor.py`、日高屋：`dev/hidakaya/hidakaya.py`、くら寿司：`dev/kura/kura.py`（ノートブックに同じコード）
 - ノートブックは「設定」セルの `UPDATE` に書いた店舗だけ取得し、ほかの店舗は公開中の `food_data.json` を引き継ぐ
 - すき家の栄養PDF読み取り：`dev/sukiya/parse_pdf.py`、Webの価格との結びつけ：`dev/sukiya/match.py`（ノートブックに同じコードが入っている）
 - 動作確認：`node dev/test.js`（提案結果をコンソールに出す）
 - **新UI「Bowlet」**：`bowlet/index.html` は**生成物**。編集するのは `dev/bowlet_head.html`（見た目・スプラッシュ）と `dev/bowlet_app.js`（画面と操作）で、`python3 dev/build.py` で engine.js と一緒に組み立てる（トップの index.html も同時に作られる）。データは `../food_data.json` を読む。流れは「お店を選ぶ（現行アプリと同じ検索バー＋ロゴタイル）→条件（食事の時間・予算）→提案→詳細→1品差し替え」。差し替え候補は engine.js の `swapCandidates()`。バランスのスコア（0〜100点）は engine.js の `balanceScore()`：カロリー・P・F・C・食物繊維に持ち点を配り（配点は目的で変わる `SCORE_W`）、目標からずれた分だけ減点。データがない項目は除いて100点に換算、予算は入れない。詳細画面に内訳を出し、提案の並び（`rankScore`）もこのスコアが主。`TODO(未確定)` は履歴。「今日の気分」（`MOODS`：お店ごとにメインを絞る条件 → engine の `mainFilter`）と「ほかの案を見る」（出したメインを engine の `excludeMains` で除く）あり。現行アプリの「必ず入れる」・ジュース等の設定・メニュー一覧はまだ移していない。写真のない商品は料理の種類の線画（`DISH`）を出す
 
-## 推定PFC（公式にPFCがないお店：サイゼリヤ・日高屋）
+## 推定PFC（公式にPFCがないお店：サイゼリヤ・日高屋・くら寿司）
 - `dev/estimate/recipes.py`：1品ずつの材料と量（g）の見積もり（Claudeが名前・公式写真・一般的な作り方から作成）。`@商品名` でほかのレシピを足せる（セット・盛合せ）
 - `dev/estimate/foods.py`：材料名→日本食品標準成分表（八訂）増補2023年の食品番号。成分表の値は `dev/estimate/seibun.json`（文部科学省のExcel 第2章から作成）
 - `python3 dev/estimate/build_estimates.py` で `pfc_estimates.json`（公開）を作る。ノートブックの共通セルの `load_estimates()` が読み、`est_apply()` で公式カロリーに合わせる：材料からのカロリーが公式より少なければ差を調理の油として脂質に足し、多ければ全体を縮める。差が35%を超えたら使わない（提案に出さない）
 - レシピを足した・直したら、公式カロリーとのずれを確かめる（2026-12-13時点で全品25%以内、中央値 サイゼ9%・日高屋12%）。新メニューはレシピを足すまで提案に出ない
-- カロリーだけ公式にあるお店（くら寿司など）も同じ方法で入れられる
+- 「~材料 g」は公式カロリーに合わせて量を逆算する材料（`solve()`、倍率0.4〜2.5を外れたら使わない）。くら寿司はシャリの量を決めてネタを逆算（にぎり2貫36g・一貫18g・軍艦2貫36g＋のり）、巻物はシャリを逆算。公式カロリーは公開中の food_data.json、なければ `kura_official_snapshot.json`
 
 ## 組み合わせの自然さ（engine.js の `naturalOk()`・`dupOk()`。提案と差し替えの両方に効く）
 - ごはんのお供（納豆・とろろ・明太子・のり・お新香 など `RX_RICE_FRIEND`）は白いごはん（定食・朝食・弁当・ご飯単品・みそ汁付きのおかず）があるときだけ、1つまで。丼・麺・カレー・間食には付けない
@@ -49,7 +49,8 @@
 - リンガーハット：栄養は公式の表（/quality/allergy-nutrition_value/、列はエネルギー・食塩・たんぱく質・脂質・炭水化物）。価格・写真は商品ページ（/menu/<カテゴリ>/<商品>/、写真は img/mainimage.jpg）。価格は東京23区などが「特別価格」で、ノートブックの `RH_ZONE`（初期値 special）で選ぶ。ふつうの量と「麺少なめ」（−80円、スモールは−100円）を1品ずつ。ページ名と表の名前が違うものは `RH_ALIAS`、ぎょうざ定食は「にんにくなし」の値。一部店舗のみ（〜店のみで販売・都心価格）と1ページ2商品（かき・しゅうまい）は除く。ロゴは /common_2017/img/logo.png（514×110）
 - ドトール：価格・写真はメニューの商品ページ（/dcs/menu/list/<カテゴリ>.html → /dcs/menu/detail/<id>.html、名前は span.pnam-jp、価格は「¥ 520」、写真は og:image の /product/file/<id>.jpg 690px）。栄養は公式の栄養サイト allergy.doutor.co.jp（robots で Allow）の /allergy_check/doutor_coffee_shop/search/?menu_category=2-2-（フード）・2-3-（デザート）→ /item/detail/<id>。名前は `dt_norm`（NFKC・空白と「・」と【店舗限定】を消す）でそろえる。モーニング・セットはドリンク付きの価格（`withDrink`）で朝だけ。ロゴは /dcs/common/images/ogp.png（1200×630、真ん中に540×140のロゴ）を scale 1.9
 - はま寿司：メニューページ（/menu/）に価格と写真、栄養はゼンショーのPDF（images.zensho.co.jp/materials/hama-sushi/allergen/allergen.pdf、すき家・なか卯と同じ会社）。PDFの中身はまだ見ていない（ブラウザで読めないのでアップロードしてもらう）。寿司は何皿も頼むので、組み合わせの型を新しく作る必要がある
-- 見送り（2026-12-13調査）：ガスト（すかいらーく）＝公式に栄養の掲載が見当たらず、アレルギーサイトの商品詳細は robots で禁止。くら寿司＝カロリーのみ。ミニストップ＝栄養はホットスナック・スイーツ・ドリンクのみ。てんや＝PDFあり（中身未確認、ブラウザでPDFを読めないので入れるならアップロードしてもらう）。かつや＝価格のみ（栄養なし、アレルギーPDFだけ）。スシロー＝アレルギー情報のみ。マイカリー食堂＝サイトの作りが松屋・松のやと違い、店舗数も少ないので後回し。餃子の王将＝栄養の掲載なし（アレルギーのみ）。オリジン弁当＝公式サイトのメニューが見つからず。スターバックス＝商品ページがJavaScriptで作られていて取得が難しい（robotsは許可）。ドトールの栄養サイトのパスタ・ドリアなどはメニューページにない（一部店舗のみ）ので入らない
+- 見送り（2026-12-13調査）：ガスト（すかいらーく）＝公式に栄養の掲載が見当たらず、アレルギーサイトの商品詳細は robots で禁止。ミニストップ＝栄養はホットスナック・スイーツ・ドリンクのみ。てんや＝PDFあり（中身未確認、ブラウザでPDFを読めないので入れるならアップロードしてもらう）。かつや＝価格のみ（栄養なし、アレルギーPDFだけ）。スシロー＝アレルギー情報のみ。マイカリー食堂＝サイトの作りが松屋・松のやと違い、店舗数も少ないので後回し。餃子の王将＝栄養の掲載なし（アレルギーのみ）。オリジン弁当＝公式サイトのメニューが見つからず。スターバックス＝商品ページがJavaScriptで作られていて取得が難しい（robotsは許可）。ドトールの栄養サイトのパスタ・ドリアなどはメニューページにない（一部店舗のみ）ので入らない
 - 日高屋：公式（hidakaya.hiday.co.jp/hits/ja/menu/1/list/<1 ラーメン・2 セット・3 定食・4 単品・5 おつまみ>.html → detail/<id>.html）に価格・写真（/hits/outimages/picture/<uuid>、alt が商品名）・カロリー・食塩。PFCは材料からの推定。取得は dev/hidakaya/hidakaya.py。一部店舗のみ・お子さまセットは除く。セット（ラーメン＋半チャーハン・餃子など）はメイン1品。枝豆・砂肝などお酒のつまみは夜だけ（engine の DRINK_SNACK）。ロゴは /img/ogp.png（448×336、白地にロゴ293×48、中心が少し左上なので x 0.56%・y 0.45% 戻す）
+- くら寿司：公式 /menu/ の .menu-item（クラス area1＝東日本）に名前・価格・カロリー・写真（data-src）。価格は「一皿110円〜店舗」（都心の一部は115〜145円〜でPDFのみ）。セクション menu02 にぎり・03 一貫・04 軍艦/巻物・07 サイド・08 デザート。飲み物・関東で出ない商品（提供エリア）・お子さま向けプレートは除く。役割：寿司・丼（平日ランチ、昼だけ）・麺・汁物・サイド・デザート。型は「寿司3〜7皿＋汁物・サイド・麺・デザート」と「ランチ丼＋寿司0〜2」。巻物（鉄火を含む）は1本まで、軍艦はにぎりの皿数まで（dupOk）。寿司屋なので納豆・たまごの決まりは使わない。朝は出さない。ロゴは公式SVG /common/images/logo.svg（656×480、中心どおり）
 - PDFのURL：はま寿司 images.zensho.co.jp/materials/hama-sushi/allergen/allergen.pdf、てんや（店内用）www.tenya.jp/product_infomation/upfiles/allergen-shop.pdf、ケンタッキー 栄養 www.kfc.co.jp/api/assets/food-info-nutrition・メニュー価格 www.kfc.co.jp/api/assets/menu-pdf-ja
 - ケンタッキー：公式の栄養PDFはあるが robots で自動取得が禁止。入れるならPDFを手動でアップロードしてもらう。デニーズ：2026-12時点で公式サイトに栄養の掲載が見当たらない

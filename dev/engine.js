@@ -364,6 +364,17 @@
         logo: "https://hidakaya.hiday.co.jp/img/ogp.png", logoFit: { scale: 1.4, x: 0.56, y: 0.45 }, logoBg: "#ffffff",
         sub: "PFCは推定値", pfcEstimated: true, items, sets: [] };
     }
+    if (C.kura) {
+      // 価格・カロリー・写真は公式（一皿110円〜店舗・東日本）。PFCは材料からの推定（ネタの量は公式カロリーから逆算）
+      // 丼セット（味噌汁付き）に汁物は重ねない。汁物は「重ねない」印（isMiso）を付ける
+      const items = C.kura.items.filter(i => !/なかよしプレート|お子さま/.test(i.name)).map(i => ({ ...i, chain: "kura", displayName: i.displayName || i.name,
+        role: i.p == null ? "推定なし" : i.role,
+        miso: i.role === "丼" && /味噌汁付/.test(i.name), isMiso: i.role === "汁物" }));
+      chains.kura = { key: "kura", name: C.kura.name, short: "く", color: "#1a1a1a",
+        // 公式のSVGロゴ（656×480、絵が画像いっぱい・中心どおり）
+        logo: "https://www.kurasushi.co.jp/common/images/logo.svg", logoFit: { scale: 0.86, x: 0, y: 0 },
+        sub: "PFCは推定値", pfcEstimated: true, items, sets: [] };
+    }
     if (C.doutor) {
       // ミラノサンド・ドック・ホットサンドなどのフードとデザート。モーニング・セットはドリンク（S）込みの価格で、朝だけ
       const items = C.doutor.items.map(i => ({ ...i, chain: "doutor", role: i.role === "主食" ? "メイン" : i.role, displayName: i.withDrink ? `${i.name}（ドリンク付き）` : i.name }));
@@ -396,6 +407,11 @@
       if (dp.includes("夕")) return meal === "dinner" || meal === "late" || meal === "snack";   // 15時から販売など
       return true;
     }
+    if (chain === "kura") {
+      if (meal === "breakfast") return false;   // 朝は営業していない
+      if (dp.includes("昼")) return meal === "lunch";
+      return true;
+    }
     if (chain === "hidakaya") return !(dp.includes("夜") && meal !== "dinner" && meal !== "late");   // お酒のつまみは夜だけ
     if (chain === "sukiya") {
       if (dp.includes("朝")) return meal === "breakfast";
@@ -416,6 +432,7 @@
       if (chainKey === "matsuya" || chainKey === "matsunoya") return [[{ roles: ["サイド", "汁物", "デザート"], min: 1, max: 2 }]];
       if (chainKey === "ringerhut") return [[{ roles: ["サイド", "デザート"], min: 1, max: 2 }]];
       if (chainKey === "doutor") return [[{ roles: ["メイン", "デザート"], min: 1, max: 1 }]];
+      if (chainKey === "kura") return [[{ roles: ["寿司", "サイド", "デザート"], min: 1, max: 2 }]];
       if (chainKey === "hidakaya") return [[{ roles: ["サイド", "デザート"], min: 1, max: 2 }]];
       if (chainKey === "mos") return [[{ roles: ["サイド", "汁物", "デザート", "バーガー"], min: 1, max: 2 }]];
       if (chainKey === "hottomotto") return [[{ roles: ["サイド", "汁物", "デザート"], min: 1, max: 2 }]];
@@ -485,6 +502,12 @@
     if (chainKey === "hidakaya") return [
       // ラーメン・セット・定食・炒飯・炒め物の単品1つ＋餃子・おつまみ。ごはんのないもの（ラーメン・炒め物の単品）にはライス・半チャーハンを足せる
       [{ roles: ["メイン"], min: 1, max: 1 }, { roles: ["サイド"], min: 0, max: 2 }, { roles: ["ごはん"], min: 0, max: 1, needNoRice: true }, ...dessert],
+    ];
+    if (chainKey === "kura") return [
+      // 寿司3〜7皿＋汁物・サイド・麺（らーめん・うどん）・デザート
+      [{ roles: ["寿司"], min: 3, max: 7 }, { roles: ["汁物"], min: 0, max: 1 }, { roles: ["サイド"], min: 0, max: 1 }, { roles: ["麺"], min: 0, max: 1 }, ...dessert],
+      // 平日ランチの丼（昼だけ）＋寿司を少し
+      [{ roles: ["丼"], min: 1, max: 1 }, { roles: ["寿司"], min: 0, max: 2 }, ...dessert],
     ];
     if (chainKey === "doutor") return [
       // サンド・ドック・トースト1〜2つ＋デザート
@@ -728,6 +751,12 @@
   const hasDon = items => items.some(i => i.role === "メイン" && /丼|めし|重$/.test(i.name || ""));
   function dupOk(items, c) {
     if (c.role === "飲み物" || c.role === "ごはん") return true;
+    // 寿司：巻物（手巻を含む）は1本まで、軍艦はにぎりの皿数まで（にぎり中心の自然な頼み方に）
+    if (c.chain === "kura" && c.role === "寿司") {
+      const sushi = items.filter(i => i.role === "寿司"), maki = i => /巻|鉄火/.test(i.name || "");
+      if (maki(c) && sushi.some(maki)) return false;
+      if (c.cat === "gunkan" && !maki(c) && sushi.filter(i => i.cat === "gunkan" && !maki(i)).length >= Math.max(1, sushi.filter(i => i.cat !== "gunkan").length)) return false;
+    }
     const cn = (c.name || "").normalize("NFKC").replace(/\s/g, ""), cc = coreName(c.name);
     return !items.some(i => {
       if (i.role === "飲み物" || i.role === "ごはん") return false;
@@ -750,8 +779,12 @@
     }
     if (chainKey === "seven" || chainKey === "lawson") return true;
     const plainName = i => (i.name || "").normalize("NFKC").replace(/[(（].*$/, "").replace(/^(単品|追加)\s*/, "").replace(/\s/g, "");
-    const friends = items.filter(i => i.role !== "メイン" && (RX_RICE_FRIEND.test(coreName(i.name)) || RX_RICE_FRIEND.test(plainName(i))));
-    const eggs = items.filter(i => i.role !== "メイン" && (RX_EGG.test(plainName(i)) || RX_EGG.test(coreName(i.name))));
+    // 寿司屋の「納豆」「たまご」は寿司なので、ごはんのお供・卵の決まりは使わない
+    const sushi = chainKey === "kura";
+    const friends = sushi ? [] : items.filter(i => i.role !== "メイン" && (RX_RICE_FRIEND.test(coreName(i.name)) || RX_RICE_FRIEND.test(plainName(i))));
+    const eggs = sushi ? [] : items.filter(i => i.role !== "メイン" && (RX_EGG.test(plainName(i)) || RX_EGG.test(coreName(i.name))));
+    // 汁物のある麺（らーめん・うどん）に味噌汁は重ねない
+    if (sushi && items.some(i => i.role === "麺") && items.some(i => i.role === "汁物")) return false;
     if (friends.length > 1 || eggs.length > 1) return false;
     // 卵入りのメイン（とろたま・月見・玉子かけ・目玉焼き など）に卵は足さない
     if (eggs.length && items.some(i => i.role === "メイン" && /玉|たま|卵|月見|エッグ/.test(i.name || ""))) return false;

@@ -3,7 +3,7 @@
 ## 構成
 - `index.html` は **生成物**。編集するのは `dev/src.html`（画面）と `dev/engine.js`（提案エンジン）で、`python3 dev/build.py` で作り直す
 - `food_data.json` は `tools/meal_data_fetch.ipynb`（Google Colab）で作る。**ノートブック本体が正**（`dev/build_notebook.py` は初版の生成スクリプトで、以降の追加はノートブックを直接編集している）
-- ローソンの取得処理：`dev/lawson/lawson.py`、サイゼリヤ：`dev/saizeriya/saizeriya.py`、松屋：`dev/matsuya/matsuya.py`、モス：`dev/mos/mos.py`、ほっともっと：`dev/hottomotto/hottomotto.py`、なか卯：`dev/nakau/nakau.py`、吉野家：`dev/yoshinoya/yoshinoya.py`（PDFの読み取りだけは `yoshinoya_pdf.py` にも）、ココイチ：`dev/coco/coco.py`、やよい軒：`dev/yayoiken/yayoiken.py`、大戸屋：`dev/ootoya/ootoya.py`、松のや：`dev/matsunoya/matsunoya.py`（ノートブックに同じコード）
+- ローソンの取得処理：`dev/lawson/lawson.py`、サイゼリヤ：`dev/saizeriya/saizeriya.py`、松屋：`dev/matsuya/matsuya.py`、モス：`dev/mos/mos.py`、ほっともっと：`dev/hottomotto/hottomotto.py`、なか卯：`dev/nakau/nakau.py`、吉野家：`dev/yoshinoya/yoshinoya.py`（PDFの読み取りだけは `yoshinoya_pdf.py` にも）、ココイチ：`dev/coco/coco.py`、やよい軒：`dev/yayoiken/yayoiken.py`、大戸屋：`dev/ootoya/ootoya.py`、松のや：`dev/matsunoya/matsunoya.py`、リンガーハット：`dev/ringerhut/ringerhut.py`（ノートブックに同じコード）
 - ノートブックは「設定」セルの `UPDATE` に書いた店舗だけ取得し、ほかの店舗は公開中の `food_data.json` を引き継ぐ
 - すき家の栄養PDF読み取り：`dev/sukiya/parse_pdf.py`、Webの価格との結びつけ：`dev/sukiya/match.py`（ノートブックに同じコードが入っている）
 - 動作確認：`node dev/test.js`（提案結果をコンソールに出す）
@@ -39,5 +39,6 @@
 - やよい軒：ほっともっとと同じ会社でサイトの作りも近い。メニュー一覧（/menu_list/index/<都道府県番号>、ノートブックの `YK_PREF`）→商品ページ（/menu_list/view/<都道府県>/<id>）に税込価格（.c-page-sub__menu-detail-price-num）・栄養（#nutrition の1つ目のタブ＝白米。項目名に「⽩」などの互換文字があるので NFKC でそろえる、食物繊維まで）・写真（/files/menu_img/<id>.jpg、500px）。定食・御膳・朝食はごはん（おかわり自由）とみそ汁付き（`miso`）。テイクアウト・おかずのみ・お子様・お酒は除く。ロゴは公式SVG（/img/logo.svg）
 - 大戸屋：メニューは店舗ごと（/menu_list/index/<店舗番号>、ノートブックの `OD_STORE`、初期値27186＝池袋東口店）。一覧のカード（a.c-card-01）に定食の価格と単品の価格、商品ページに栄養（タブ「ご飯」「五穀ご飯」「単品」、炭水化物は糖質＋食物繊維で計算）、写真は /files/menu_img/<id>.jpg（1000px）。定食（ご飯・味噌汁・漬物付き、`miso`）と単品（`single:true`、displayName に「（単品）」）を別の商品にする。朝定食は栄養の掲載がないので入らない。キッズ・お酒は除く。ロゴはフッターのSVG（/img/logo-footer-ootoya.svg、上に「からだにうまい。」の文字）を紺の背景（logoBg #0b196e）で拡大し、紺の四角がタイルいっぱいになるようにしている（scale 1.6、y -6.5%）
 - 松のや：松屋と同じサイト・同じ作り（/matsunoya/menu/<カテゴリ>/index.html の .item_inner → 商品ページ）。カテゴリは teishoku・moriawase・donburi・morning・souzai（単品のかつ）・side_menu・osusume（お子様 okosama は除く）。惣菜セット・弁当用の汁・ソース類は除く。定食の栄養はみそ汁込み（`miso`）。ロゴは /matsunoya/img/common/logo.png（507×129、背景透明）
+- リンガーハット：栄養は公式の表（/quality/allergy-nutrition_value/、列はエネルギー・食塩・たんぱく質・脂質・炭水化物）。価格・写真は商品ページ（/menu/<カテゴリ>/<商品>/、写真は img/mainimage.jpg）。価格は東京23区などが「特別価格」で、ノートブックの `RH_ZONE`（初期値 special）で選ぶ。ふつうの量と「麺少なめ」（−80円、スモールは−100円）を1品ずつ。ページ名と表の名前が違うものは `RH_ALIAS`、ぎょうざ定食は「にんにくなし」の値。一部店舗のみ（〜店のみで販売・都心価格）と1ページ2商品（かき・しゅうまい）は除く。ロゴは /common_2017/img/logo.png（514×110）
 - 見送り（2026-12-13調査）：ガスト（すかいらーく）＝公式に栄養の掲載が見当たらず、アレルギーサイトの商品詳細は robots で禁止。日高屋＝カロリーのみ。くら寿司＝カロリーのみ。ミニストップ＝栄養はホットスナック・スイーツ・ドリンクのみ。てんや＝PDFあり（中身未確認、ブラウザでPDFを読めないので入れるならアップロードしてもらう）
 - ケンタッキー：公式の栄養PDFはあるが robots で自動取得が禁止。入れるならPDFを手動でアップロードしてもらう。デニーズ：2026-12時点で公式サイトに栄養の掲載が見当たらない

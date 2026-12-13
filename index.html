@@ -462,6 +462,15 @@ header.bar h1{font-size:18px;line-height:1.4;margin:0;flex:1;min-width:0;white-s
         logo: "https://www.matsuyafoods.co.jp/matsunoya/img/common/logo.png", logoFit: { scale: 0.9, x: 0, y: 0 },
         sub: "サイズ別", items, sets: [] };
     }
+    if (C.ringerhut) {
+      // ちゃんぽん・皿うどんはふつうの量と「麺少なめ」を1品ずつ。ぎょうざ定食はごはん・スープ・漬物付き（miso）
+      // 半チャーハンは「ごはん」扱い（ごはん付きの定食には重ねない）
+      const items = C.ringerhut.items.map(i => ({ ...i, chain: "ringerhut", displayName: i.size ? `${i.name}（${i.size}）` : i.name,
+        role: /^半チャーハン$|^ごはん$/.test(i.name) ? "ごはん" : i.role }));
+      chains.ringerhut = { key: "ringerhut", name: C.ringerhut.name, short: "リ", color: "#e8361c",
+        logo: "https://www.ringerhut.jp/common_2017/img/logo.png", logoFit: { scale: 0.9, x: 0.2, y: 0.2 },
+        sub: C.ringerhut.zone === "standard" ? "標準価格" : "東京23区の価格", items, sets: [] };
+    }
     return chains;
   }
 
@@ -504,6 +513,7 @@ header.bar h1{font-size:18px;line-height:1.4;margin:0;flex:1;min-width:0;white-s
       if (chainKey === "mcd") return [[{ roles: ["サイド", "デザート・カフェ", "バーガー"], min: 1, max: 2 }]];
       if (chainKey === "saizeriya") return [[{ roles: ["副菜", "汁物", "デザート", "主食"], min: 1, max: 2 }]];
       if (chainKey === "matsuya" || chainKey === "matsunoya") return [[{ roles: ["サイド", "汁物", "デザート"], min: 1, max: 2 }]];
+      if (chainKey === "ringerhut") return [[{ roles: ["サイド", "デザート"], min: 1, max: 2 }]];
       if (chainKey === "mos") return [[{ roles: ["サイド", "汁物", "デザート", "バーガー"], min: 1, max: 2 }]];
       if (chainKey === "hottomotto") return [[{ roles: ["サイド", "汁物", "デザート"], min: 1, max: 2 }]];
       if (chainKey === "nakau" || chainKey === "yoshinoya" || chainKey === "yayoiken" || chainKey === "ootoya") return [[{ roles: ["サイド", "汁物", "デザート"], min: 1, max: 2 }]];
@@ -564,6 +574,10 @@ header.bar h1{font-size:18px;line-height:1.4;margin:0;flex:1;min-width:0;white-s
     if (chainKey === "yayoiken" || chainKey === "ootoya") return [
       // 定食（ごはん・みそ汁付き）か単品・丼1つ＋小鉢・おかず。単品にはご飯・汁物を付けられる
       [{ roles: ["メイン"], min: 1, max: 1 }, { roles: ["汁物"], min: 0, max: 1 }, { roles: ["サイド"], min: 0, max: 2 }, { roles: ["ごはん"], min: 0, max: 1, needNoRice: true }, ...dessert],
+    ];
+    if (chainKey === "ringerhut") return [
+      // ちゃんぽん・皿うどん・ぎょうざ定食1つ＋ぎょうざ・半チャーハンなど
+      [{ roles: ["メイン"], min: 1, max: 1 }, { roles: ["サイド"], min: 0, max: 2 }, { roles: ["ごはん"], min: 0, max: 1, needNoRice: true }, ...dessert],
     ];
     if (chainKey === "hottomotto") return [
       // お弁当（ごはん付き）かおかずのみ＋白ごはん。カップスープ・サイドを足せる
@@ -1008,7 +1022,7 @@ function renderHome() {
       <p class="note" style="margin-top:18px">データ更新日：${esc(state.updated)}<br>価格・栄養は各社公式サイトの掲載値です。店舗により異なる場合があります。</p>
     </div>`;
   const grid = document.getElementById("grid");
-  const ALIAS = { seven: "セブン せぶん 7 イレブン コンビニ", lawson: "ローソン ろーそん lawson コンビニ", saizeriya: "サイゼリヤ サイゼリア さいぜりや サイゼ ファミレス イタリアン", mcd: "マック マクド まっく mcdonald ハンバーガー", sukiya: "すきや スキヤ 牛丼", matsuya: "まつや マツヤ 牛めし 牛丼 定食 カレー", mos: "もす モス もすばーがー モスバーガー mos ハンバーガー", hottomotto: "ほっともっと ホットモット ほっと hotto 弁当 お弁当", nakau: "なかう ナカウ なか卯 親子丼 うどん 丼", yoshinoya: "よしのや ヨシノヤ 吉野家 牛丼 定食", coco: "ここいち ココイチ coco 壱番屋 カレー", yayoiken: "やよいけん ヤヨイケン やよい軒 定食", ootoya: "おおとや オオトヤ 大戸屋 定食", matsunoya: "まつのや マツノヤ 松のや とんかつ かつ" };
+  const ALIAS = { seven: "セブン せぶん 7 イレブン コンビニ", lawson: "ローソン ろーそん lawson コンビニ", saizeriya: "サイゼリヤ サイゼリア さいぜりや サイゼ ファミレス イタリアン", mcd: "マック マクド まっく mcdonald ハンバーガー", sukiya: "すきや スキヤ 牛丼", matsuya: "まつや マツヤ 牛めし 牛丼 定食 カレー", mos: "もす モス もすばーがー モスバーガー mos ハンバーガー", hottomotto: "ほっともっと ホットモット ほっと hotto 弁当 お弁当", nakau: "なかう ナカウ なか卯 親子丼 うどん 丼", yoshinoya: "よしのや ヨシノヤ 吉野家 牛丼 定食", coco: "ここいち ココイチ coco 壱番屋 カレー", yayoiken: "やよいけん ヤヨイケン やよい軒 定食", ootoya: "おおとや オオトヤ 大戸屋 定食", matsunoya: "まつのや マツノヤ 松のや とんかつ かつ", ringerhut: "りんがーはっと リンガー ちゃんぽん 皿うどん ぎょうざ" };
   const draw = q => {
     const qq = q.trim().toLowerCase();
     const shown = list.filter(c => !qq || (c.name + " " + (ALIAS[c.key] || "")).toLowerCase().includes(qq));

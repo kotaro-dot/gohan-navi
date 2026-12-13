@@ -343,6 +343,15 @@
         logo: "https://www.matsuyafoods.co.jp/matsunoya/img/common/logo.png", logoFit: { scale: 0.9, x: 0, y: 0 },
         sub: "サイズ別", items, sets: [] };
     }
+    if (C.ringerhut) {
+      // ちゃんぽん・皿うどんはふつうの量と「麺少なめ」を1品ずつ。ぎょうざ定食はごはん・スープ・漬物付き（miso）
+      // 半チャーハンは「ごはん」扱い（ごはん付きの定食には重ねない）
+      const items = C.ringerhut.items.map(i => ({ ...i, chain: "ringerhut", displayName: i.size ? `${i.name}（${i.size}）` : i.name,
+        role: /^半チャーハン$|^ごはん$/.test(i.name) ? "ごはん" : i.role }));
+      chains.ringerhut = { key: "ringerhut", name: C.ringerhut.name, short: "リ", color: "#e8361c",
+        logo: "https://www.ringerhut.jp/common_2017/img/logo.png", logoFit: { scale: 0.9, x: 0.2, y: 0.2 },
+        sub: C.ringerhut.zone === "standard" ? "標準価格" : "東京23区の価格", items, sets: [] };
+    }
     return chains;
   }
 
@@ -385,6 +394,7 @@
       if (chainKey === "mcd") return [[{ roles: ["サイド", "デザート・カフェ", "バーガー"], min: 1, max: 2 }]];
       if (chainKey === "saizeriya") return [[{ roles: ["副菜", "汁物", "デザート", "主食"], min: 1, max: 2 }]];
       if (chainKey === "matsuya" || chainKey === "matsunoya") return [[{ roles: ["サイド", "汁物", "デザート"], min: 1, max: 2 }]];
+      if (chainKey === "ringerhut") return [[{ roles: ["サイド", "デザート"], min: 1, max: 2 }]];
       if (chainKey === "mos") return [[{ roles: ["サイド", "汁物", "デザート", "バーガー"], min: 1, max: 2 }]];
       if (chainKey === "hottomotto") return [[{ roles: ["サイド", "汁物", "デザート"], min: 1, max: 2 }]];
       if (chainKey === "nakau" || chainKey === "yoshinoya" || chainKey === "yayoiken" || chainKey === "ootoya") return [[{ roles: ["サイド", "汁物", "デザート"], min: 1, max: 2 }]];
@@ -445,6 +455,10 @@
     if (chainKey === "yayoiken" || chainKey === "ootoya") return [
       // 定食（ごはん・みそ汁付き）か単品・丼1つ＋小鉢・おかず。単品にはご飯・汁物を付けられる
       [{ roles: ["メイン"], min: 1, max: 1 }, { roles: ["汁物"], min: 0, max: 1 }, { roles: ["サイド"], min: 0, max: 2 }, { roles: ["ごはん"], min: 0, max: 1, needNoRice: true }, ...dessert],
+    ];
+    if (chainKey === "ringerhut") return [
+      // ちゃんぽん・皿うどん・ぎょうざ定食1つ＋ぎょうざ・半チャーハンなど
+      [{ roles: ["メイン"], min: 1, max: 1 }, { roles: ["サイド"], min: 0, max: 2 }, { roles: ["ごはん"], min: 0, max: 1, needNoRice: true }, ...dessert],
     ];
     if (chainKey === "hottomotto") return [
       // お弁当（ごはん付き）かおかずのみ＋白ごはん。カップスープ・サイドを足せる

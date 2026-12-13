@@ -352,6 +352,18 @@
         logo: "https://www.ringerhut.jp/common_2017/img/logo.png", logoFit: { scale: 0.9, x: 0.2, y: 0.2 },
         sub: C.ringerhut.zone === "standard" ? "標準価格" : "東京23区の価格", items, sets: [] };
     }
+    if (C.hidakaya) {
+      // 価格・写真・カロリー・食塩は公式。PFCは材料と量の見積もり×日本食品標準成分表の推定値（pfc_estimates.json）。推定がない商品は使わない
+      // ラーメン＋半チャーハン・餃子などの「セット」もメイン1品として入っている
+      // 枝豆・砂肝などお酒のつまみは夜だけ（昼の定食・ラーメンには付けない）
+      const DRINK_SNACK = /枝豆|そら豆|砂肝|メンマ|ザーサイ|ネギチャーシュー|キムチャーシュー|三品盛|やきとり（|イカ揚げ|チーズ巻き|とうもろこし|ごぼう揚げ|もつ煮（小）|^ニラキムチ$|ドラゴンチキン$|^レモンタルタルチキン$|イワシフライ/;
+      const items = C.hidakaya.items.map(i => ({ ...i, chain: "hidakaya", displayName: i.name, role: i.p == null ? "推定なし" : i.role,
+        daypart: i.cat === "otsumami" && DRINK_SNACK.test(i.name) ? ["夜"] : (i.daypart || []) }));
+      chains.hidakaya = { key: "hidakaya", name: C.hidakaya.name, short: "日", color: "#c8161d",
+        // 公式の ogp.png（448×336、白地の真ん中に横長のロゴ293×48）。ロゴの中心が画像の中心から少し左上にあるので戻す
+        logo: "https://hidakaya.hiday.co.jp/img/ogp.png", logoFit: { scale: 1.4, x: 0.56, y: 0.45 }, logoBg: "#ffffff",
+        sub: "PFCは推定値", pfcEstimated: true, items, sets: [] };
+    }
     if (C.doutor) {
       // ミラノサンド・ドック・ホットサンドなどのフードとデザート。モーニング・セットはドリンク（S）込みの価格で、朝だけ
       const items = C.doutor.items.map(i => ({ ...i, chain: "doutor", role: i.role === "主食" ? "メイン" : i.role, displayName: i.withDrink ? `${i.name}（ドリンク付き）` : i.name }));
@@ -384,6 +396,7 @@
       if (dp.includes("夕")) return meal === "dinner" || meal === "late" || meal === "snack";   // 15時から販売など
       return true;
     }
+    if (chain === "hidakaya") return !(dp.includes("夜") && meal !== "dinner" && meal !== "late");   // お酒のつまみは夜だけ
     if (chain === "sukiya") {
       if (dp.includes("朝")) return meal === "breakfast";
       if (dp.includes("夜")) return meal === "dinner" || meal === "late";
@@ -403,6 +416,7 @@
       if (chainKey === "matsuya" || chainKey === "matsunoya") return [[{ roles: ["サイド", "汁物", "デザート"], min: 1, max: 2 }]];
       if (chainKey === "ringerhut") return [[{ roles: ["サイド", "デザート"], min: 1, max: 2 }]];
       if (chainKey === "doutor") return [[{ roles: ["メイン", "デザート"], min: 1, max: 1 }]];
+      if (chainKey === "hidakaya") return [[{ roles: ["サイド", "デザート"], min: 1, max: 2 }]];
       if (chainKey === "mos") return [[{ roles: ["サイド", "汁物", "デザート", "バーガー"], min: 1, max: 2 }]];
       if (chainKey === "hottomotto") return [[{ roles: ["サイド", "汁物", "デザート"], min: 1, max: 2 }]];
       if (chainKey === "nakau" || chainKey === "yoshinoya" || chainKey === "yayoiken" || chainKey === "ootoya") return [[{ roles: ["サイド", "汁物", "デザート"], min: 1, max: 2 }]];
@@ -466,6 +480,10 @@
     ];
     if (chainKey === "ringerhut") return [
       // ちゃんぽん・皿うどん・ぎょうざ定食1つ＋ぎょうざ・半チャーハンなど
+      [{ roles: ["メイン"], min: 1, max: 1 }, { roles: ["サイド"], min: 0, max: 2 }, { roles: ["ごはん"], min: 0, max: 1, needNoRice: true }, ...dessert],
+    ];
+    if (chainKey === "hidakaya") return [
+      // ラーメン・セット・定食・炒飯・炒め物の単品1つ＋餃子・おつまみ。ごはんのないもの（ラーメン・炒め物の単品）にはライス・半チャーハンを足せる
       [{ roles: ["メイン"], min: 1, max: 1 }, { roles: ["サイド"], min: 0, max: 2 }, { roles: ["ごはん"], min: 0, max: 1, needNoRice: true }, ...dessert],
     ];
     if (chainKey === "doutor") return [

@@ -322,7 +322,7 @@ function pic(it, style, ck, small){
     const cls = 'ph has' + (small ? ' sm' : '');
     return `<div class="${cls}" style="${style}">${E.cropSVG(it.crop, "this.closest('.ph').classList.remove('has')")}<b class="noimg">${dishIcon(it)}<span>${esc(nameOf(it))}</span></b></div>`;
   }
-  const cls = 'ph' + (it.img ? ' has' : '') + ((ck || it.chain) === 'mcd' ? ' contain' : '') + (small ? ' sm' : '');
+  const cls = 'ph' + (it.img ? ' has' : '') + '' + (small ? ' sm' : '');
   return `<div class="${cls}" style="${style}">${it.img ? `<img src="${esc(it.img)}" alt="" loading="lazy" decoding="async" onerror="this.parentNode.classList.remove('has');this.remove()">` : ''}<b class="noimg">${dishIcon(it)}<span>${esc(nameOf(it))}</span></b></div>`;
 }
 function ring(kind, val, size){

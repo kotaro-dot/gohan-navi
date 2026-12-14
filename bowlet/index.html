@@ -722,7 +722,7 @@ a{color:var(--green)}
       const items = C.wendys.items.map(i => ({ ...i, chain: "wendys", displayName: i.displayName || i.name }));
       chains.wendys = { key: "wendys", name: C.wendys.name, short: "W", color: "#db002e",
         // 公式サイトのロゴ（logo_wfk.png 170×132、赤い四角に白文字。これより大きいものがない）。赤い背景で四角をタイルいっぱいに
-        logo: "https://wendys-firstkitchen.co.jp/common/img/logo_wfk.png", logoFit: { scale: 1.3, x: 0, y: 0 }, logoBg: "#db002e",
+        logo: "https://wendys-firstkitchen.co.jp/common/img/logo_wfk.png", logoFit: { scale: 1.1, x: 0, y: -5 }, logoBg: "#db002e",
         sub: "セットはドリンクつき", items, sets: [] };
     }
     if (C.yude) {
@@ -730,7 +730,7 @@ a{color:var(--green)}
       const items = C.yude.items.map(i => ({ ...i, chain: "yude", displayName: i.displayName || i.name, role: i.p == null ? "推定なし" : i.name === "ご飯" ? "白ごはん" : i.role }));   // ご飯だけの間食は出さない
       chains.yude = { key: "yude", name: C.yude.name, short: "ゆ", color: "#1d2a6e",
         // 公式サイトのフッターのロゴ（337×391、背景透明。キャラクター＋「江戸切りそば ゆで太郎」）
-        logo: "https://yudetaro.jp/wp-content/themes/yudetaro/img/footer/footer_logo.png", logoFit: { scale: 0.92, x: 0, y: 0 },
+        logo: "https://yudetaro.jp/wp-content/themes/yudetaro/img/footer/footer_logo.png", logoFit: { scale: 0.92, x: 0, y: -2 },
         sub: "PFCは推定値", pfcEstimated: true, items, sets: [] };
     }
     if (C.doutor) {

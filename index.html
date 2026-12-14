@@ -268,7 +268,7 @@ header.bar h1{font-size:18px;line-height:1.4;margin:0;flex:1;min-width:0;white-s
     "焼きシナモンフォッカチオ": "asasaize_block2_1", "焼きシナモンフォッカチオコンビ": "asasaize_block2_2",
     "焼きシナモンフォッカチオセット": "asasaize_block2-3", "パンチェッタとチーズのパニーニ": "asasaize_block3_1",
     "パンチェッタとチーズのパニーニコンビ": "asasaize_block3_2", "パンチェッタとチーズのパニーニセット": "asasaize_block3_3",
-    "フォッカチオ(モーニング)": "asasaize_block4_1", "フォッカチオセット": "asasaize_block4_2",
+    "フォッカチオ(モーニング)": "asasaize_block4_1", "フォッカチオモーニング": "asasaize_block4_1", "フォッカチオセット": "asasaize_block4_2",
   };
   const szPhoto = name => SZ_PHOTO[name] ? `https://www.saizeriya.co.jp/files/${SZ_PHOTO[name]}.webp` : null;
   function szCrop(name) {
@@ -293,6 +293,32 @@ header.bar h1{font-size:18px;line-height:1.4;margin:0;flex:1;min-width:0;white-s
         tiles += `<image href="${SZ_BOOK}${cr.book}/book/jpg_4/${pg}/${n}.jpg" x="${q * T}" y="${r * T}" width="${tw}" height="${th}" preserveAspectRatio="none"${onerr ? ` onerror="${onerr}"` : ""}/>`;
       }
     return `<svg class="crop" viewBox="${x0.toFixed(1)} ${y0.toFixed(1)} ${(x1 - x0).toFixed(1)} ${(y1 - y0).toFixed(1)}" preserveAspectRatio="xMidYMid slice" aria-hidden="true">${tiles}</svg>`;
+  }
+
+
+  // 写真のない商品に、同じお店の「同じ料理」の公式写真を使う（サイズ違い・セットの部品・トッピングをのせたカレーなど）
+  function fillImages(items) {
+    const withImg = items.filter(i => i.img);
+    if (!withImg.length) return;
+    const base = n => (n || "").normalize("NFKC")
+      .replace(/[(（][^)）]*[)）]/g, "").replace(/\s+/g, "")
+      .replace(/^(温|冷)小/, "").replace(/(シングル|ダブル|\d+個|\d+本|\d+枚)$/, "").replace(/^(ハーフ|たっぷり|単品)/, "");
+    const byBase = new Map();
+    for (const i of withImg) { const b = base(i.name); if (b && !byBase.has(b)) byBase.set(b, i.img); }
+    for (const it of items) {
+      if (it.img) continue;
+      const b = base(it.name);
+      let img = byBase.get(b);
+      if (!img && /[＆&]/.test(it.name)) {                       // 「温小うどん＆とり天2個」など：後ろの部品から
+        for (const part of it.name.split(/[＆&]/).reverse()) { img = byBase.get(base(part)); if (img) break; }
+      }
+      if (!img && b.length >= 2) {                               // 「チキンカツ」→「チキンカツカレー」など、名前＋カレー・丼・定食…の料理（短い名前の商品ほど優先）
+        const hit = withImg.filter(i => { const x = base(i.name); return x.startsWith(b) && /^(カレー|丼|定食|セット|うどん|そば|バーガー)$/.test(x.slice(b.length)); })
+          .sort((a, c) => a.name.length - c.name.length)[0];
+        if (hit) img = hit.img;
+      }
+      if (img) { it.img = img; it.imgFromOther = true; }
+    }
   }
 
   function prepare(data) {
@@ -584,7 +610,7 @@ header.bar h1{font-size:18px;line-height:1.4;margin:0;flex:1;min-width:0;white-s
     }
     if (C.kourakuen) {
       // 価格・栄養・写真とも公式のグランドメニュー。らーめん＋餃子・ご飯もの
-      const items = C.kourakuen.items.map(i => ({ ...i, chain: "kourakuen", displayName: i.displayName || i.name }));
+      const items = C.kourakuen.items.map(i => ({ ...i, chain: "kourakuen", displayName: i.displayName || i.name, role: /^味玉$/.test(i.name) ? "トッピング" : i.role }));   // 味玉はらーめんに足すものだけ
       chains.kourakuen = { key: "kourakuen", name: C.kourakuen.name, short: "幸", color: "#e60012",
         // 公式SVG（180×59の横長ロゴ）
         logo: "https://www.kourakuen.co.jp/images/logo.svg", logoFit: { scale: 0.9, x: 0, y: 0 },
@@ -597,6 +623,7 @@ header.bar h1{font-size:18px;line-height:1.4;margin:0;flex:1;min-width:0;white-s
         // 公式の ogp.png（1200×630）の真ん中に540×140のロゴ。拡大して見やすく
         logo: "https://www.doutor.co.jp/dcs/common/images/ogp.png", logoFit: { scale: 1.9, x: 0, y: 0 }, sub: "フード", items, sets: [] };
     }
+    for (const c of Object.values(chains)) if (c.key !== "saizeriya") fillImages(c.items);
     return chains;
   }
 
@@ -762,7 +789,7 @@ header.bar h1{font-size:18px;line-height:1.4;margin:0;flex:1;min-width:0;white-s
     ];
     if (chainKey === "kourakuen") return [
       // らーめん（またはセット）1杯＋餃子・ご飯もの・小皿・デザート
-      [{ roles: ["メイン"], min: 1, max: 1 }, { roles: ["餃子"], min: 0, max: 1 }, { roles: ["ごはん"], min: 0, max: 1 }, { roles: ["サイド"], min: 0, max: 1 }, ...dessert],
+      [{ roles: ["メイン"], min: 1, max: 1 }, { roles: ["餃子"], min: 0, max: 1 }, { roles: ["ごはん"], min: 0, max: 1 }, { roles: ["サイド"], min: 0, max: 1 }, { roles: ["トッピング"], min: 0, max: 1 }, ...dessert],
     ];
     if (chainKey === "starbucks") return [
       // サンドイッチなど1〜2つ＋スイーツ0〜1

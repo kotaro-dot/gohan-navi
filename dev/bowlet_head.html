@@ -195,7 +195,9 @@ a{color:var(--green)}
 .ph.has{background:#fff}
 .ph img{position:absolute;inset:0;width:100%;height:100%;object-fit:cover}  /* 写真は枠いっぱい。提案カードの写真の枠は低め（120px）にして、横長の写真が寄りすぎないようにする */
 .ph.contain img{object-fit:contain;padding:6%}
-.ph.zoom img{object-fit:contain;transform:scale(1.5)}  /* マックの写真は横長でまわりの白が広いので、全体を収めてから拡大 */
+.ph.zoom img{object-fit:contain;transform:scale(1.5)}
+.ph.zoom.one img{transform:scale(1.05)}  /* 1品だけの横長の枠では拡大すると切れる */
+.ph.zoom img.blur,.ph.zoom.one img.blur{object-fit:cover;transform:scale(1.2)}  /* マックの写真は横長でまわりの白が広いので、全体を収めてから拡大 */
 .ph.solo img{object-fit:contain}  /* 1品だけのカードは横長の枠なので、写真は切らずに全体を見せ、まわりはぼかした同じ写真で埋める */
 .ph.solo img.blur{object-fit:cover;filter:blur(16px) brightness(.92);transform:scale(1.2)}
 .ph svg.crop{position:absolute;inset:0;width:100%;height:100%;background:#fff}

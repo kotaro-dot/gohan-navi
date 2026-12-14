@@ -317,14 +317,14 @@ function dishIcon(it){
   return `<svg class="dish" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">${path}</svg>`;
 }
 // 商品写真（ないとき・読み込めないときは料理のイラスト＋商品名）
-function pic(it, style, ck, small, solo){
+function pic(it, style, ck, small, solo, one){
   if (!it.img && it.crop) {
     const cls = 'ph has' + (small ? ' sm' : '');
     let svg = E.cropSVG(it.crop, "this.closest('.ph').classList.remove('has')");
     if (solo) svg = svg.replace('xMidYMid slice', 'xMidYMid meet');   // 1品だけの横長の枠では切らずに全体を見せる
     return `<div class="${cls}" style="${style}">${svg}<b class="noimg">${dishIcon(it)}<span>${esc(nameOf(it))}</span></b></div>`;
   }
-  const cls = 'ph' + (it.img ? ' has' : '') + ((ck || it.chain) === 'mcd' ? ' zoom' : '') + (small ? ' sm' : '') + (solo ? ' solo' : '');
+  const cls = 'ph' + (it.img ? ' has' : '') + ((ck || it.chain) === 'mcd' ? ' zoom' : '') + (small ? ' sm' : '') + (solo ? ' solo' : '') + (one ? ' one' : '');
   return `<div class="${cls}" style="${style}">${it.img && solo ? `<img class="blur" src="${esc(it.img)}" alt="" aria-hidden="true" loading="lazy" decoding="async">` : ''}${it.img ? `<img src="${esc(it.img)}" alt="" loading="lazy" decoding="async" onerror="const p=this.parentNode;p.classList.remove('has');p.querySelectorAll('img').forEach(x=>x.remove())">` : ''}<b class="noimg">${dishIcon(it)}<span>${esc(nameOf(it))}</span></b></div>`;
 }
 function ring(kind, val, size){
@@ -585,7 +585,7 @@ function viewResults(){
     const r = ratio(c), saved = isSaved(c.key), idx = R.list.indexOf(c);
     return `<article class="rcard rise" style="--d:${(.05 + i*.1).toFixed(2)}s">
       <div class="photos" style="grid-template-columns:repeat(${Math.min(c.items.length, 4)},minmax(0,1fr))">
-        ${c.items.slice(0, 4).map(it => pic(it, 'height:120px;align-items:flex-end;padding-bottom:0', c.chain, false, true)).join('')}
+        ${c.items.slice(0, 4).map(it => pic(it, 'height:120px;align-items:flex-end;padding-bottom:0', c.chain, false, true, c.items.length === 1)).join('')}
         <span class="chip rank" style="position:absolute;top:12px;left:12px;font-size:13px;padding:5px 10px;border-radius:10px">#${i+1}</span>
         <button class="savebtn" data-act="save" data-i="${idx}" aria-pressed="${saved}" aria-label="${saved?'保存済み':'保存'}">${ICON.bookmark(saved)}</button>
       </div>

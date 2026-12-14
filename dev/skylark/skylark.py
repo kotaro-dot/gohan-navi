@@ -9,7 +9,7 @@
 # ジョナサンのライス・和食セットは公式カロリーがないので、カロリーも材料からの推定（kcal_est）
 import unicodedata, json
 SK = "https://www.skylark.co.jp"
-SK_SKIP_CAT = r"アルコール|ハッピーアワー|ドリンク|キッズ|お子様|お子さま|低アレルゲン|ラッキー|トッピング|ランチ特別価格|サワー|ハイボール|ビール|焼酎|紹興酒|ワイン|梅酒|宴会|晩酌|^日替わりランチ$|ほろ夢|飲み放題|日本酒|コース|お酒"
+SK_SKIP_CAT = r"アルコール|ハッピーアワー|ドリンク|キッズ|お子様|お子さま|おこさま|低アレルゲン|ラッキー|トッピング|ランチ特別価格|サワー|ハイボール|ビール|焼酎|紹興酒|ワイン|梅酒|宴会|晩酌|^日替わりランチ$|ほろ夢|飲み放題|日本酒|コース|お酒"
 SK_SKIP_NAME = r"【お得】|［追加］|\[追加\]|追加　|限定】|ドリンクバーセット|日替わりランチ|ポタージュセット|おかわり|醤油（小）ラーメン|醤油小ラーメン付き|スープバー|アペタイザーセット|プレミアムセット|日替）|昼プチセット|よるジョナ|〆セット|ドリンクバー（お料理|鍋用|十三穀米）$"
 
 
@@ -24,6 +24,7 @@ def sk_role(cat, name):
     if re.match(r"ミニ.*丼", n): return "ごはん"
     if re.fullmatch(r"和食セット|豚汁セット", n) or re.match(r"ライス\s*or\s*パン", n): return "セット"
     if re.search(r"小さなおかず|サラダ／スープ", cat): return "サイド"
+    if cat == "追加": return "サイド"                      # 朝の追加（納豆・温泉卵・パンケーキ…）
     if re.search(r"ちょいピザ|〔ハーフ〕|ミニ大葉おろしうどん|ゆで卵|^温泉卵$|^パンケーキ$", n): return "サイド"
     if re.match(r"(から好しから揚げ|博多明太から揚げ\[)", n) and "定食" not in n: return "サイド"
     return "メイン"
@@ -55,6 +56,7 @@ def jn_role(cat, n):
     if n in ("和食セット", "セットリゾット"): return "セット"
     if re.fullmatch(r"オニオングラタンスープ|北海道産とうもろこしのポタージュ|みそ汁", n): return "汁物"
     if re.search(r"ごはん$|ガーリックライス|メキシカンピラフ|ちいさなビーフライスカレー", n) and n.startswith(("ちいさな", "ガーリック", "メキシカン")): return "ごはん"
+    if n.startswith("ちいさな") and "モーニング" not in n: return "サイド"
     if re.search(r"ちいさなサイズ|おつまみ|サイドメニュー|単品|お料理とセット", cat) or re.fullmatch(r"納豆|たまご|セットサラダ.*", n): return "サイド"
     return "メイン"
 
@@ -72,6 +74,7 @@ def ym_role(cat, n):
     if n == "お味噌汁": return "汁物"
     if re.match(r"小.+丼$", n) or n in ("焼きおにぎり", "江戸前風深川御飯", "本ずわい蟹のせいろ御飯", "花鯛といくらのせいろ御飯"): return "ごはん"
     if re.search(r"おつまみ|サラダ|追加の一品", cat) or (cat == "天ぷら" and not re.search(r"丼|重$", n)): return "サイド"
+    if re.search(r"唐揚げ（\d個）$|牡蠣フライ（\d個）$", n): return "サイド"   # おつまみと同じ品（季節のおすすめに先に出てくる）
     if cat.startswith("小丼"): return "サイド"
     return "メイン"
 
@@ -138,7 +141,7 @@ def sk_fetch(brand, prefix):
             add_rice = bool(rice_add and re.search(rice_add, nm)) and rice_kcal is not None
             if e is None:                         # ランチなど：元の料理の推定＋ライス（またはサラダ）
                 base = base_fn(nm)
-                b = find(base) if base != nm else None
+                b = next((find(c) for c in (base, base + "（単品）", "アンガス" + base) if base != nm and find(c)), None)
                 if b:
                     add = rice_est if add_rice and not re.search(rice_add, base) else salad_est if "セットサラダ" in nm else None
                     e = {k: b[k] + (add[k] if add else 0) for k in ("kcal", "p", "f", "c", "fiber")}

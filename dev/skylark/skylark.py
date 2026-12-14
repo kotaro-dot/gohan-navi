@@ -51,8 +51,10 @@ def sk_fetch(brand, prefix):
             price, kcal = money(v), num(v.get("calorie"))
             if not price or not kcal: continue
             nm = name + (f"（{v['name']}）" if v.get("name") else "")
-            if sk_norm(nm) in seen: continue
-            seen.add(sk_norm(nm))
+            morning = (m.get("menu_time") or "").startswith("OPEN")
+            key = (sk_norm(nm), morning)          # 朝の「追加」（ライス・トースト・味噌汁…）は朝だけの安い価格なので別の商品
+            if key in seen: continue
+            seen.add(key)
             lunch = "ランチ" in cat
             e = est_get(est, nm)
             if lunch and e is None:               # ランチは同じ料理の推定＋ライス・サラダ
@@ -61,11 +63,11 @@ def sk_fetch(brand, prefix):
                 add = rice_est if "ライス付き" in nm else salad_est if "セットサラダ" in nm else None
                 if b and add: e = {k: b[k] + add[k] for k in ("kcal", "p", "f", "c", "fiber")}
                 if "ライス付き" in nm: kcal += rice_kcal
-            it = {"id": f"{prefix}-{m['menu_uid']}", "name": nm, "price": price, "kcal": kcal, "salt": num(v.get("salt")),
+            it = {"id": f"{prefix}-{m['menu_uid']}" + (f"-{v['name']}" if v.get("name") else ""), "name": nm, "price": price, "kcal": kcal, "salt": num(v.get("salt")),
                   "cat": cat, "role": sk_role(cat, nm), "rice": sk_rice(nm),
                   "miso": bool(re.search(r"定食|膳|味噌汁・漬物付|和食セット", nm)),
                   "isMiso": bool(re.fullmatch(r"豚汁|味噌汁|和食セット|豚汁セット", nm)),
-                  "daypart": ["朝"] if (m.get("menu_time") or "").startswith("OPEN") else ["昼"] if lunch else [],
+                  "daypart": ["朝"] if morning else ["昼"] if lunch else [],
                   "img": SK + m["menu_image"] if m.get("menu_image") else ""}
             items.append(est_apply(it, e))
             if it["p"] is None: nopfc.append(f'{nm}（{it["pfc_source"]}）')

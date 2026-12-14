@@ -507,6 +507,14 @@
         logo: "https://www.hama-sushi.co.jp/assets/common/img/og_images_hs.png", logoFit: { scale: 4.5, x: 0, y: 0 }, logoBg: "#0c2340",
         sub: "PFCは推定値", pfcEstimated: true, items, sets: [] };
     }
+    if (C.gusto) {
+      // 価格・カロリー・食塩・写真は公式の商品ページが読む公開JSON、PFCは材料からの推定。ハンバーグ・ステーキ・グリルはライスなし（ライス・セットを足す）
+      const items = C.gusto.items.map(i => ({ ...i, chain: "gusto", displayName: i.displayName || i.name, role: i.p == null ? "推定なし" : i.role }));
+      chains.gusto = { key: "gusto", name: C.gusto.name, short: "ガ", color: "#d7000f",
+        // 公式SVG（150×150の正方形）
+        logo: "https://www.skylark.co.jp/site_resource/gusto/images/logo.svg", logoFit: { scale: 1.0, x: 0, y: 0 },
+        sub: "PFCは推定値", pfcEstimated: true, items, sets: [] };
+    }
     if (C.choushi) {
       // カロリーは公式PDF、価格は公式のグランドメニューの画像（目で読んだ）、PFCは材料からの推定（はま寿司と同じ作り方）。1皿が高めのグルメ回転寿司
       const items = C.choushi.items.map(i => ({ ...i, chain: "choushi", displayName: i.displayName || i.name }));
@@ -648,6 +656,11 @@
     if (chain === "kfc") return meal !== "breakfast";        // 朝の営業はない   // 朝の営業はほぼない
     if (chain === "hamasushi") return meal !== "breakfast";
     if (chain === "choushi") return meal !== "breakfast";
+    if (chain === "gusto") {   // 朝（OPEN〜10:30）のメニュー、平日ランチ（ライス付き）、それ以外は10:30から
+      if (dp.includes("朝")) return meal === "breakfast";
+      if (dp.includes("昼")) return meal === "lunch";
+      return meal !== "breakfast";
+    }
     if (chain === "kura") {
       if (meal === "breakfast") return false;   // 朝は営業していない
       if (dp.includes("昼")) return meal === "lunch";
@@ -694,6 +707,7 @@
       if (chainKey === "kura") return [[{ roles: ["寿司", "サイド", "デザート"], min: 1, max: 2 }]];
       if (chainKey === "hamasushi") return [[{ roles: ["寿司", "サイド", "デザート"], min: 1, max: 2 }]];
       if (chainKey === "choushi") return [[{ roles: ["寿司", "サイド"], min: 1, max: 2 }]];
+      if (chainKey === "gusto") return [[{ roles: ["サイド", "デザート", "ごはん"], min: 1, max: 2 }]];
       if (chainKey === "hidakaya") return [[{ roles: ["サイド", "デザート"], min: 1, max: 2 }]];
       if (chainKey === "mos") return [[{ roles: ["サイド", "汁物", "デザート", "バーガー"], min: 1, max: 2 }]];
       if (chainKey === "hottomotto") return [[{ roles: ["サイド", "汁物", "デザート"], min: 1, max: 2 }]];
@@ -767,6 +781,10 @@
     if (chainKey === "hamasushi") return [
       // 寿司3〜7皿＋汁物（みそ汁・茶碗蒸し）・サイド・麺・デザート
       [{ roles: ["寿司"], min: 3, max: 7 }, { roles: ["汁物"], min: 0, max: 1 }, { roles: ["サイド"], min: 0, max: 1 }, { roles: ["麺"], min: 0, max: 1 }, ...dessert],
+    ];
+    if (chainKey === "gusto") return [
+      // メイン1つ＋（ライスなしのメインに）ライス・パン・ミニ丼・セット＋小さなおかず・サラダ＋スープ＋デザート
+      [{ roles: ["メイン"], min: 1, max: 1 }, { roles: ["白ごはん", "ごはん", "セット"], min: 0, max: 1, needNoRice: true }, { roles: ["サイド"], min: 0, max: 1 }, { roles: ["汁物"], min: 0, max: 1 }, ...dessert],
     ];
     if (chainKey === "choushi") return [
       // 1皿が高いので寿司2〜6皿＋茶碗蒸し・一品・麺

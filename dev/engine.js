@@ -439,6 +439,22 @@
         logo: "https://www.hama-sushi.co.jp/assets/common/img/og_images_hs.png", logoFit: { scale: 4.5, x: 0, y: 0 }, logoBg: "#0c2340",
         sub: "PFCは推定値", pfcEstimated: true, items, sets: [] };
     }
+    if (C.freshness) {
+      // 価格・写真は公式のメニュー一覧、栄養は公式PDF。セットは「バーガー＋570円（ポテトR・れんこんフライ・コールスロー＋ドリンクT）」
+      const items = C.freshness.items.map(i => ({ ...i, chain: "freshness", displayName: i.displayName || i.name }));
+      chains.freshness = { key: "freshness", name: C.freshness.name, short: "F", color: "#00613a",
+        // 公式の icon.png（512×512、白地に緑の「FRESHNESS BURGER」）
+        logo: "https://www.freshnessburger.co.jp/images/icon.png", logoFit: { scale: 1.15, x: 0, y: 0 },
+        sub: "セットはドリンクTつき", items, sets: [] };
+    }
+    if (C.starbucks) {
+      // フードだけ（ドリンクはまだ）。栄養は公式の栄養成分JSON、価格は公式メニューの店内価格
+      const items = C.starbucks.items.map(i => ({ ...i, chain: "starbucks", displayName: i.displayName || i.name }));
+      chains.starbucks = { key: "starbucks", name: C.starbucks.name, short: "ス", color: "#006241",
+        // 公式SVG（ヘッダーのサイレンのロゴ）
+        logo: "https://menu.starbucks.co.jp/common/images/header/logo.svg", logoFit: { scale: 0.86, x: 0, y: 0 },
+        sub: "フードのみ・店内価格", items, sets: [] };
+    }
     if (C.doutor) {
       // ミラノサンド・ドック・ホットサンドなどのフードとデザート。モーニング・セットはドリンク（S）込みの価格で、朝だけ
       const items = C.doutor.items.map(i => ({ ...i, chain: "doutor", role: i.role === "主食" ? "メイン" : i.role, displayName: i.withDrink ? `${i.name}（ドリンク付き）` : i.name }));
@@ -473,6 +489,7 @@
     }
     if (chain === "marugame") return meal !== "breakfast";
     if (chain === "ohsho") return meal !== "breakfast";
+    if (chain === "freshness") return meal !== "breakfast";
     if (chain === "tenya" || chain === "hanamaru") return meal !== "breakfast";   // 朝の営業はほぼない
     if (chain === "misterdonut") return meal !== "breakfast" || item.role !== "メイン";   // 朝は飲茶なし
     if (chain === "kfc") return meal !== "breakfast";        // 朝の営業はない   // 朝の営業はほぼない
@@ -509,6 +526,8 @@
       if (chainKey === "tenya") return [[{ roles: ["サイド"], min: 1, max: 2 }]];
       if (chainKey === "misterdonut") return [[{ roles: ["ドーナツ", "パイ"], min: 1, max: 2 }]];
       if (chainKey === "ohsho") return [[{ roles: ["餃子", "サイド", "デザート"], min: 1, max: 2 }]];
+      if (chainKey === "freshness") return [[{ roles: ["サイド", "汁物"], min: 1, max: 2 }], [{ roles: ["バーガー"], min: 1, max: 1 }]];
+      if (chainKey === "starbucks") return [[{ roles: ["スイーツ", "メイン"], min: 1, max: 1 }]];
       if (chainKey === "kura") return [[{ roles: ["寿司", "サイド", "デザート"], min: 1, max: 2 }]];
       if (chainKey === "hamasushi") return [[{ roles: ["寿司", "サイド", "デザート"], min: 1, max: 2 }]];
       if (chainKey === "hidakaya") return [[{ roles: ["サイド", "デザート"], min: 1, max: 2 }]];
@@ -598,6 +617,14 @@
     if (chainKey === "hanamaru") return [
       // うどん1杯＋天ぷら0〜2＋おにぎり・いなり・ライス・ミニ丼・カレー
       [{ roles: ["メイン"], min: 1, max: 1 }, { roles: ["サイド"], min: 0, max: 2 }, { roles: ["ごはん"], min: 0, max: 1 }],
+    ];
+    if (chainKey === "starbucks") return [
+      // サンドイッチなど1〜2つ＋スイーツ0〜1
+      [{ roles: ["メイン"], min: 1, max: 2 }, { roles: ["スイーツ"], min: 0, max: 1 }],
+    ];
+    if (chainKey === "freshness") return [
+      // バーガー1つ＋セット（サイド＋ドリンク）か単品のサイド＋スープ
+      [{ roles: ["バーガー"], min: 1, max: 1 }, { roles: ["セット"], min: 0, max: 1 }, { roles: ["サイド"], min: 0, max: 1 }, { roles: ["汁物"], min: 0, max: 1 }],
     ];
     if (chainKey === "ohsho") return [
       // 炒飯・天津飯・ラーメンなど1つ＋餃子・春巻きなど

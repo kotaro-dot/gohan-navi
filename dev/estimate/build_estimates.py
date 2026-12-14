@@ -46,7 +46,7 @@ for name in recipes.HAMA_SIDE:
 if bad: print("はま寿司：合わないもの（使わない）:", bad)
 # すかいらーく（ガスト…）：recipes_skylark.py（名前: (公式カロリー, 材料)）。「_」で始まるものは部品
 import recipes_skylark as RS
-for chain, parts, book in (("gusto", RS.GUSTO_PARTS, RS.GUSTO), ("bamiyan", RS.BAMIYAN_PARTS, RS.BAMIYAN)):
+for chain, parts, book in (("gusto", RS.GUSTO_PARTS, RS.GUSTO), ("bamiyan", RS.BAMIYAN_PARTS, RS.BAMIYAN), ("jonathan", RS.JONATHAN_PARTS, RS.JONATHAN), ("yumean", RS.YUMEAN_PARTS, RS.YUMEAN)):
     full = {**parts, **{k: v[1] for k, v in book.items()}}
     out[chain] = {}
     for name in book:

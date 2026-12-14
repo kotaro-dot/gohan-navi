@@ -523,6 +523,22 @@
         logo: "https://www.skylark.co.jp/site_resource/bamiyan/images/logo.svg", logoFit: { scale: 1.0, x: 0, y: 0 },
         sub: "PFCは推定値", pfcEstimated: true, items, sets: [] };
     }
+    if (C.jonathan) {
+      // ガストと同じ公開JSON、PFCは材料からの推定。ライス・和食セットは公式カロリーがないのでカロリーも推定
+      const items = C.jonathan.items.map(i => ({ ...i, chain: "jonathan", displayName: i.displayName || i.name, role: i.p == null ? "推定なし" : i.role }));
+      chains.jonathan = { key: "jonathan", name: C.jonathan.name, short: "ジ", color: "#e60033",
+        // 公式SVG（赤い楕円のロゴ）
+        logo: "https://www.skylark.co.jp/site_resource/jonathan/images/logo.svg", logoFit: { scale: 1.0, x: 0, y: 0 },
+        sub: "PFCは推定値", pfcEstimated: true, items, sets: [] };
+    }
+    if (C.yumean) {
+      // ガストと同じ公開JSON、PFCは材料からの推定。和食・そば・うどん・鍋
+      const items = C.yumean.items.map(i => ({ ...i, chain: "yumean", displayName: i.displayName || i.name, role: i.p == null ? "推定なし" : i.role }));
+      chains.yumean = { key: "yumean", name: C.yumean.name, short: "夢", color: "#a52a2a",
+        // 公式SVG（「夢庵」の文字）
+        logo: "https://www.skylark.co.jp/site_resource/yumean/images/logo.svg", logoFit: { scale: 1.0, x: 0, y: 0 },
+        sub: "PFCは推定値", pfcEstimated: true, items, sets: [] };
+    }
     if (C.choushi) {
       // カロリーは公式PDF、価格は公式のグランドメニューの画像（目で読んだ）、PFCは材料からの推定（はま寿司と同じ作り方）。1皿が高めのグルメ回転寿司
       const items = C.choushi.items.map(i => ({ ...i, chain: "choushi", displayName: i.displayName || i.name }));
@@ -665,7 +681,8 @@
     if (chain === "hamasushi") return meal !== "breakfast";
     if (chain === "choushi") return meal !== "breakfast";
     if (chain === "bamiyan") return (dp.includes("昼") ? meal === "lunch" : true) && meal !== "breakfast";
-    if (chain === "gusto") {   // 朝（OPEN〜10:30）のメニュー、平日ランチ（ライス付き）、それ以外は10:30から
+    if (chain === "yumean") return (dp.includes("昼") ? meal === "lunch" : true) && meal !== "breakfast";
+    if (chain === "gusto" || chain === "jonathan") {   // 朝（OPEN〜10:30）のメニュー、平日ランチ（ライス付き）、それ以外は10:30から
       if (dp.includes("朝")) return meal === "breakfast";
       if (dp.includes("昼")) return meal === "lunch";
       return meal !== "breakfast";
@@ -717,6 +734,7 @@
       if (chainKey === "hamasushi") return [[{ roles: ["寿司", "サイド", "デザート"], min: 1, max: 2 }]];
       if (chainKey === "choushi") return [[{ roles: ["寿司", "サイド"], min: 1, max: 2 }]];
       if (chainKey === "gusto") return [[{ roles: ["サイド", "デザート", "ごはん"], min: 1, max: 2 }]];
+      if (chainKey === "jonathan" || chainKey === "yumean") return [[{ roles: ["サイド", "デザート", "ごはん"], min: 1, max: 2 }]];
       if (chainKey === "bamiyan") return [[{ roles: ["サイド", "デザート"], min: 1, max: 2 }]];
       if (chainKey === "hidakaya") return [[{ roles: ["サイド", "デザート"], min: 1, max: 2 }]];
       if (chainKey === "mos") return [[{ roles: ["サイド", "汁物", "デザート", "バーガー"], min: 1, max: 2 }]];
@@ -795,6 +813,10 @@
     if (chainKey === "bamiyan") return [
       // チャーハン・ラーメン・おかず1つ＋（ごはんのないメインに）ごはん・半チャーハン・餃子などのセット＋点心・逸品＋デザート
       [{ roles: ["メイン"], min: 1, max: 1 }, { roles: ["白ごはん", "セット"], min: 0, max: 1, needNoRice: true }, { roles: ["サイド"], min: 0, max: 1 }, ...dessert],
+    ];
+    if (chainKey === "jonathan" || chainKey === "yumean") return [
+      // メイン1つ＋（ごはんのないメインに）ライス・小丼・セット＋小さなおかず・サラダ・天ぷら＋汁物＋デザート
+      [{ roles: ["メイン"], min: 1, max: 1 }, { roles: ["白ごはん", "ごはん", "セット"], min: 0, max: 1, needNoRice: true }, { roles: ["サイド"], min: 0, max: 1 }, { roles: ["汁物"], min: 0, max: 1 }, ...dessert],
     ];
     if (chainKey === "gusto") return [
       // メイン1つ＋（ライスなしのメインに）ライス・パン・ミニ丼・セット＋小さなおかず・サラダ＋スープ＋デザート

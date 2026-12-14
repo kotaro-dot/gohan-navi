@@ -463,10 +463,10 @@ a{color:var(--green)}
   // 範囲の外（メニュー表のとなりの商品・文字）は白で隠す。meet だと枠の余白に範囲の外が見えてしまうため
   let clipN = 0;
   function clipSVG(x, y, w, h, body) {
-    // 写真と同じく枠の帯いっぱいに表示（slice）。横長すぎる範囲は上下に白を足して縦横比を1.4までにし、左右が切れすぎないようにする
+    // 写真と同じく枠の帯いっぱいに表示（slice）。横長すぎる範囲は上下に白を足して縦横比を2.2までにし、左右が切れすぎないようにする
     const cx = x.toFixed(1), cy = y.toFixed(1), cw = w.toFixed(1), chh = h.toFixed(1);
     let vh = h, vy = y;
-    if (w / h > 1.4) { vh = w / 1.4; vy = y - (vh - h) / 2; }
+    if (w / h > 2.2) { vh = w / 2.2; vy = y - (vh - h) / 2; }
     const id = "cp" + (++clipN), vb = `${x.toFixed(1)} ${vy.toFixed(1)} ${w.toFixed(1)} ${vh.toFixed(1)}`;
     return `<svg class="crop" viewBox="${vb}" preserveAspectRatio="xMidYMid slice" aria-hidden="true"><defs><clipPath id="${id}"><rect x="${cx}" y="${cy}" width="${cw}" height="${chh}"/></clipPath></defs><g clip-path="url(#${id})">${body}</g></svg>`;
   }

@@ -69,23 +69,24 @@ def recipe(name, cat):
     return [f"{b}, {neta}" + "".join(", " + t for t in tops) for b in base]
 
 
-rows = json.load(open(os.path.join(D, "..", "pdfdata", "hamasushi.json"), encoding="utf-8"))["rows"]
-out, bad = {}, []
-for r in rows:
-    cat = r["cat"].strip("（）()")
-    if cat not in ("にぎり", "軍艦", "つつみ", "細巻き", "すし", "おすすめ", "朝食メニュー"): continue
-    if r["name"] in out: continue
-    cands = recipe(r["name"], cat)
-    if not cands: bad.append(r["name"] + "（ネタ不明）"); continue
-    ok = None
-    for rc in cands:
-        t, sc, miss = solve({"x": rc}, "x", r["kcal"], T)
-        if miss: raise SystemExit(f"{r['name']}: {miss}")
-        if t is not None: ok = rc; break
-    if ok: out[r["name"]] = ok
-    else: bad.append(f"{r['name']}（{r['kcal']:.0f}kcal 倍率 {sc:.2f}）")
-with open(os.path.join(D, "recipes_hama.py"), "w", encoding="utf-8") as f:
-    f.write("# gen_hama.py で作ったはま寿司の寿司のレシピ（手で直してよい。直したら gen_hama.py は使わない）\nHAMA = {\n")
-    for k, v in out.items(): f.write(f"    {json.dumps(k, ensure_ascii=False)}: {json.dumps(v, ensure_ascii=False)},\n")
-    f.write("}\n")
-print(len(out), "件 / 作れなかった:", len(bad)); print("\n".join(bad))
+if __name__ == "__main__":
+    rows = json.load(open(os.path.join(D, "..", "pdfdata", "hamasushi.json"), encoding="utf-8"))["rows"]
+    out, bad = {}, []
+    for r in rows:
+        cat = r["cat"].strip("（）()")
+        if cat not in ("にぎり", "軍艦", "つつみ", "細巻き", "すし", "おすすめ", "朝食メニュー"): continue
+        if r["name"] in out: continue
+        cands = recipe(r["name"], cat)
+        if not cands: bad.append(r["name"] + "（ネタ不明）"); continue
+        ok = None
+        for rc in cands:
+            t, sc, miss = solve({"x": rc}, "x", r["kcal"], T)
+            if miss: raise SystemExit(f"{r['name']}: {miss}")
+            if t is not None: ok = rc; break
+        if ok: out[r["name"]] = ok
+        else: bad.append(f"{r['name']}（{r['kcal']:.0f}kcal 倍率 {sc:.2f}）")
+    with open(os.path.join(D, "recipes_hama.py"), "w", encoding="utf-8") as f:
+        f.write("# gen_hama.py で作ったはま寿司の寿司のレシピ（手で直してよい。直したら gen_hama.py は使わない）\nHAMA = {\n")
+        for k, v in out.items(): f.write(f"    {json.dumps(k, ensure_ascii=False)}: {json.dumps(v, ensure_ascii=False)},\n")
+        f.write("}\n")
+    print(len(out), "件 / 作れなかった:", len(bad)); print("\n".join(bad))

@@ -321,8 +321,15 @@ function pic(it, style, ck, small, solo, one){
   if (!it.img && it.crop) {
     const cls = 'ph has' + (small ? ' sm' : '');
     let svg = E.cropSVG(it.crop, "this.closest('.ph').classList.remove('has')");
-    if (solo) svg = svg.replace('xMidYMid slice', 'xMidYMid meet');   // 1品だけの横長の枠では切らずに全体を見せる
-    return `<div class="${cls}" style="${style}">${svg}<b class="noimg">${dishIcon(it)}<span>${esc(nameOf(it))}</span></b></div>`;
+    let bg = '';
+    if (solo) {
+      svg = svg.replace('xMidYMid slice', 'xMidYMid meet');   // 横長の枠では切らずに全体を見せる
+      // まわりは、ふつうの写真と同じく同じ絵をぼかして埋める（白い余白が出ないように）
+      const m = svg.match(/<rect x="([\d.-]+)" y="([\d.-]+)" width="([\d.]+)" height="([\d.]+)"/);
+      const b2 = E.cropSVG(it.crop, '');
+      bg = m ? b2.replace('class="crop"', 'class="crop blur"').replace(/viewBox="[^"]*"/, `viewBox="${m[1]} ${m[2]} ${m[3]} ${m[4]}"`) : '';
+    }
+    return `<div class="${cls + (solo ? ' solo' : '')}" style="${style}">${bg}${svg}<b class="noimg">${dishIcon(it)}<span>${esc(nameOf(it))}</span></b></div>`;
   }
   const cls = 'ph' + (it.img ? ' has' : '') + ((ck || it.chain) === 'mcd' && !/セット/.test(it.name || '') ? ' zoom' : '') + (small ? ' sm' : '') + (solo ? ' solo' : '') + (one ? ' one' : '');
   return `<div class="${cls}" style="${style}">${it.img && solo ? `<img class="blur" src="${esc(it.img)}" alt="" aria-hidden="true" loading="lazy" decoding="async">` : ''}${it.img ? `<img src="${esc(it.img)}" alt="" loading="lazy" decoding="async" onerror="const p=this.parentNode;p.classList.remove('has');p.querySelectorAll('img').forEach(x=>x.remove())">` : ''}<b class="noimg">${dishIcon(it)}<span>${esc(nameOf(it))}</span></b></div>`;

@@ -58,7 +58,7 @@ def ty_fetch():
                 slug = [x for x in href.split("?")[0].replace(".html", "").split("/") if x][-1] + ("-set" if "setMenu" in href else "")
                 items.append({"id": f"ty-{slug}" + ({"冷": "-c", "温": "-h", "鴨": "-kamo", "カレー": "-curry"}.get(temp, "")),
                               "name": name, "displayName": name + (f"（{temp}）" if temp else ""), "size": None, "temp": temp or None,
-                              "price": price, "kcal": r["kcal"], "p": r["p"], "f": r["f"], "c": r["c"], "salt": r.get("salt"), "fiber": None,
+                              "price": price + (200 if temp == "鴨" else 0), "kcal": r["kcal"], "p": r["p"], "f": r["f"], "c": r["c"], "salt": r.get("salt"), "fiber": None,
                               "cat": cat, "role": role,
                               "rice": bool(re.search(r"天丼|定食|ごはん", name)), "miso": cat in ("tendon", "teishoku") or (cat == "limited" and name.endswith("天丼")),
                               "isMiso": role == "汁物", "daypart": [], "img": img.get("src", "") if img else "", "url": href})

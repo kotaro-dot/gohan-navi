@@ -26,6 +26,7 @@
 - 汁物（汁物・`isMiso`）は1つまで。汁のある麺（そば・蕎麦・うどん・ラーメン…、定食・膳・セットは別）に汁物を重ねない
 - 鮭・さば・焼のりの単品も「ごはんのお供」。卵は卵とじ・親子・かつ丼・天津・すき焼きのメインにも足さない。海老フライ・カキフライ・ハンバーグ・コロッケ・とんかつは2品に重ねない（`KEY`）
 - 大戸屋は朝に出さない
+- カレーに味噌汁・しじみ汁・とん汁は付けない（カレーうどん・カレー南蛮・定食は別）
 - 麺が主役のときは、ごはんを足していても納豆・卵などのごはんのお供は付けない（うどん屋の卵は別）
 - お酒のつまみ（枝豆・そら豆・砂肝・「おつまみ〜」、日高屋のおつまみ）は食事の提案に出さない（寿司屋の枝豆は別）
 - ファミレス・中華などで「ライスなし」（`rice:false`）のおかずは、ライス・パン・セットのどれかがないと出さない
@@ -70,7 +71,7 @@
 - PDFの読み取り：`dev/pdfdata/parse_pdfs.py <chain> <pdf>` が文字の座標から表を読み、`dev/pdfdata/<chain>.json`（name・size・kcal・p・f・c・salt…）を作る。はなまる（サイズ行の間に名前）・ミスド・フレッシュネス（糖質あり7列／サイドは6列）・てんや・ケンタッキーに対応。英語の行は除く
 - PDFのURL：はま寿司 images.zensho.co.jp/materials/hama-sushi/allergen/allergen.pdf、てんや（店内用）www.tenya.jp/product_infomation/upfiles/allergen-shop.pdf、ケンタッキー 栄養 www.kfc.co.jp/api/assets/food-info-nutrition・メニュー価格 www.kfc.co.jp/api/assets/menu-pdf-ja
 - ケンタッキー：robots で自動取得が禁止なので、ノートブックでは取らない。公式の栄養PDFとメニュー価格PDF（画像）をアップロードしてもらい、`python3 dev/kfc/build_kfc.py <栄養PDF>` で `dev/pdfdata/kfc_items.json` を作って food_data.json の kfc に直接入れる。価格は `KFC_PRICES`（メニューPDFを目で読んだ、2026-12-02時点）。セットは単品＋400円（背徳バーガーズは＋410円）でポテトS＋ドリンクM。役割：チキン・バーガー・バーガーセット・サイド・デザート。写真は公式メニュー www.kfc.co.jp/menu（robots は /api/ などだけ禁止、/menu は可）の画像URL（img.olo.kfc.co.jp/menu/<id>/…-800.webp）を2026-12-14に読んで `KFC_IMG` に控えた（メニューが変わったら取り直す。このページには今の価格も出ている）。ロゴは公式SVG /images/footer/kfc-logo.svg（y +0.83%）。デニーズ：2026-12時点で公式サイトに栄養の掲載が見当たらない
-- てんや：価格・写真は一覧 /menu/<tendon・tendon-yabusoba-set・tenpura-yabusoba・teishoku・moriawase・single・side・limited>/ の article.c-menuCard（.c-menuCard_heading・.c-price .value、ほかのカテゴリへのリンクのカードは除く）。栄養は公式PDF（店内用）を読み取った dev/pdfdata/tenya.json を公開URLから読む（`load_pdfdata`）。名前の結びつけ：天丼→「（みそ汁付き）」、Webの「…天丼と藪そばセット」の価格は**1人前の天丼**のセット→「(1人前)藪そばセット(冷/温)」、天ぷらと藪そば→「(冷/温)」、定食→「（小鉢のしょうゆ除く）」、つけそばは鴨・カレーの2品。冷・温は別の商品。天丼・定食はみそ汁付き（`miso`）。朝は出さない。ロゴは公式SVG /assets/img/common/logo_tenya.svg（300×85、scale 0.92）
+- てんや：価格・写真は一覧 /menu/<tendon・tendon-yabusoba-set・tenpura-yabusoba・teishoku・moriawase・single・side・limited>/ の article.c-menuCard（.c-menuCard_heading・.c-price .value、ほかのカテゴリへのリンクのカードは除く）。栄養は公式PDF（店内用）を読み取った dev/pdfdata/tenya.json を公開URLから読む（`load_pdfdata`）。名前の結びつけ：天丼→「（みそ汁付き）」、Webの「…天丼と藪そばセット」の価格は**1人前の天丼**のセット→「(1人前)藪そばセット(冷/温)」、天ぷらと藪そば→「(冷/温)」、定食→「（小鉢のしょうゆ除く）」、つけそばは鴨・カレーの2品（一覧の価格は990円だけなので鴨は+200円＝1,190円。写真は2品が並んだ告知の画像なので engine で左右の写真部分だけ切り出す `TY_TSUKE`）。冷・温は別の商品。天丼・定食はみそ汁付き（`miso`）。朝は出さない。ロゴは公式SVG /assets/img/common/logo_tenya.svg（300×85、scale 0.92）
 - はなまるうどん：一覧 /menu/ の /menu/<NN_N>.html（01〜03 うどん・04 ごはんもの・05 天ぷら等・06 テイクアウト専用は除く）。商品ページの「小580円（税込）/ 404kcal …」でサイズ別の価格とカロリー、写真は kv-item-<NN_N>.png。栄養は dev/pdfdata/hanamaru.json から**カロリーが同じで名前が重なる行**（なければサイズが同じ行）。にこはなセット（お子さま）は除く。生たまご・半熟たまごはうどんがあるときだけ（丸亀も同じ）。ロゴは公式の縦長SVG /assets/img/shared/f-logo.svg（412×507、白地、scale 0.88）
 - ミスタードーナツ：一覧 /m_menu/<donut・yamucha・drink>/ の li.mod_item（.txt が名前、.price がテイクアウト・イートインの順。イートインを使う）。栄養は dev/pdfdata/misterdonut.json（名前で。`MD_ALIAS`）。役割：飲茶＝メイン、おかずパイ＝パイ、ドーナツ・マフィン・スイーツパイ＝ドーナツ、コーンスープ＝汁物。ほかのドリンク・ドーナツポップは除く。型は「飲茶＋パイ・ドーナツ・スープ」と「パイ1〜2＋ドーナツ0〜2＋スープ」（朝はこちらだけ）。ロゴは /common_2022/images/logo.png（260×160、scale 0.9）
 - 塩辛・広島菜は「ごはんのお供」（白いごはんがあるときだけ）

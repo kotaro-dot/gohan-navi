@@ -732,7 +732,7 @@ a{color:var(--green)}
       const items = C.choushi.items.map(i => ({ ...i, chain: "choushi", displayName: i.displayName || i.name }));
       chains.choushi = { key: "choushi", name: C.choushi.name, short: "銚", color: "#1b2a5c",
         // 公式サイトのフッターのロゴ（flogo.png 368×152、背景透明。これより大きいものがない）
-        logo: "https://www.choushimaru.co.jp/wp/wp-content/themes/choushimaru/img/flogo.png", logoFit: { scale: 1.0, x: 0, y: 0 },
+        logo: "https://www.choushimaru.co.jp/wp/wp-content/themes/choushimaru/img/flogo.png", logoFit: { scale: 0.92, x: 0, y: 0 },
         sub: "PFCは推定値", pfcEstimated: true, items, sets: [] };
     }
     if (C.freshness) {
@@ -788,7 +788,7 @@ a{color:var(--green)}
       const items = C.yamaoka.items.map(i => ({ ...i, chain: "yamaoka", displayName: i.displayName || i.name }));
       chains.yamaoka = { key: "yamaoka", name: C.yamaoka.name, short: "山", color: "#dc4013",
         // 公式SVG（ヘッダーのロゴ 202×43、白抜き）をサイトのヘッダーと同じ朱色の地に
-        logo: "https://www.yamaokaya.com/images/common/logo_02.svg", logoFit: { scale: 0.9, x: 0, y: 0 }, logoBg: "#dc4013",
+        logo: "https://www.yamaokaya.com/images/common/logo_02.svg", logoFit: { scale: 0.9, x: 0, y: -3 }, logoBg: "#dc4013",
         sub: "PFCは推定値", pfcEstimated: true, items, sets: [] };
     }
     if (C.doutor) {

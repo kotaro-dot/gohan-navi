@@ -356,8 +356,13 @@ header.bar h1{font-size:18px;line-height:1.4;margin:0;flex:1;min-width:0;white-s
     .replace(/単品|定食|御膳|膳|セット|ランチ|ごはん付き?|ライス付き?|[“”"'\s・]/g, "");
   function markSingleDup(items) {
     const isSingle = i => i.single || RX_SINGLE.test(i.displayName || i.name || "");
-    const full = new Set(items.filter(i => i.role === "メイン" && !isSingle(i)).map(i => singleCore(i.displayName || i.name)).filter(Boolean));
-    for (const i of items) if (i.role === "メイン" && isSingle(i) && full.has(singleCore(i.displayName || i.name))) i.singleDup = true;
+    // 同じ料理を含む定食・セット（「いくらのせサーモンレアかつ定食」「ロースかつ＆海老フライ定食」など、名前に含まれていればよい）
+    const full = items.filter(i => i.role === "メイン" && !isSingle(i)).map(i => singleCore(i.displayName || i.name)).filter(Boolean);
+    for (const i of items) {
+      if (i.role !== "メイン" || !isSingle(i)) continue;
+      const c = singleCore(i.displayName || i.name).replace(/\d+(個|枚|尾|本|貫)$/, "");
+      if (c.length >= 2 && full.some(f => f.includes(c))) i.singleDup = true;
+    }
   }
   function fillImages(items) {
     const withImg = items.filter(i => i.img);

@@ -455,6 +455,22 @@
         logo: "https://menu.starbucks.co.jp/common/images/header/logo.svg", logoFit: { scale: 0.86, x: 0, y: 0 },
         sub: "フードのみ・店内価格", items, sets: [] };
     }
+    if (C.tullys) {
+      // フード・スイーツ（ドリンクはまだ）。栄養は公式の栄養成分ページのJSON、価格は商品ページ
+      const items = C.tullys.items.map(i => ({ ...i, chain: "tullys", displayName: i.displayName || i.name }));
+      chains.tullys = { key: "tullys", name: C.tullys.name, short: "T", color: "#14332f",
+        // 公式SVG（ヘッダーのロゴ、縦長55×64）
+        logo: "https://www.tullys.co.jp/assets/images/common/header/logo.svg", logoFit: { scale: 0.8, x: 0, y: 0 },
+        sub: "フードのみ", items, sets: [] };
+    }
+    if (C.kourakuen) {
+      // 価格・栄養・写真とも公式のグランドメニュー。らーめん＋餃子・ご飯もの
+      const items = C.kourakuen.items.map(i => ({ ...i, chain: "kourakuen", displayName: i.displayName || i.name }));
+      chains.kourakuen = { key: "kourakuen", name: C.kourakuen.name, short: "幸", color: "#e60012",
+        // 公式SVG（180×59の横長ロゴ）
+        logo: "https://www.kourakuen.co.jp/images/logo.svg", logoFit: { scale: 0.9, x: 0, y: 0 },
+        sub: "公式の栄養成分", items, sets: [] };
+    }
     if (C.doutor) {
       // ミラノサンド・ドック・ホットサンドなどのフードとデザート。モーニング・セットはドリンク（S）込みの価格で、朝だけ
       const items = C.doutor.items.map(i => ({ ...i, chain: "doutor", role: i.role === "主食" ? "メイン" : i.role, displayName: i.withDrink ? `${i.name}（ドリンク付き）` : i.name }));
@@ -490,6 +506,7 @@
     if (chain === "marugame") return meal !== "breakfast";
     if (chain === "ohsho") return meal !== "breakfast";
     if (chain === "freshness") return meal !== "breakfast";
+    if (chain === "kourakuen") return meal !== "breakfast";
     if (chain === "tenya" || chain === "hanamaru") return meal !== "breakfast";   // 朝の営業はほぼない
     if (chain === "misterdonut") return meal !== "breakfast" || item.role !== "メイン";   // 朝は飲茶なし
     if (chain === "kfc") return meal !== "breakfast";        // 朝の営業はない   // 朝の営業はほぼない
@@ -528,6 +545,8 @@
       if (chainKey === "ohsho") return [[{ roles: ["餃子", "サイド", "デザート"], min: 1, max: 2 }]];
       if (chainKey === "freshness") return [[{ roles: ["サイド", "汁物"], min: 1, max: 2 }], [{ roles: ["バーガー"], min: 1, max: 1 }]];
       if (chainKey === "starbucks") return [[{ roles: ["スイーツ", "メイン"], min: 1, max: 1 }]];
+      if (chainKey === "tullys") return [[{ roles: ["スイーツ", "メイン"], min: 1, max: 1 }]];
+      if (chainKey === "kourakuen") return [[{ roles: ["餃子", "サイド", "デザート"], min: 1, max: 2 }]];
       if (chainKey === "kura") return [[{ roles: ["寿司", "サイド", "デザート"], min: 1, max: 2 }]];
       if (chainKey === "hamasushi") return [[{ roles: ["寿司", "サイド", "デザート"], min: 1, max: 2 }]];
       if (chainKey === "hidakaya") return [[{ roles: ["サイド", "デザート"], min: 1, max: 2 }]];
@@ -617,6 +636,14 @@
     if (chainKey === "hanamaru") return [
       // うどん1杯＋天ぷら0〜2＋おにぎり・いなり・ライス・ミニ丼・カレー
       [{ roles: ["メイン"], min: 1, max: 1 }, { roles: ["サイド"], min: 0, max: 2 }, { roles: ["ごはん"], min: 0, max: 1 }],
+    ];
+    if (chainKey === "tullys") return [
+      // サンド・ホットドッグ・パスタ1つ＋サラダ・スイーツ
+      [{ roles: ["メイン"], min: 1, max: 2 }, { roles: ["サイド"], min: 0, max: 1 }, { roles: ["スイーツ"], min: 0, max: 1 }],
+    ];
+    if (chainKey === "kourakuen") return [
+      // らーめん（またはセット）1杯＋餃子・ご飯もの・小皿・デザート
+      [{ roles: ["メイン"], min: 1, max: 1 }, { roles: ["餃子"], min: 0, max: 1 }, { roles: ["ごはん"], min: 0, max: 1 }, { roles: ["サイド"], min: 0, max: 1 }, ...dessert],
     ];
     if (chainKey === "starbucks") return [
       // サンドイッチなど1〜2つ＋スイーツ0〜1

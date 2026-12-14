@@ -674,6 +674,14 @@ header.bar h1{font-size:18px;line-height:1.4;margin:0;flex:1;min-width:0;white-s
         logo: "https://yudetaro.jp/wp-content/themes/yudetaro/img/footer/footer_logo.png", logoFit: { scale: 0.92, x: 0, y: -2 },
         sub: "PFCは推定値", pfcEstimated: true, items, sets: [] };
     }
+    if (C.yamaoka) {
+      // カロリーは公式PDF（スープまで全部）、PFCは材料からの推定。ラーメン1杯＋ギョーザ・ごはんもの・トッピング
+      const items = C.yamaoka.items.map(i => ({ ...i, chain: "yamaoka", displayName: i.displayName || i.name }));
+      chains.yamaoka = { key: "yamaoka", name: C.yamaoka.name, short: "山", color: "#dc4013",
+        // 公式SVG（ヘッダーのロゴ 202×43、白抜き）をサイトのヘッダーと同じ朱色の地に
+        logo: "https://www.yamaokaya.com/images/common/logo_02.svg", logoFit: { scale: 0.9, x: 0, y: 0 }, logoBg: "#dc4013",
+        sub: "PFCは推定値", pfcEstimated: true, items, sets: [] };
+    }
     if (C.doutor) {
       // ミラノサンド・ドック・ホットサンドなどのフードとデザート。モーニング・セットはドリンク（S）込みの価格で、朝だけ
       const items = C.doutor.items.map(i => ({ ...i, chain: "doutor", role: i.role === "主食" ? "メイン" : i.role, displayName: i.withDrink ? `${i.name}（ドリンク付き）` : i.name }));
@@ -744,6 +752,7 @@ header.bar h1{font-size:18px;line-height:1.4;margin:0;flex:1;min-width:0;white-s
     if (chain === "mycurry") return meal !== "breakfast";
     if (chain === "freshness") return meal !== "breakfast";
     if (chain === "kourakuen") return meal !== "breakfast";
+    if (chain === "yamaoka") return (item.daypart || []).includes("朝") ? meal === "breakfast" : true;   // 朝ラーメンは朝5〜11時
     if (chain === "wendys") return meal !== "breakfast";
     if (chain === "tenya" || chain === "hanamaru") return meal !== "breakfast";   // 朝の営業はほぼない
     if (chain === "misterdonut") return meal !== "breakfast" || item.role !== "メイン";   // 朝は飲茶なし
@@ -789,6 +798,7 @@ header.bar h1{font-size:18px;line-height:1.4;margin:0;flex:1;min-width:0;white-s
       if (chainKey === "starbucks") return [[{ roles: ["スイーツ", "メイン"], min: 1, max: 1 }]];
       if (chainKey === "tullys") return [[{ roles: ["スイーツ", "メイン"], min: 1, max: 1 }]];
       if (chainKey === "kourakuen") return [[{ roles: ["餃子", "サイド", "デザート"], min: 1, max: 2 }]];
+      if (chainKey === "yamaoka") return [[{ roles: ["餃子", "ごはん"], min: 1, max: 1 }]];
       if (chainKey === "wendys") return [[{ roles: ["サイド", "汁物", "デザート"], min: 1, max: 2 }]];
       if (chainKey === "yude") return [[{ roles: ["トッピング", "ごはん"], min: 1, max: 2 }]];
       if (chainKey === "kura") return [[{ roles: ["寿司", "サイド", "デザート"], min: 1, max: 2 }]];
@@ -884,6 +894,10 @@ header.bar h1{font-size:18px;line-height:1.4;margin:0;flex:1;min-width:0;white-s
     if (chainKey === "tullys") return [
       // サンド・ホットドッグ・パスタ1つ＋サラダ・スイーツ
       [{ roles: ["メイン"], min: 1, max: 2 }, { roles: ["サイド"], min: 0, max: 1 }, { roles: ["スイーツ"], min: 0, max: 1 }],
+    ];
+    if (chainKey === "yamaoka") return [
+      // ラーメン・つけ麺1杯＋ギョーザ・ごはんもの（ライス・丼・チャーハン）＋トッピング
+      [{ roles: ["メイン"], min: 1, max: 1 }, { roles: ["餃子"], min: 0, max: 1 }, { roles: ["ごはん", "白ごはん"], min: 0, max: 1 }, { roles: ["トッピング"], min: 0, max: 1 }],
     ];
     if (chainKey === "kourakuen") return [
       // らーめん（またはセット）1杯＋餃子・ご飯もの・小皿・デザート
@@ -1413,7 +1427,7 @@ function renderHome() {
       <p class="note" style="margin-top:18px">データ更新日：${esc(state.updated)}<br>価格・栄養は各社公式サイトの掲載値です。店舗により異なる場合があります。</p>
     </div>`;
   const grid = document.getElementById("grid");
-  const ALIAS = { seven: "セブン せぶん 7 イレブン コンビニ", lawson: "ローソン ろーそん lawson コンビニ", saizeriya: "サイゼリヤ サイゼリア さいぜりや サイゼ ファミレス イタリアン", mcd: "マック マクド まっく mcdonald ハンバーガー", sukiya: "すきや スキヤ 牛丼", matsuya: "まつや マツヤ 牛めし 牛丼 定食 カレー", mos: "もす モス もすばーがー モスバーガー mos ハンバーガー", hottomotto: "ほっともっと ホットモット ほっと hotto 弁当 お弁当", nakau: "なかう ナカウ なか卯 親子丼 うどん 丼", yoshinoya: "よしのや ヨシノヤ 吉野家 牛丼 定食", coco: "ここいち ココイチ coco 壱番屋 カレー", yayoiken: "やよいけん ヤヨイケン やよい軒 定食", ootoya: "おおとや オオトヤ 大戸屋 定食", matsunoya: "まつのや マツノヤ 松のや とんかつ かつ", ringerhut: "りんがーはっと リンガー ちゃんぽん 皿うどん ぎょうざ", doutor: "どとーる ドトール doutor カフェ ミラノサンド", hidakaya: "ひだかや ヒダカヤ 日高屋 中華 ラーメン 餃子 定食", kura: "くらずし クラ くら寿司 くら 寿司 すし 回転寿司", marugame: "まるがめ マルガメ 丸亀 丸亀製麺 うどん 天ぷら", subway: "さぶうぇい サブウェイ subway サンド サンドイッチ サラダ", tenya: "てんや テンヤ 天丼 天ぷら 藪そば そば", tullys: "たりーず タリーズ", kourakuen: "こうらくえん 幸楽苑 らーめん", wendys: "ウェンディーズ うぇんでぃーず ファーストキッチン バーガー", yude: "ゆで太郎 ゆでたろう そば", excelsior: "エクセルシオール カフェ", mycurry: "マイカリー食堂 カレー", joyfull: "ジョイフル じょいふる ファミレス", veloce: "ベローチェ べろーちぇ カフェ", starbucks: "すたーばっくす スターバックス スタバ", freshness: "ふれっしゅねす フレッシュネス バーガー", hamasushi: "はまずし はま寿司 寿司 すし", ohsho: "おおさかおうしょう 大阪王将 王将 中華 餃子", misterdonut: "みすど ミスド ミスタードーナツ ドーナツ 飲茶", hanamaru: "はなまる ハナマル はなまるうどん うどん 天ぷら", kfc: "けんたっきー ケンタッキー ケンタ kfc フライドチキン チキン" };
+  const ALIAS = { seven: "セブン せぶん 7 イレブン コンビニ", lawson: "ローソン ろーそん lawson コンビニ", saizeriya: "サイゼリヤ サイゼリア さいぜりや サイゼ ファミレス イタリアン", mcd: "マック マクド まっく mcdonald ハンバーガー", sukiya: "すきや スキヤ 牛丼", matsuya: "まつや マツヤ 牛めし 牛丼 定食 カレー", mos: "もす モス もすばーがー モスバーガー mos ハンバーガー", hottomotto: "ほっともっと ホットモット ほっと hotto 弁当 お弁当", nakau: "なかう ナカウ なか卯 親子丼 うどん 丼", yoshinoya: "よしのや ヨシノヤ 吉野家 牛丼 定食", coco: "ここいち ココイチ coco 壱番屋 カレー", yayoiken: "やよいけん ヤヨイケン やよい軒 定食", ootoya: "おおとや オオトヤ 大戸屋 定食", matsunoya: "まつのや マツノヤ 松のや とんかつ かつ", ringerhut: "りんがーはっと リンガー ちゃんぽん 皿うどん ぎょうざ", doutor: "どとーる ドトール doutor カフェ ミラノサンド", hidakaya: "ひだかや ヒダカヤ 日高屋 中華 ラーメン 餃子 定食", kura: "くらずし クラ くら寿司 くら 寿司 すし 回転寿司", marugame: "まるがめ マルガメ 丸亀 丸亀製麺 うどん 天ぷら", subway: "さぶうぇい サブウェイ subway サンド サンドイッチ サラダ", tenya: "てんや テンヤ 天丼 天ぷら 藪そば そば", tullys: "たりーず タリーズ", kourakuen: "こうらくえん 幸楽苑 らーめん", yamaoka: "やまおかや 山岡家 ラーメン", wendys: "ウェンディーズ うぇんでぃーず ファーストキッチン バーガー", yude: "ゆで太郎 ゆでたろう そば", excelsior: "エクセルシオール カフェ", mycurry: "マイカリー食堂 カレー", joyfull: "ジョイフル じょいふる ファミレス", veloce: "ベローチェ べろーちぇ カフェ", starbucks: "すたーばっくす スターバックス スタバ", freshness: "ふれっしゅねす フレッシュネス バーガー", hamasushi: "はまずし はま寿司 寿司 すし", ohsho: "おおさかおうしょう 大阪王将 王将 中華 餃子", misterdonut: "みすど ミスド ミスタードーナツ ドーナツ 飲茶", hanamaru: "はなまる ハナマル はなまるうどん うどん 天ぷら", kfc: "けんたっきー ケンタッキー ケンタ kfc フライドチキン チキン" };
   const draw = q => {
     const qq = q.trim().toLowerCase();
     const shown = list.filter(c => !qq || (c.name + " " + (ALIAS[c.key] || "")).toLowerCase().includes(qq));

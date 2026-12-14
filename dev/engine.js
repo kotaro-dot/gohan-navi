@@ -555,6 +555,14 @@
         logo: "https://yudetaro.jp/wp-content/themes/yudetaro/img/footer/footer_logo.png", logoFit: { scale: 0.92, x: 0, y: -2 },
         sub: "PFCは推定値", pfcEstimated: true, items, sets: [] };
     }
+    if (C.yamaoka) {
+      // カロリーは公式PDF（スープまで全部）、PFCは材料からの推定。ラーメン1杯＋ギョーザ・ごはんもの・トッピング
+      const items = C.yamaoka.items.map(i => ({ ...i, chain: "yamaoka", displayName: i.displayName || i.name }));
+      chains.yamaoka = { key: "yamaoka", name: C.yamaoka.name, short: "山", color: "#dc4013",
+        // 公式SVG（ヘッダーのロゴ 202×43、白抜き）をサイトのヘッダーと同じ朱色の地に
+        logo: "https://www.yamaokaya.com/images/common/logo_02.svg", logoFit: { scale: 0.9, x: 0, y: 0 }, logoBg: "#dc4013",
+        sub: "PFCは推定値", pfcEstimated: true, items, sets: [] };
+    }
     if (C.doutor) {
       // ミラノサンド・ドック・ホットサンドなどのフードとデザート。モーニング・セットはドリンク（S）込みの価格で、朝だけ
       const items = C.doutor.items.map(i => ({ ...i, chain: "doutor", role: i.role === "主食" ? "メイン" : i.role, displayName: i.withDrink ? `${i.name}（ドリンク付き）` : i.name }));
@@ -625,6 +633,7 @@
     if (chain === "mycurry") return meal !== "breakfast";
     if (chain === "freshness") return meal !== "breakfast";
     if (chain === "kourakuen") return meal !== "breakfast";
+    if (chain === "yamaoka") return (item.daypart || []).includes("朝") ? meal === "breakfast" : true;   // 朝ラーメンは朝5〜11時
     if (chain === "wendys") return meal !== "breakfast";
     if (chain === "tenya" || chain === "hanamaru") return meal !== "breakfast";   // 朝の営業はほぼない
     if (chain === "misterdonut") return meal !== "breakfast" || item.role !== "メイン";   // 朝は飲茶なし
@@ -670,6 +679,7 @@
       if (chainKey === "starbucks") return [[{ roles: ["スイーツ", "メイン"], min: 1, max: 1 }]];
       if (chainKey === "tullys") return [[{ roles: ["スイーツ", "メイン"], min: 1, max: 1 }]];
       if (chainKey === "kourakuen") return [[{ roles: ["餃子", "サイド", "デザート"], min: 1, max: 2 }]];
+      if (chainKey === "yamaoka") return [[{ roles: ["餃子", "ごはん"], min: 1, max: 1 }]];
       if (chainKey === "wendys") return [[{ roles: ["サイド", "汁物", "デザート"], min: 1, max: 2 }]];
       if (chainKey === "yude") return [[{ roles: ["トッピング", "ごはん"], min: 1, max: 2 }]];
       if (chainKey === "kura") return [[{ roles: ["寿司", "サイド", "デザート"], min: 1, max: 2 }]];
@@ -765,6 +775,10 @@
     if (chainKey === "tullys") return [
       // サンド・ホットドッグ・パスタ1つ＋サラダ・スイーツ
       [{ roles: ["メイン"], min: 1, max: 2 }, { roles: ["サイド"], min: 0, max: 1 }, { roles: ["スイーツ"], min: 0, max: 1 }],
+    ];
+    if (chainKey === "yamaoka") return [
+      // ラーメン・つけ麺1杯＋ギョーザ・ごはんもの（ライス・丼・チャーハン）＋トッピング
+      [{ roles: ["メイン"], min: 1, max: 1 }, { roles: ["餃子"], min: 0, max: 1 }, { roles: ["ごはん", "白ごはん"], min: 0, max: 1 }, { roles: ["トッピング"], min: 0, max: 1 }],
     ];
     if (chainKey === "kourakuen") return [
       // らーめん（またはセット）1杯＋餃子・ご飯もの・小皿・デザート

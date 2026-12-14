@@ -744,8 +744,17 @@ a{color:var(--green)}
       // 価格・写真は公式の店内メニュー、栄養は公式PDF（店内用）。天丼・定食はみそ汁付き。藪そばは冷・温を別の商品
       // つけそばの写真は鴨・カレーが並んだ告知の画像（ほぼ正方形、下半分は文字）なので、それぞれの写真の部分だけ切り出す。
       // 一覧のカードの価格は「990円」だけなので、鴨つけそば（1,190円）は200円足す（取得し直したデータは tenya.py で直っている）
+      const TY_LIMITED = [
+        [/冬幸天丼と藪そば|海鮮づくし天丼と藪そば|ご馳走天丼と藪そば/, [0.0, 0.3, 1.0, 1.0]],
+        [/冬幸天丼$/, [0.22, 0.3, 1.0, 0.92]],
+        [/海鮮づくし天丼$/, [0.12, 0.38, 0.98, 0.96]],
+        [/ご馳走天丼$/, [0.2, 0.28, 1.0, 0.92]],
+      ];
       const TY_TSUKE = { "鴨": [0.505, 0.095, 0.995, 0.63], "カレー": [0.005, 0.095, 0.495, 0.63] };
       const items = C.tenya.items.map(i => {
+        // 期間限定の天丼・セットの写真は告知の画像（左上に商品名・価格の文字）なので、料理の部分だけ切り出す（目で見て決めた範囲）
+        const lim = TY_LIMITED.find(([rx]) => rx.test(i.name));
+        if (lim && i.img) return { ...i, chain: "tenya", displayName: i.displayName || i.name, crop: { src: i.img, w: 1000, h: 1000, box: lim[1] }, img: undefined };
         const t = /つけそば/.test(i.name) && TY_TSUKE[i.temp];
         if (!t) return { ...i, chain: "tenya", displayName: i.displayName || i.name };
         return { ...i, chain: "tenya", displayName: i.displayName || i.name, price: i.temp === "鴨" && i.price < 1190 ? i.price + 200 : i.price,

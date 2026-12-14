@@ -374,8 +374,43 @@ function toast(msg){ const t = document.getElementById('toast'); if (!t) return;
 /* =========================================================
    画面
    ========================================================= */
-// お店を選ぶ（現行アプリと同じ：検索バー＋ロゴのタイル）
+// お店を選ぶ：検索バー＋よく使うお店＋ジャンルのカード（→ #cat/<ジャンル> でそのジャンルのお店）
+// ジャンルに入っていないお店（新しく足したお店）は「その他」に出る。ジャンルを足すときは CATS に書く
+const CI = p => `<svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">${p}</svg>`;
+const CATS = [
+  { k:'conv', label:'コンビニ', icon:CI('<path d="M4 9l1.5-5h13L20 9"/><path d="M4 9h16v2a3 3 0 0 1-5.3 1.9A3 3 0 0 1 12 14a3 3 0 0 1-2.7-1.1A3 3 0 0 1 4 11z"/><path d="M5 13.5V20h14v-6.5"/><path d="M10 20v-4h4v4"/>'),
+    keys:['seven','lawson','famima'] },
+  { k:'burger', label:'バーガー・チキン', icon:CI('<path d="M4 10a8 6 0 0 1 16 0z"/><path d="M3 13.5h18"/><path d="M4 17h16a2 2 0 0 1-2 3H6a2 2 0 0 1-2-3z"/>'),
+    keys:['mcd','mos','freshness','wendys','kfc','subway'] },
+  { k:'don', label:'丼・定食・カレー', icon:CI('<path d="M3 12h18a9 8 0 0 1-18 0z"/><path d="M6 12c1-3 3.5-4 6-4s5 1 6 4"/><path d="M15 3l-4 8M19 4l-5 7"/>'),
+    keys:['sukiya','matsuya','yoshinoya','nakau','tenya','matsunoya','yayoiken','ootoya','hottomotto','coco','mycurry'],
+    subs:[['don','丼',['sukiya','matsuya','yoshinoya','nakau','tenya','matsunoya']], ['teishoku','定食・弁当',['yayoiken','ootoya','hottomotto']], ['curry','カレー',['coco','mycurry']]] },
+  { k:'men', label:'麺・中華', icon:CI('<path d="M3 11h18a9 8 0 0 1-18 0z"/><path d="M8 11V6M11 11V5M14 11V6"/><path d="M17 3l3 3"/>'),
+    keys:['marugame','hanamaru','yude','ringerhut','hidakaya','kourakuen','yamaoka','ohsho'] },
+  { k:'sushi', label:'寿司', icon:CI('<path d="M4 15c0-2 3.5-3 8-3s8 1 8 3v1a2 2 0 0 1-2 2H6a2 2 0 0 1-2-2z"/><path d="M5 12c1-3 4-5 7-5 4 0 6 2 7 5"/><path d="M10 7.5c1 1.5 1 3 0 4.5"/>'),
+    keys:['kura','hamasushi','choushi'] },
+  { k:'family', label:'ファミレス', icon:CI('<path d="M7 3v8M5 3v5a2 2 0 0 0 4 0V3"/><path d="M7 11v10"/><path d="M17 21V3c-2 1-3 4-3 7h3"/>'),
+    keys:['saizeriya','gusto','bamiyan','jonathan','yumean','joyfull'] },
+  { k:'cafe', label:'カフェ・軽食', icon:CI('<path d="M5 9h12v6a5 5 0 0 1-10 0z"/><path d="M17 11h1.5a2.5 2.5 0 0 1 0 5H16"/><path d="M9 3c-.8 1 .8 2 0 3M13 3c-.8 1 .8 2 0 3"/>'),
+    keys:['starbucks','doutor','tullys','excelsior','veloce','misterdonut'] },
+];
+const CAT_OTHER = { k:'other', label:'その他', icon:CI('<circle cx="6" cy="12" r="1.5"/><circle cx="12" cy="12" r="1.5"/><circle cx="18" cy="12" r="1.5"/>'), keys:[] };
+const byRecent = (a, b) => (state.recent.indexOf(a.key) + 1 || 99) - (state.recent.indexOf(b.key) + 1 || 99);
+// データにあるお店だけのジャンル一覧（空のジャンルは出さない）
+function catsNow(){
+  const known = new Set(CATS.flatMap(c => c.keys));
+  const other = Object.keys(state.chains).filter(k => !known.has(k));
+  return [...CATS, { ...CAT_OTHER, keys:other }]
+    .map(c => ({ ...c, list: c.keys.filter(k => state.chains[k]).map(k => state.chains[k]) }))
+    .filter(c => c.list.length);
+}
+const catOf = key => catsNow().find(c => c.keys.includes(key));
+function chainTile(c, label){
+  const often = state.recent.indexOf(c.key);
+  return `<a class="chainbtn" href="#home/${c.key}">${often >= 0 && often < 4 ? '<span class="often">よく使う</span>' : ''}${logoTile(c)}<span class="nm">${esc(c.name)}</span>${label ? `<span class="ct">${esc(label)}</span>` : ''}</a>`;
+}
 function viewStores(){
+  state.backTo = '#stores';
   return `<div class="screen">
     <svg aria-hidden="true" width="340" height="340" viewBox="0 0 340 340" class="deco" style="right:-150px;top:20px"><circle cx="170" cy="170" r="160"/><circle cx="170" cy="170" r="110"/><g class="orbit"><circle cx="170" cy="10" r="5" fill="#178A4F" stroke="none"/></g></svg>
     <header class="rise" style="position:relative;display:flex;align-items:center;justify-content:space-between;padding:14px 12px 0 20px">
@@ -384,28 +419,63 @@ function viewStores(){
     </header>
     <div class="rise jp" style="--d:.08s;position:relative;padding:22px 20px 14px">
       <h1 style="margin:0 0 4px;font-size:22px;font-weight:700">どのお店で食べる？</h1>
-      <p style="margin:0;font-size:13px;color:var(--sub)">お店を選ぶと、予算に合う1食を探せます</p>
+      <p style="margin:0;font-size:13px;color:var(--sub)">ジャンルから選ぶか、名前で探せます</p>
     </div>
-    <div class="rise" style="--d:.16s;position:relative;padding:0 20px 14px">
+    <div class="rise" style="--d:.16s;position:relative;padding:0 20px 18px">
       <label style="position:relative;display:block">
-        <span class="sr">チェーン名で探す</span>
+        <span class="sr">お店を名前やジャンルで探す</span>
         <span style="position:absolute;left:13px;top:14px;color:var(--sub)">${ICON.search}</span>
-        <input class="search" id="q" type="search" placeholder="チェーン名で探す（例：マック）" autocomplete="off" value="${esc(state.q)}">
+        <input class="search" id="q" type="search" placeholder="全${Object.keys(state.chains).length}店から探す（例：マック、牛丼）" autocomplete="off" value="${esc(state.q)}">
       </label>
     </div>
-    <div class="rise" style="--d:.24s;position:relative;padding:0 20px 20px"><div class="cgrid" id="grid">${storeGrid()}</div>
-      <p class="jp" style="margin:18px 0 0;font-size:12px;color:var(--sub);line-height:1.6">データ更新：${esc(state.updated)}<br>価格・栄養は各社公式サイトの掲載値です（サイゼリヤのPFCは推定）。</p>
+    <div class="rise" style="--d:.24s;position:relative;padding:0 20px 20px">
+      <div id="storeBody">${storeBody()}</div>
+      <p class="jp" style="margin:18px 0 0;font-size:12px;color:var(--sub);line-height:1.6">データ更新：${esc(state.updated)}<br>価格・栄養は各社公式サイトの掲載値です（一部のお店のPFCは推定）。</p>
     </div>
     ${tabs('home')}
   </div>`;
 }
-function storeGrid(){
+// 検索中は全店から探した結果、空のときは「よく使うお店」とジャンルのカード
+function storeBody(){
   const qq = state.q.trim().toLowerCase();
-  const list = Object.values(state.chains)
-    .sort((a, b) => (state.recent.indexOf(a.key) + 1 || 99) - (state.recent.indexOf(b.key) + 1 || 99))
-    .filter(c => !qq || (c.name + ' ' + (ALIAS[c.key] || '')).toLowerCase().includes(qq));
-  return list.length ? list.map(c => `<a class="chainbtn" href="#home/${c.key}">${logoTile(c)}<span class="nm">${esc(c.name)}</span></a>`).join('')
-    : `<div class="card jp" style="grid-column:1/-1;padding:20px;text-align:center;color:var(--sub);font-size:14px">見つかりませんでした</div>`;
+  const cats = catsNow();
+  if (qq) {
+    const hits = cats.flatMap(c => c.list.map(ch => ({ ch, c })))
+      .filter(({ ch, c }) => (ch.name + ' ' + (ALIAS[ch.key] || '') + ' ' + (SHORT[ch.key] || '') + ' ' + c.label).toLowerCase().includes(qq))
+      .sort((x, y) => byRecent(x.ch, y.ch));
+    return `<p class="jp" style="margin:0 0 10px;font-size:13px;color:var(--sub)">${hits.length}店が見つかりました</p>`
+      + (hits.length ? `<div class="cgrid">${hits.map(({ ch, c }) => chainTile(ch, c.label)).join('')}</div>`
+        : `<div class="card jp" style="padding:20px;text-align:center;color:var(--sub);font-size:14px">見つかりませんでした</div>`);
+  }
+  const rec = state.recent.filter(k => state.chains[k]).slice(0, 4).map(k => state.chains[k]);
+  const recent = rec.length ? `<div style="display:flex;flex-direction:column;gap:10px;margin-bottom:20px">
+      <div class="jp" style="display:flex;align-items:baseline;justify-content:space-between"><span class="lbl">よく使うお店</span><span style="font-size:12px;color:var(--sub)">最近使った順</span></div>
+      <div class="recent">${rec.map(c => `<a href="#home/${c.key}">${logoTile(c, 'md')}<span class="nm">${esc(SHORT[c.key] || c.name)}</span></a>`).join('')}</div>
+    </div>` : '';
+  const cards = cats.map(c => {
+    const ex = [...c.list].sort(byRecent).slice(0, 3).map(ch => SHORT[ch.key] || ch.name).join('・') + (c.list.length > 3 ? ' ほか' : '');
+    return `<a class="catcard" href="#cat/${c.k}"><span style="display:flex;align-items:center;justify-content:space-between"><span class="catic">${c.icon}</span><span class="cnt">${c.list.length}<span class="jp" style="font-size:11px">店</span></span></span><span class="cn">${esc(c.label)}</span><span class="ex">${esc(ex)}</span></a>`;
+  }).join('');
+  return `${recent}<div style="display:flex;flex-direction:column;gap:10px"><span class="lbl jp">ジャンルから選ぶ</span><div class="catgrid">${cards}</div></div>`;
+}
+// ジャンルを開いたところ（細かい分け方 subs があれば上で絞れる）
+function viewCat(k){
+  const c = catsNow().find(x => x.k === k); if (!c) return viewStores();
+  state.backTo = '#cat/' + k;
+  const sub = (state.csub || {})[k] || 'all';
+  const subs = c.subs ? [['all', 'すべて', c.keys], ...c.subs].map(([sk, lb, keys]) => [sk, lb, keys.filter(x => state.chains[x])]).filter(x => x[2].length) : null;
+  const keys = subs && sub !== 'all' ? (subs.find(x => x[0] === sub) || subs[0])[2] : c.list.map(x => x.key);
+  const list = keys.map(x => state.chains[x]).sort(byRecent);
+  return `<div class="screen">${DECO}
+    <header class="rise" style="position:relative;display:flex;align-items:center;gap:10px;padding:12px 20px 14px 8px">
+      <a href="#stores" class="iconbtn" aria-label="ジャンル一覧に戻る">${ICON.back}</a>
+      <span class="catic">${c.icon}</span>
+      <div class="jp" style="display:flex;flex-direction:column;gap:1px"><h1 style="margin:0;font-size:20px;font-weight:700">${esc(c.label)}</h1><span style="font-size:12px;color:var(--sub)">${c.list.length}店</span></div>
+    </header>
+    ${subs ? `<div class="subchips rise" style="--d:.06s" role="group" aria-label="さらに絞り込む">${subs.map(([sk, lb, ks]) => `<button data-act="csub" data-c="${k}" data-k="${sk}" aria-pressed="${sub===sk}">${esc(lb)}<span class="n">${ks.length}</span></button>`).join('')}</div>` : ''}
+    <div class="rise" style="--d:.12s;position:relative;padding:0 20px 24px"><div class="cgrid">${list.map(ch => chainTile(ch)).join('')}</div></div>
+    ${tabs('home')}
+  </div>`;
 }
 
 // 条件を決める（Bowletのホーム）
@@ -416,7 +486,7 @@ function viewHome(ck){
   const meals = MEAL_KEYS.map(k => `<button data-act="meal" data-k="${k}" aria-pressed="${m===k}">${E.MEALS[k].label}</button>`).join('');
   return `<div class="screen">${DECO}
     <header class="rise" style="position:relative;display:flex;align-items:center;gap:8px;padding:12px 12px 0 8px">
-      <a href="#stores" class="iconbtn" aria-label="お店を選び直す">${ICON.back}</a>
+      <a href="${state.backTo || '#stores'}" class="iconbtn" aria-label="お店を選び直す">${ICON.back}</a>
       ${logoTile(ch, 'sm')}
       <span class="jp" style="flex-grow:1;font-size:17px;font-weight:700">${esc(ch.name)}</span>
       <a href="#profile" class="iconbtn" aria-label="プロフィール設定" style="background:#fff;border:1px solid var(--line)">${ICON.user}</a>
@@ -883,6 +953,7 @@ function route(){
   else if (name === 'saved') html = viewSaved();
   else if (name === 'history') html = viewHistory();
   else if (name === 'photos') html = viewPhotos(a[0], +(a[1] || 0));
+  else if (name === 'cat') html = viewCat(a[0]);
   else if (name === 'profile') { if (!draft) draft = { ...profile() }; html = viewProfile(); }
   else html = viewStores();
   const keepScroll = name === 'swap' || fromSwap || app.dataset.keep === '1';
@@ -895,7 +966,7 @@ function route(){
   const md = app.querySelector('[data-act=mood][aria-pressed=true]');
   if (md) { const row = md.parentNode; row.scrollLeft = md.offsetLeft - (row.clientWidth - md.offsetWidth) / 2; }
   const q = document.getElementById('q');
-  if (q) q.addEventListener('input', () => { state.q = q.value; document.getElementById('grid').innerHTML = storeGrid(); });
+  if (q) q.addEventListener('input', () => { state.q = q.value; document.getElementById('storeBody').innerHTML = storeBody(); });
 }
 // 写真の見直し用（#photos/<お店>/<ページ>）。カードと同じ大きさ（4列・高さ150px）で全商品の写真を並べる
 function viewPhotos(ck, pg){
@@ -945,6 +1016,7 @@ app.addEventListener('click', e => {
     }
     history.back();
   }
+  else if (act === 'csub') { (state.csub = state.csub || {})[el.dataset.c] = el.dataset.k; rerender(); }
   else if (act === 'sfilter') { state.savedFilter = el.dataset.k; rerender(); }
   else if (act === 'pfseg') { draft[el.dataset.k] = el.dataset.v; rerender(); }
   else if (act === 'pf-save') {

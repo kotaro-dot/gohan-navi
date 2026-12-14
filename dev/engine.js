@@ -544,7 +544,7 @@
       const items = C.wendys.items.map(i => ({ ...i, chain: "wendys", displayName: i.displayName || i.name }));
       chains.wendys = { key: "wendys", name: C.wendys.name, short: "W", color: "#db002e",
         // 公式サイトのロゴ（logo_wfk.png 170×132、赤い四角に白文字。これより大きいものがない）。赤い背景で四角をタイルいっぱいに
-        logo: "https://wendys-firstkitchen.co.jp/common/img/logo_wfk.png", logoFit: { scale: 1.1, x: 0, y: -6 }, logoBg: "#db002e",
+        logo: "https://wendys-firstkitchen.co.jp/common/img/logo_wfk.png", logoFit: { scale: 1.1, x: 0, y: -4 }, logoBg: "#db002e",
         sub: "セットはドリンクつき", items, sets: [] };
     }
     if (C.yude) {
@@ -574,7 +574,7 @@
       const items = C.mycurry.items.map(i => ({ ...i, chain: "mycurry", displayName: i.displayName || i.name }));
       chains.mycurry = { key: "mycurry", name: C.mycurry.name, short: "カ", color: "#5a3a1e",
         // 公式サイトのロゴ（logo.png 312×156、鍋の絵と「マイカリー食堂」の文字）
-        logo: "https://www.matsuyafoods.co.jp/mycurry/img/common/logo.png", logoFit: { scale: 0.95, x: 0, y: 0 }, sub: "並盛のみ", items, sets: [] };
+        logo: "https://www.matsuyafoods.co.jp/mycurry/img/common/logo.png", logoFit: { scale: 0.95, x: 0, y: 7 }, sub: "並盛のみ", items, sets: [] };
     }
     for (const c of Object.values(chains)) if (c.key !== "saizeriya") fillImages(c.items);
     return chains;

@@ -882,6 +882,7 @@ function route(){
   else if (name === 'swap') html = viewSwap(a[0], a[1], a[2]);
   else if (name === 'saved') html = viewSaved();
   else if (name === 'history') html = viewHistory();
+  else if (name === 'photos') html = viewPhotos(a[0], +(a[1] || 0));
   else if (name === 'profile') { if (!draft) draft = { ...profile() }; html = viewProfile(); }
   else html = viewStores();
   const keepScroll = name === 'swap' || fromSwap || app.dataset.keep === '1';
@@ -895,6 +896,15 @@ function route(){
   if (md) { const row = md.parentNode; row.scrollLeft = md.offsetLeft - (row.clientWidth - md.offsetWidth) / 2; }
   const q = document.getElementById('q');
   if (q) q.addEventListener('input', () => { state.q = q.value; document.getElementById('grid').innerHTML = storeGrid(); });
+}
+// 写真の見直し用（#photos/<お店>/<ページ>）。カードと同じ大きさ（4列・高さ150px）で全商品の写真を並べる
+function viewPhotos(ck, pg){
+  const ch = state.chains[ck];
+  if (!ch) return `<div class="screen" style="padding:16px">${Object.keys(state.chains).map(k => `<a href="#photos/${k}" style="display:inline-block;margin:4px">${esc(state.chains[k].name)}</a>`).join('')}</div>`;
+  const seen = new Set(), all = ch.items.filter(i => { const k = i.img || JSON.stringify(i.crop || null) + nameOf(i); if (seen.has(k)) return false; seen.add(k); return true; });
+  const per = 60, list = all.slice(pg * per, pg * per + per);
+  return `<div class="screen" style="padding:12px"><h1 style="font-size:16px">${esc(ch.name)} ${pg*per+1}〜${pg*per+list.length} / ${all.length}　<a href="#photos/${ck}/${pg+1}">次へ</a></h1>
+    <div style="display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:2px">${list.map(it => `<div>${pic(it, 'height:150px;align-items:flex-end;padding-bottom:0', ck)}<div style="font-size:9px;line-height:1.2;height:22px;overflow:hidden">${esc(nameOf(it))}</div></div>`).join('')}</div></div>`;
 }
 // 同じ画面のまま描き直す（スクロール位置を保つ）
 function rerender(){ app.dataset.keep = '1'; route(); }

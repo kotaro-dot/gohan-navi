@@ -332,7 +332,7 @@ header.bar h1{font-size:18px;line-height:1.4;margin:0;flex:1;min-width:0;white-s
         const n = String(r * cols + q + 1).padStart(4, "0");
         // 右端・下端のタイルは500pxより小さいので、実際の大きさで置く
         const tw = Math.min(T, W - q * T), th = Math.min(T, H - r * T);
-        tiles += `<image href="${SZ_BOOK}${cr.book}/book/jpg_4/${pg}/${n}.jpg" x="${q * T}" y="${r * T}" width="${tw}" height="${th}" preserveAspectRatio="none"${onerr ? ` onerror="${onerr}"` : ""}/>`;
+        tiles += `<image href="${SZ_BOOK}${cr.book}/book/jpg_4/${pg}/${n}.jpg" x="${q * T}" y="${r * T}" width="${tw + 1}" height="${th + 1}" preserveAspectRatio="none"${onerr ? ` onerror="${onerr}"` : ""}/>`;
       }
     return clipSVG(x0, y0, x1 - x0, y1 - y0, tiles);
   }

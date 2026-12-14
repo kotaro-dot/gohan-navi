@@ -1,5 +1,5 @@
 // Bowlet service worker：ネットにつながるときは最新を取り、つながらないときは保存した版を出す
-const CACHE = 'bowlet-v67';
+const CACHE = 'bowlet-v68';
 const SHELL = ['./', './index.html', './manifest.json', './icon.svg', './icon-192.png', './icon-512.png'];
 
 self.addEventListener('install', e => {

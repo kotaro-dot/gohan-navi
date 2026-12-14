@@ -107,7 +107,7 @@ a{color:var(--green)}
 .seg button[aria-selected="true"],.seg button[aria-pressed="true"]{background:#fff;color:var(--ink);font-weight:700;box-shadow:0 1px 3px rgba(0,0,0,.1)}
 .rcard{background:#fff;border:1px solid var(--line);border-radius:22px;overflow:hidden;box-shadow:var(--shadow)}
 .photos{position:relative;display:grid;gap:2px;height:150px;background:var(--line)}
-.photos .ph{height:150px;padding-bottom:8px}
+.photos .ph{height:120px;padding-bottom:8px}
 .savebtn{position:absolute;top:8px;right:8px;width:44px;height:44px;border-radius:22px;border:none;background:#fff;color:var(--ink);display:flex;align-items:center;justify-content:center;box-shadow:0 2px 8px rgba(0,0,0,.12);cursor:pointer}
 .savebtn[aria-pressed="true"]{color:var(--green)}
 .more{height:50px;border-top:1px solid var(--sep);display:flex;align-items:center;justify-content:center;gap:6px;font-family:'Noto Sans JP',sans-serif;font-size:14px;font-weight:700;color:var(--green-ink);text-decoration:none}
@@ -193,10 +193,10 @@ a{color:var(--green)}
 .meal button[aria-pressed="true"]{background:#fff;color:var(--ink);font-weight:700;box-shadow:0 1px 3px rgba(0,0,0,.1)}
 .ph{position:relative}
 .ph.has{background:#fff}
-.ph img{position:absolute;top:12%;left:0;width:100%;height:76%;object-fit:cover}  /* 写真は枠の真ん中の帯（高さ76%）に収める。横長の写真は左右が少し切れるだけで、寄りすぎない */
-.ph.contain img{top:0;height:100%;object-fit:contain;padding:6%}
+.ph img{position:absolute;inset:0;width:100%;height:100%;object-fit:cover}  /* 写真は枠いっぱい。提案カードの写真の枠は低め（120px）にして、横長の写真が寄りすぎないようにする */
+.ph.contain img{object-fit:contain;padding:6%}
 .ph.zoom img{object-fit:contain;transform:scale(1.5)}  /* マックの写真は横長でまわりの白が広いので、全体を収めてから拡大 */
-.ph svg.crop{position:absolute;top:12%;left:0;width:100%;height:76%;background:#fff}
+.ph svg.crop{position:absolute;inset:0;width:100%;height:100%;background:#fff}
 .ph:not(.has) svg.crop{display:none}
 .ph .noimg{position:relative;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:4px;width:100%;height:100%;padding:6px 4px;font-weight:500;color:var(--sub)}
 .ph .noimg .dish{width:42%;max-width:56px;aspect-ratio:1;color:#9FB3A5}

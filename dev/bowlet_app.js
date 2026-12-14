@@ -583,7 +583,7 @@ function viewResults(){
     const r = ratio(c), saved = isSaved(c.key), idx = R.list.indexOf(c);
     return `<article class="rcard rise" style="--d:${(.05 + i*.1).toFixed(2)}s">
       <div class="photos" style="grid-template-columns:repeat(${Math.min(c.items.length, 4)},minmax(0,1fr))">
-        ${c.items.slice(0, 4).map(it => pic(it, 'height:150px;align-items:flex-end;padding-bottom:0', c.chain)).join('')}
+        ${c.items.slice(0, 4).map(it => pic(it, 'height:120px;align-items:flex-end;padding-bottom:0', c.chain)).join('')}
         <span class="chip rank" style="position:absolute;top:12px;left:12px;font-size:13px;padding:5px 10px;border-radius:10px">#${i+1}</span>
         <button class="savebtn" data-act="save" data-i="${idx}" aria-pressed="${saved}" aria-label="${saved?'保存済み':'保存'}">${ICON.bookmark(saved)}</button>
       </div>
@@ -975,7 +975,7 @@ function viewPhotos(ck, pg){
   const seen = new Set(), all = ch.items.filter(i => { const k = i.img || JSON.stringify(i.crop || null) + nameOf(i); if (seen.has(k)) return false; seen.add(k); return true; });
   const per = 60, list = all.slice(pg * per, pg * per + per);
   return `<div class="screen" style="padding:12px"><h1 style="font-size:16px">${esc(ch.name)} ${pg*per+1}〜${pg*per+list.length} / ${all.length}　<a href="#photos/${ck}/${pg+1}">次へ</a></h1>
-    <div style="display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:2px">${list.map(it => `<div>${pic(it, 'height:150px;align-items:flex-end;padding-bottom:0', ck)}<div style="font-size:9px;line-height:1.2;height:22px;overflow:hidden">${esc(nameOf(it))}</div></div>`).join('')}</div></div>`;
+    <div style="display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:2px">${list.map(it => `<div>${pic(it, 'height:120px;align-items:flex-end;padding-bottom:0', ck)}<div style="font-size:9px;line-height:1.2;height:22px;overflow:hidden">${esc(nameOf(it))}</div></div>`).join('')}</div></div>`;
 }
 // 同じ画面のまま描き直す（スクロール位置を保つ）
 function rerender(){ app.dataset.keep = '1'; route(); }

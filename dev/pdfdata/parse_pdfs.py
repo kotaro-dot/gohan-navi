@@ -124,6 +124,26 @@ def parse_yude(path):
     return out
 
 
+def parse_veloce(path):
+    """ベローチェ：日本語の名前の行のすぐ後に「英語名 kcal P F C 食塩 ●…」の行。サンドイッチ・陳列パンは関東→関西→福岡の順に並ぶので、同じ名前は最初（関東）を使う"""
+    import pypdf      # pdftotext だと数字が1つずつの行に分かれるので pypdf の文字の順で読む
+    txt = "\n".join(p.extract_text() for p in pypdf.PdfReader(path).pages)
+    L = [l.strip() for l in txt.splitlines()]
+    out, seen = [], set()
+    for i in range(1, len(L)):
+        m = re.search(r"\s([\d,]+)\s+([\d.]+)\s+([\d.]+)\s+([\d.]+)\s+([\d.]+)(?:\s+●.*)?$", " " + L[i])
+        if not m or not re.search(r"[A-Za-z]", L[i]): continue
+        name = L[i - 1]
+        if not re.search(r"[ぁ-んァ-ヶ一-龥]", name): continue
+        if re.search(r"関西|福岡|広島|名古屋|コトチカ", name): continue
+        name = re.sub(r"\s*[（(]関東[/／]仙台[)）]\s*$", "", name).replace("　", " ")
+        if name in seen: continue
+        seen.add(name)
+        v = [float(x.replace(",", "")) for x in m.groups()]
+        out.append({"name": name, "kcal": v[0], "p": v[1], "f": v[2], "c": v[3], "salt": v[4]})
+    return out
+
+
 def parse_hanamaru(path):
     """はなまるうどん：サイズ（小・中・大）の行が並び、商品名はその間の行にある"""
     out, block, pending = [], [], []
@@ -172,6 +192,8 @@ if __name__ == "__main__":
         rows = parse_hamasushi(path)
     elif chain == "wendys":
         rows = parse_wendys(path)
+    elif chain == "veloce":
+        rows = parse_veloce(path)
     elif chain == "yude":
         rows = parse_yude(path)
     elif chain == "kfc":

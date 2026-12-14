@@ -576,6 +576,23 @@
         // 公式サイトのロゴ（logo.png 312×156、鍋の絵と「マイカリー食堂」の文字）
         logo: "https://www.matsuyafoods.co.jp/mycurry/img/common/logo.png", logoFit: { scale: 0.95, x: 0, y: 7 }, sub: "並盛のみ", items, sets: [] };
     }
+    if (C.joyfull) {
+      // 価格は関東の店のメニュー表（税込）、栄養は公式PDF。ハンバーグ・グリルはライスなしで、和食セット・洋食セット・サラダセットを付ける
+      const items = C.joyfull.items.map(i => ({ ...i, chain: "joyfull", displayName: (i.displayName || i.name) + (i.withDrink ? "（ドリンクバー付き）" : ""),
+        isMiso: i.role === "汁物" || /和食セット/.test(i.name), miso: i.miso || /和食セット/.test(i.name) }));
+      chains.joyfull = { key: "joyfull", name: C.joyfull.name, short: "J", color: "#481800",
+        // 公式サイトの白抜きSVG（320×72、マークと「Joyfull」）を、ロゴの文字の色（こげ茶）の地に置く。色つきのロゴはマークが切れたPNGしかない
+        logo: "https://files.joyfull.co.jp/assets/front/img/joyfull-logo-white.svg", logoFit: { scale: 0.86, x: 0, y: 0 }, logoBg: "#481800",
+        sub: "関東の店の価格", items, sets: [] };
+    }
+    if (C.veloce) {
+      // サンドイッチ・焼きたてドッグ・パスタ・リゾット・カレー・スイーツ。モーニングは単品の価格（ドリンクなし）で朝だけ
+      const items = C.veloce.items.map(i => ({ ...i, chain: "veloce", displayName: i.displayName || i.name }));
+      chains.veloce = { key: "veloce", name: C.veloce.name, short: "V", color: "#a6192e",
+        // 公式SVG（ヘッダーのロゴ 240×64）
+        logo: "https://c-united.co.jp/veloce/assets/images/common/logo.svg", logoFit: { scale: 0.9, x: 0, y: 0 },
+        sub: "フードのみ", items, sets: [] };
+    }
     for (const c of Object.values(chains)) if (c.key !== "saizeriya") fillImages(c.items);
     return chains;
   }
@@ -596,7 +613,8 @@
       if (dp.includes("昼")) return meal === "lunch";
       return meal !== "breakfast";
     }
-    if (chain === "matsuya" || chain === "matsunoya" || chain === "mos" || chain === "nakau" || chain === "yoshinoya" || chain === "yayoiken" || chain === "ootoya" || chain === "doutor" || chain === "excelsior" || chain === "subway") {
+    if (chain === "matsuya" || chain === "matsunoya" || chain === "mos" || chain === "nakau" || chain === "yoshinoya" || chain === "yayoiken" || chain === "ootoya" || chain === "doutor" || chain === "excelsior" || chain === "subway" || chain === "joyfull" || chain === "veloce") {
+      if (chain === "veloce" && item.after11 && meal === "breakfast") return false;   // 11時から
       if (dp.includes("朝")) return meal === "breakfast";
       if (dp.includes("昼")) return meal === "lunch";
       if (dp.includes("夕")) return meal === "dinner" || meal === "late" || meal === "snack";   // 15時から販売など
@@ -639,6 +657,8 @@
       if (chainKey === "doutor") return [[{ roles: ["メイン", "デザート"], min: 1, max: 1 }]];
       if (chainKey === "excelsior") return [[{ roles: ["メイン", "デザート", "汁物"], min: 1, max: 1 }]];
       if (chainKey === "mycurry") return [[{ roles: ["サイド", "汁物"], min: 1, max: 2 }]];
+      if (chainKey === "joyfull") return [[{ roles: ["サイド", "デザート"], min: 1, max: 2 }]];
+      if (chainKey === "veloce") return [[{ roles: ["メイン", "デザート"], min: 1, max: 1 }]];
       if (chainKey === "kfc") return [[{ roles: ["チキン", "サイド", "デザート"], min: 1, max: 2 }]];
       if (chainKey === "subway") return [[{ roles: ["サイド", "デザート", "汁物"], min: 1, max: 2 }]];
       if (chainKey === "marugame") return [[{ roles: ["サイド", "ごはん"], min: 1, max: 2 }]];
@@ -803,6 +823,14 @@
     if (chainKey === "excelsior") return [
       // パニーニ・パスタ・エクセごはん1〜2つ＋スープ＋ケーキ
       [{ roles: ["メイン"], min: 1, max: 2 }, { roles: ["汁物"], min: 0, max: 1 }, ...dessert],
+    ];
+    if (chainKey === "joyfull") return [
+      // 定食・丼・パスタ・ハンバーグなど1つ＋セット（ライス・パンのないものだけ）＋サラダ・唐揚げなど＋汁物（みそ汁付きには付けない）
+      [{ roles: ["メイン"], min: 1, max: 1 }, { roles: ["セット", "ごはん"], min: 0, max: 1, needNoRice: true }, { roles: ["サイド"], min: 0, max: 1 }, { roles: ["汁物"], min: 0, max: 1 }, ...dessert],
+    ];
+    if (chainKey === "veloce") return [
+      // サンドイッチ・ドッグ・パスタ・リゾット1〜2つ＋スイーツ
+      [{ roles: ["メイン"], min: 1, max: 2 }, ...dessert],
     ];
     if (chainKey === "mycurry") return [
       // カレー1皿＋トッピング0〜1＋サラダ・コーンスープ
@@ -1034,7 +1062,7 @@
   // ごはんのお供：白いごはん（定食・朝食・ご飯単品）があるときだけ付ける。丼・麺・カレーや、ごはんのない間食には付けない
   const RX_RICE_FRIEND = /^(納豆|とろろ|国産とろろ|国産大和芋のとろろ|とろろオクラ|明太子|大戸屋節|大戸屋節と黄身のごはんがけセット|しそひじき|なめ茸|なめ茸おろし|角切山椒昆布|ウマだしねば|牛しぐれ煮|長野の味 なめ茸|鶏そぼろ|かつお節オクラ|のり|焼のり|ふりかけ|ふりかけ|旨だれキムチ納豆|まぐろユッケ|【だし茶漬用】ほぐし鮭小鉢|鮭フレーク|お新香|浅漬けお新香|おしんこ|京風つけもの|漬物|塩辛|広島菜)$/;
   // 卵：白いごはんか、丼・牛めし（のせて食べる）があるときだけ
-  const RX_EGG = /^(生玉子|生たまご|たまご|玉子|卵|こだわり卵|きみだま|やみつき玉子|半熟玉子|半熟たまご|おんたま|温たま|こだわり温たま|ねぎ玉子|ネギたま|ねぎたま)$/;
+  const RX_EGG = /^(生玉子|生たまご|目玉焼き|たまご|玉子|卵|こだわり卵|きみだま|やみつき玉子|半熟玉子|半熟たまご|おんたま|温たま|こだわり温たま|ねぎ玉子|ネギたま|ねぎたま)$/;
   const coreName = n => (n || "").normalize("NFKC")
     .replace(/[(（][^)）]*[)）]/g, "").replace(/単品|ネギ付|\d+(個|本|枚|コ)入り?|\d+(個|本|枚|コ)/g, "")
     .replace(/^(ミニ|プラス|特製|国産|追加|半熟)/, "").replace(/セット$/, "").replace(/\s/g, "");
@@ -1093,6 +1121,8 @@
     }
     const plain = hasPlainRice(items);
     if (friends.length && !plain) return false;
+    // ジョイフルのキムチ（単品）も白いごはんのお供
+    if (chainKey === "joyfull" && items.some(i => i.role !== "メイン" && plainName(i) === "キムチ") && !plain) return false;
     // うどん屋の卵（生たまご・半熟たまご）はうどんに乗せるもの：うどんがあるときだけ
     if (eggs.length && (chainKey === "hanamaru" || chainKey === "marugame")) return items.some(i => i.role === "メイン");
     if (eggs.length && !plain && !hasDon(items)) return false;

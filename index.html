@@ -631,7 +631,7 @@ header.bar h1{font-size:18px;line-height:1.4;margin:0;flex:1;min-width:0;white-s
       const items = C.gusto.items.map(i => ({ ...i, chain: "gusto", displayName: i.displayName || i.name, role: i.p == null ? "推定なし" : i.role }));
       chains.gusto = { key: "gusto", name: C.gusto.name, short: "ガ", color: "#d7000f",
         // 公式SVG（150×150の正方形）
-        logo: "https://www.skylark.co.jp/site_resource/gusto/images/logo.svg", logoFit: { scale: 1.0, x: 0, y: 0 },
+        logo: "https://www.skylark.co.jp/site_resource/gusto/images/logo.svg", logoFit: { scale: 0.92, x: 0, y: 0 },
         sub: "PFCは推定値", pfcEstimated: true, items, sets: [] };
     }
     if (C.bamiyan) {
@@ -639,7 +639,7 @@ header.bar h1{font-size:18px;line-height:1.4;margin:0;flex:1;min-width:0;white-s
       const items = C.bamiyan.items.map(i => ({ ...i, chain: "bamiyan", displayName: i.displayName || i.name, role: i.p == null ? "推定なし" : i.role }));
       chains.bamiyan = { key: "bamiyan", name: C.bamiyan.name, short: "バ", color: "#e60012",
         // 公式SVG（ガストと同じ場所。公開ページで要確認）
-        logo: "https://www.skylark.co.jp/site_resource/bamiyan/images/logo.svg", logoFit: { scale: 1.0, x: 0, y: 0 },
+        logo: "https://www.skylark.co.jp/site_resource/bamiyan/images/logo.svg", logoFit: { scale: 0.86, x: 0, y: 0 },
         sub: "PFCは推定値", pfcEstimated: true, items, sets: [] };
     }
     if (C.jonathan) {
@@ -647,7 +647,7 @@ header.bar h1{font-size:18px;line-height:1.4;margin:0;flex:1;min-width:0;white-s
       const items = C.jonathan.items.map(i => ({ ...i, chain: "jonathan", displayName: i.displayName || i.name, role: i.p == null ? "推定なし" : i.role }));
       chains.jonathan = { key: "jonathan", name: C.jonathan.name, short: "ジ", color: "#e60033",
         // 公式SVG（赤い楕円のロゴ）
-        logo: "https://www.skylark.co.jp/site_resource/jonathan/images/logo.svg", logoFit: { scale: 1.0, x: 0, y: 0 },
+        logo: "https://www.skylark.co.jp/site_resource/jonathan/images/logo.svg", logoFit: { scale: 0.95, x: 0, y: 0 },
         sub: "PFCは推定値", pfcEstimated: true, items, sets: [] };
     }
     if (C.yumean) {
@@ -655,7 +655,7 @@ header.bar h1{font-size:18px;line-height:1.4;margin:0;flex:1;min-width:0;white-s
       const items = C.yumean.items.map(i => ({ ...i, chain: "yumean", displayName: i.displayName || i.name, role: i.p == null ? "推定なし" : i.role }));
       chains.yumean = { key: "yumean", name: C.yumean.name, short: "夢", color: "#a52a2a",
         // 公式SVG（「夢庵」の文字）
-        logo: "https://www.skylark.co.jp/site_resource/yumean/images/logo.svg", logoFit: { scale: 1.0, x: 0, y: 0 },
+        logo: "https://www.skylark.co.jp/site_resource/yumean/images/logo.svg", logoFit: { scale: 0.92, x: 0, y: 0 },
         sub: "PFCは推定値", pfcEstimated: true, items, sets: [] };
     }
     if (C.choushi) {

@@ -350,6 +350,15 @@ header.bar h1{font-size:18px;line-height:1.4;margin:0;flex:1;min-width:0;white-s
 
 
   // 写真のない商品に、同じお店の「同じ料理」の公式写真を使う（サイズ違い・セットの部品・トッピングをのせたカレーなど）
+  // 「単品」のおかずで、同じ料理の定食・セットがあるもの（松のやの単品唐揚げ＋ライスなど）。ふつうは定食を頼むので、メインにしない
+  const RX_SINGLE = /単品|\(単品\)/;
+  const singleCore = n => (n || "").normalize("NFKC").replace(/【[^】]*】/g, "").replace(/[(（][^)）]*[)）]/g, "")
+    .replace(/単品|定食|御膳|膳|セット|ランチ|ごはん付き?|ライス付き?|[“”"'\s・]/g, "");
+  function markSingleDup(items) {
+    const isSingle = i => i.single || RX_SINGLE.test(i.displayName || i.name || "");
+    const full = new Set(items.filter(i => i.role === "メイン" && !isSingle(i)).map(i => singleCore(i.displayName || i.name)).filter(Boolean));
+    for (const i of items) if (i.role === "メイン" && isSingle(i) && full.has(singleCore(i.displayName || i.name))) i.singleDup = true;
+  }
   function fillImages(items) {
     const withImg = items.filter(i => i.img);
     if (!withImg.length) return;
@@ -772,6 +781,7 @@ header.bar h1{font-size:18px;line-height:1.4;margin:0;flex:1;min-width:0;white-s
         sub: "フードのみ", items, sets: [] };
     }
     for (const c of Object.values(chains)) if (c.key !== "saizeriya") fillImages(c.items);
+    for (const c of Object.values(chains)) markSingleDup(c.items);
     return chains;
   }
 
@@ -1348,6 +1358,7 @@ header.bar h1{font-size:18px;line-height:1.4;margin:0;flex:1;min-width:0;white-s
     return true;
   }
   function naturalOk(items, chainKey) {
+    if (items.some(i => i.singleDup && i.role === "メイン")) return false;   // 同じ料理の定食があるのに単品＋ライスにはしない
     if (items.some(isCondiment)) return false;
     if (!/^(kura|hamasushi|choushi)$/.test(chainKey || "") && !stapleOk(items, chainKey)) return false;
     // ラーメンは主役。ほかのメイン（丼・定食）の付け合わせにしない。汁物も重ねない

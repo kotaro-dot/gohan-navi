@@ -823,7 +823,7 @@ a{color:var(--green)}
     }
     if (C.veloce) {
       // サンドイッチ・焼きたてドッグ・パスタ・リゾット・カレー・スイーツ。モーニングは単品の価格（ドリンクなし）で朝だけ
-      const items = C.veloce.items.map(i => ({ ...i, chain: "veloce", displayName: i.displayName || i.name }));
+      const items = C.veloce.items.map(i => ({ ...i, chain: "veloce", displayName: i.displayName || i.name, role: /ピーナッツ|ジャム/.test(i.name) ? "デザート" : i.role }));   // 甘いサンドはおやつ
       chains.veloce = { key: "veloce", name: C.veloce.name, short: "V", color: "#a6192e",
         // 公式SVG（ヘッダーのロゴ 240×64）
         logo: "https://c-united.co.jp/veloce/assets/images/common/logo.svg", logoFit: { scale: 0.9, x: 0, y: 0 },

@@ -1,5 +1,5 @@
 // オフラインでも開けるようにするためのキャッシュ
-const CACHE = "gyn-v45";
+const CACHE = "gyn-v46";
 const SHELL = ["./", "index.html", "manifest.json", "icon.svg", "icon-192.png", "icon-512.png"];
 self.addEventListener("install", e => { e.waitUntil(caches.open(CACHE).then(c => c.addAll(SHELL))); self.skipWaiting(); });
 self.addEventListener("activate", e => {

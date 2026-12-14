@@ -324,7 +324,7 @@ function pic(it, style, ck, small, solo, one){
     if (solo) svg = svg.replace('xMidYMid slice', 'xMidYMid meet');   // 1品だけの横長の枠では切らずに全体を見せる
     return `<div class="${cls}" style="${style}">${svg}<b class="noimg">${dishIcon(it)}<span>${esc(nameOf(it))}</span></b></div>`;
   }
-  const cls = 'ph' + (it.img ? ' has' : '') + ((ck || it.chain) === 'mcd' ? ' zoom' : '') + (small ? ' sm' : '') + (solo ? ' solo' : '') + (one ? ' one' : '');
+  const cls = 'ph' + (it.img ? ' has' : '') + ((ck || it.chain) === 'mcd' && !/セット/.test(it.name || '') ? ' zoom' : '') + (small ? ' sm' : '') + (solo ? ' solo' : '') + (one ? ' one' : '');
   return `<div class="${cls}" style="${style}">${it.img && solo ? `<img class="blur" src="${esc(it.img)}" alt="" aria-hidden="true" loading="lazy" decoding="async">` : ''}${it.img ? `<img src="${esc(it.img)}" alt="" loading="lazy" decoding="async" onerror="const p=this.parentNode;p.classList.remove('has');p.querySelectorAll('img').forEach(x=>x.remove())">` : ''}<b class="noimg">${dishIcon(it)}<span>${esc(nameOf(it))}</span></b></div>`;
 }
 function ring(kind, val, size){

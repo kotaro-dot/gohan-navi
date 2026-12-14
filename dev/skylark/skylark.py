@@ -7,8 +7,8 @@
 #   「…ランチ(セットサラダ・ドリンクバー付き)」はカロリーにサラダが入っているので、推定にサラダを足す
 import unicodedata, json
 SK = "https://www.skylark.co.jp"
-SK_SKIP_CAT = r"アルコール|ハッピーアワー|ドリンク|キッズ|お子様|お子さま|低アレルゲン|ラッキー|トッピング|ランチ特別価格"
-SK_SKIP_NAME = r"【お得】|［追加］|\[追加\]|追加　|限定】|ドリンクバーセット|日替わりランチ|ポタージュセット|おかわり"
+SK_SKIP_CAT = r"アルコール|ハッピーアワー|ドリンク|キッズ|お子様|お子さま|低アレルゲン|ラッキー|トッピング|ランチ特別価格|サワー|ハイボール|ビール|焼酎|紹興酒|ワイン|梅酒|宴会|晩酌|^日替わりランチ$"
+SK_SKIP_NAME = r"【お得】|［追加］|\[追加\]|追加　|限定】|ドリンクバーセット|日替わりランチ|ポタージュセット|おかわり|醤油（小）ラーメン|醤油小ラーメン付き|スープバー"
 
 
 def sk_norm(s): return re.sub(r"[\s　]", "", unicodedata.normalize("NFKC", s or ""))
@@ -27,35 +27,60 @@ def sk_role(cat, name):
     return "メイン"
 
 
+def bm_role(cat, n):
+    """バーミヤン"""
+    if "デザ" in cat: return "デザート"
+    if n == "ごはん": return "白ごはん"
+    if cat.startswith("セット") and n.endswith("セット"): return "セット"
+    if re.search(r"逸品|ぴったりサイズ|点心|前菜|揚げ物", cat) or re.fullmatch(r"海老チーズボール|鱈の唐揚げ|海老春巻（2本）|青菜炒め", n): return "サイド"
+    return "メイン"
+
+
+def bm_rice(n):
+    """ごはんが付いているか（ラーメン・麺は付いていないので、半チャーハン・ごはんのセットを足せる）"""
+    return bool(re.search(r"チャーハン|丼|天津飯|ごはん|定食|ランチ|ホイコーソース$", n))
+
+
 def sk_rice(name):
     return bool(re.search(r"定食|膳|丼|重|カレー|オムライス|ドリア|ごはん付|ライス付|ランチ\(セットサラダ|雑炊|うどん|ちゃんぽん|パスタ|ミートソース|"
                           r"カルボナーラ|出汁醤油|ピザ|バーガー|サンド|トースト|パンケーキ|モーニングプレート|豚チゲ", name))
 
 
+SK_CFG = {"gusto": (sk_role, sk_rice), "bamiyan": (bm_role, bm_rice)}
+
+
+def sk_price(v):
+    """表示と同じ計算：tax 0＝税込、1・2＝税抜（×1.1）、3＝×1.08、4＝文字列（「税込￥1,429」）"""
+    t, money = str(v.get("tax") or ""), str(v.get("money") or "")
+    if t == "4" or not re.fullmatch(r"[\d,]+", money):
+        m = re.search(r"税込\s*[￥¥]\s*([\d,]+)", money) or re.search(r"[￥¥]\s*([\d,]+)", money)
+        return int(m.group(1).replace(",", "")) if m else None
+    n = int(money.replace(",", ""))
+    return n if t == "0" else round(n * 1.08) if t == "3" else round(n * 1.1)
+
+
 def sk_fetch(brand, prefix):
+    role_fn, rice_fn = SK_CFG[brand]
     est = load_estimates(brand)
     print(f"  推定PFCのレシピ: {len(est)}品")
     raw = get(f"{SK}/{brand}/menu/json/menu_detail.json")
     L = json.loads(raw)["list"] if raw else []
     print(f"  公式JSON: {len(L)}品")
-    def money(v):
-        m = re.search(r"税込￥([\d,]+)", v.get("money") or "")
-        return int(m.group(1).replace(",", "")) if m else None
-    rice_kcal = next((num(v["calorie"]) for m in L if m["menu_name"] == "ライス" for v in m.get("valiation") or []), 247)
+    rice_kcal = next((num(v["calorie"]) for m in L if m["menu_name"] in ("ライス", "ごはん") for v in m.get("valiation") or []), 247)
     rice_est = est_get(est, "ライス"); salad_est = est_get(est, "トマトのグリーンサラダ")
     items, seen, nopfc = [], set(), []
     for m in L:
         name, cat = (m.get("menu_name") or "").strip(), m.get("category_name") or ""
         if re.search(SK_SKIP_CAT, cat) or re.search(SK_SKIP_NAME, name): continue
         for v in m.get("valiation") or [{}]:
-            price, kcal = money(v), num(v.get("calorie"))
+            price, kcal = sk_price(v), num(v.get("calorie"))
             if not price or not kcal: continue
             nm = name + (f"（{v['name']}）" if v.get("name") else "")
             morning = (m.get("menu_time") or "").startswith("OPEN")
             key = (sk_norm(nm), morning)          # 朝の「追加」（ライス・トースト・味噌汁…）は朝だけの安い価格なので別の商品
             if key in seen: continue
             seen.add(key)
-            lunch = "ランチ" in cat
+            lunch = "ランチ" in cat or (m.get("menu_time") or "").startswith("平日")
             e = est_get(est, nm)
             if lunch and e is None:               # ランチは同じ料理の推定＋ライス・サラダ
                 base = re.sub(r"ランチ?\((ライス付き|セットサラダ・ドリンクバー付き)\)$|\((ライス付き)\)$", "", nm)
@@ -64,7 +89,7 @@ def sk_fetch(brand, prefix):
                 if b and add: e = {k: b[k] + add[k] for k in ("kcal", "p", "f", "c", "fiber")}
                 if "ライス付き" in nm: kcal += rice_kcal
             it = {"id": f"{prefix}-{m['menu_uid']}" + (f"-{v['name']}" if v.get("name") else ""), "name": nm, "price": price, "kcal": kcal, "salt": num(v.get("salt")),
-                  "cat": cat, "role": sk_role(cat, nm), "rice": sk_rice(nm),
+                  "cat": cat, "role": role_fn(cat, nm), "rice": rice_fn(nm),
                   "miso": bool(re.search(r"定食|膳|味噌汁・漬物付|和食セット", nm)),
                   "isMiso": bool(re.fullmatch(r"豚汁|味噌汁|和食セット|豚汁セット", nm)),
                   "daypart": ["朝"] if morning else ["昼"] if lunch else [],

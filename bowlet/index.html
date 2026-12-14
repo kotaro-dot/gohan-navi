@@ -735,6 +735,14 @@ a{color:var(--green)}
         logo: "https://www.skylark.co.jp/site_resource/gusto/images/logo.svg", logoFit: { scale: 1.0, x: 0, y: 0 },
         sub: "PFCは推定値", pfcEstimated: true, items, sets: [] };
     }
+    if (C.bamiyan) {
+      // ガストと同じ公開JSON、PFCは材料からの推定。中華のおかず（ごはんなし）とラーメンには「ごはん・半チャーハン・餃子」などのセットを足す
+      const items = C.bamiyan.items.map(i => ({ ...i, chain: "bamiyan", displayName: i.displayName || i.name, role: i.p == null ? "推定なし" : i.role }));
+      chains.bamiyan = { key: "bamiyan", name: C.bamiyan.name, short: "バ", color: "#e60012",
+        // 公式SVG（ガストと同じ場所。公開ページで要確認）
+        logo: "https://www.skylark.co.jp/site_resource/bamiyan/images/logo.svg", logoFit: { scale: 1.0, x: 0, y: 0 },
+        sub: "PFCは推定値", pfcEstimated: true, items, sets: [] };
+    }
     if (C.choushi) {
       // カロリーは公式PDF、価格は公式のグランドメニューの画像（目で読んだ）、PFCは材料からの推定（はま寿司と同じ作り方）。1皿が高めのグルメ回転寿司
       const items = C.choushi.items.map(i => ({ ...i, chain: "choushi", displayName: i.displayName || i.name }));
@@ -876,6 +884,7 @@ a{color:var(--green)}
     if (chain === "kfc") return meal !== "breakfast";        // 朝の営業はない   // 朝の営業はほぼない
     if (chain === "hamasushi") return meal !== "breakfast";
     if (chain === "choushi") return meal !== "breakfast";
+    if (chain === "bamiyan") return (dp.includes("昼") ? meal === "lunch" : true) && meal !== "breakfast";
     if (chain === "gusto") {   // 朝（OPEN〜10:30）のメニュー、平日ランチ（ライス付き）、それ以外は10:30から
       if (dp.includes("朝")) return meal === "breakfast";
       if (dp.includes("昼")) return meal === "lunch";
@@ -928,6 +937,7 @@ a{color:var(--green)}
       if (chainKey === "hamasushi") return [[{ roles: ["寿司", "サイド", "デザート"], min: 1, max: 2 }]];
       if (chainKey === "choushi") return [[{ roles: ["寿司", "サイド"], min: 1, max: 2 }]];
       if (chainKey === "gusto") return [[{ roles: ["サイド", "デザート", "ごはん"], min: 1, max: 2 }]];
+      if (chainKey === "bamiyan") return [[{ roles: ["サイド", "デザート"], min: 1, max: 2 }]];
       if (chainKey === "hidakaya") return [[{ roles: ["サイド", "デザート"], min: 1, max: 2 }]];
       if (chainKey === "mos") return [[{ roles: ["サイド", "汁物", "デザート", "バーガー"], min: 1, max: 2 }]];
       if (chainKey === "hottomotto") return [[{ roles: ["サイド", "汁物", "デザート"], min: 1, max: 2 }]];
@@ -1001,6 +1011,10 @@ a{color:var(--green)}
     if (chainKey === "hamasushi") return [
       // 寿司3〜7皿＋汁物（みそ汁・茶碗蒸し）・サイド・麺・デザート
       [{ roles: ["寿司"], min: 3, max: 7 }, { roles: ["汁物"], min: 0, max: 1 }, { roles: ["サイド"], min: 0, max: 1 }, { roles: ["麺"], min: 0, max: 1 }, ...dessert],
+    ];
+    if (chainKey === "bamiyan") return [
+      // チャーハン・ラーメン・おかず1つ＋（ごはんのないメインに）ごはん・半チャーハン・餃子などのセット＋点心・逸品＋デザート
+      [{ roles: ["メイン"], min: 1, max: 1 }, { roles: ["白ごはん", "セット"], min: 0, max: 1, needNoRice: true }, { roles: ["サイド"], min: 0, max: 1 }, ...dessert],
     ];
     if (chainKey === "gusto") return [
       // メイン1つ＋（ライスなしのメインに）ライス・パン・ミニ丼・セット＋小さなおかず・サラダ＋スープ＋デザート
@@ -1525,8 +1539,8 @@ const store = {
 };
 
 /* ---------- 定数 ---------- */
-const SHORT = { seven:'セブン', lawson:'ローソン', mcd:'マック', sukiya:'すき家', saizeriya:'サイゼ', matsuya:'松屋', mos:'モス', hottomotto:'ほっともっと', nakau:'なか卯', yoshinoya:'吉野家', coco:'ココイチ', yayoiken:'やよい軒', ootoya:'大戸屋', matsunoya:'松のや', ringerhut:'リンガーハット', doutor:'ドトール', hidakaya:'日高屋', kura:'くら寿司', marugame:'丸亀製麺', subway:'サブウェイ', kfc:'ケンタッキー', tenya:'てんや', hanamaru:'はなまる', misterdonut:'ミスド', ohsho:'大阪王将', wendys:'ウェンディーズ', yude:'ゆで太郎', excelsior:'エクセルシオール', mycurry:'マイカリー食堂', joyfull:'ジョイフル', veloce:'ベローチェ', hamasushi:'はま寿司', freshness:'フレッシュネス', starbucks:'スタバ', tullys:'タリーズ', kourakuen:'幸楽苑', yamaoka:'山岡家', choushi:'銚子丸', gusto:'ガスト' };
-const ALIAS = { seven:'セブン せぶん 7 イレブン コンビニ', lawson:'ローソン ろーそん lawson コンビニ', saizeriya:'サイゼリヤ サイゼリア さいぜりや サイゼ ファミレス イタリアン', mcd:'マック マクド まっく mcdonald ハンバーガー', sukiya:'すきや スキヤ 牛丼', matsuya:'まつや マツヤ 牛めし 牛丼 定食 カレー', mos:'もす モス もすばーがー モスバーガー mos ハンバーガー', hottomotto:'ほっともっと ホットモット ほっと hotto 弁当 お弁当', nakau:'なかう ナカウ なか卯 親子丼 うどん 丼', yoshinoya:'よしのや ヨシノヤ 吉野家 牛丼 定食', coco:'ここいち ココイチ coco 壱番屋 カレー', yayoiken:'やよいけん ヤヨイケン やよい軒 定食', ootoya:'おおとや オオトヤ 大戸屋 定食', matsunoya:'まつのや マツノヤ 松のや とんかつ かつ', ringerhut:'りんがーはっと リンガー ちゃんぽん 皿うどん ぎょうざ', doutor:'どとーる ドトール doutor カフェ ミラノサンド', hidakaya:'ひだかや ヒダカヤ 日高屋 中華 ラーメン 餃子 定食', kura:'くらずし クラ くら寿司 くら 寿司 すし 回転寿司', marugame:'まるがめ マルガメ 丸亀 丸亀製麺 うどん 天ぷら', subway:'さぶうぇい サブウェイ subway サンド サンドイッチ サラダ', tenya:'てんや テンヤ 天丼 天ぷら 藪そば そば', tullys:'たりーず タリーズ タリーズコーヒー tullys カフェ', kourakuen:'こうらくえん 幸楽苑 らーめん ラーメン 中華そば 餃子', gusto:'がすと ガスト gusto ファミレス すかいらーく ハンバーグ', choushi:'ちょうしまる 銚子丸 すし銚子丸 寿司 すし 回転寿司', yamaoka:'やまおかや 山岡家 ラーメン山岡家 らーめん ラーメン とんこつ', starbucks:'すたーばっくす スターバックス スタバ starbucks カフェ', freshness:'ふれっしゅねす フレッシュネス フレッシュネスバーガー freshness ハンバーガー バーガー', hamasushi:'はまずし ハマズシ はま寿司 はま 寿司 すし 回転寿司', ohsho:'おおさかおうしょう 大阪王将 王将 中華 餃子 ぎょうざ 炒飯 チャーハン', wendys:'うぇんでぃーず ウェンディーズ ファーストキッチン ふぁーすときっちん ファッキン バーガー ハンバーガー パスタ', yude:'ゆでたろう ゆで太郎 そば 蕎麦 立ち食いそば', excelsior:'えくせるしおーる エクセルシオール カフェ ドトール パニーニ パスタ', mycurry:'まいかりーしょくどう マイカリー食堂 カレー かれー 松屋', joyfull:'じょいふる ジョイフル ファミレス ハンバーグ 定食', veloce:'べろーちぇ ベローチェ カフェ サンドイッチ パスタ', misterdonut:'みすど ミスド ミスタードーナツ misterdonut ドーナツ 飲茶 パイ', hanamaru:'はなまる ハナマル はなまるうどん うどん 天ぷら', kfc:'けんたっきー ケンタッキー ケンタ kfc フライドチキン チキン' };
+const SHORT = { seven:'セブン', lawson:'ローソン', mcd:'マック', sukiya:'すき家', saizeriya:'サイゼ', matsuya:'松屋', mos:'モス', hottomotto:'ほっともっと', nakau:'なか卯', yoshinoya:'吉野家', coco:'ココイチ', yayoiken:'やよい軒', ootoya:'大戸屋', matsunoya:'松のや', ringerhut:'リンガーハット', doutor:'ドトール', hidakaya:'日高屋', kura:'くら寿司', marugame:'丸亀製麺', subway:'サブウェイ', kfc:'ケンタッキー', tenya:'てんや', hanamaru:'はなまる', misterdonut:'ミスド', ohsho:'大阪王将', wendys:'ウェンディーズ', yude:'ゆで太郎', excelsior:'エクセルシオール', mycurry:'マイカリー食堂', joyfull:'ジョイフル', veloce:'ベローチェ', hamasushi:'はま寿司', freshness:'フレッシュネス', starbucks:'スタバ', tullys:'タリーズ', kourakuen:'幸楽苑', yamaoka:'山岡家', choushi:'銚子丸', gusto:'ガスト', bamiyan:'バーミヤン' };
+const ALIAS = { seven:'セブン せぶん 7 イレブン コンビニ', lawson:'ローソン ろーそん lawson コンビニ', saizeriya:'サイゼリヤ サイゼリア さいぜりや サイゼ ファミレス イタリアン', mcd:'マック マクド まっく mcdonald ハンバーガー', sukiya:'すきや スキヤ 牛丼', matsuya:'まつや マツヤ 牛めし 牛丼 定食 カレー', mos:'もす モス もすばーがー モスバーガー mos ハンバーガー', hottomotto:'ほっともっと ホットモット ほっと hotto 弁当 お弁当', nakau:'なかう ナカウ なか卯 親子丼 うどん 丼', yoshinoya:'よしのや ヨシノヤ 吉野家 牛丼 定食', coco:'ここいち ココイチ coco 壱番屋 カレー', yayoiken:'やよいけん ヤヨイケン やよい軒 定食', ootoya:'おおとや オオトヤ 大戸屋 定食', matsunoya:'まつのや マツノヤ 松のや とんかつ かつ', ringerhut:'りんがーはっと リンガー ちゃんぽん 皿うどん ぎょうざ', doutor:'どとーる ドトール doutor カフェ ミラノサンド', hidakaya:'ひだかや ヒダカヤ 日高屋 中華 ラーメン 餃子 定食', kura:'くらずし クラ くら寿司 くら 寿司 すし 回転寿司', marugame:'まるがめ マルガメ 丸亀 丸亀製麺 うどん 天ぷら', subway:'さぶうぇい サブウェイ subway サンド サンドイッチ サラダ', tenya:'てんや テンヤ 天丼 天ぷら 藪そば そば', tullys:'たりーず タリーズ タリーズコーヒー tullys カフェ', kourakuen:'こうらくえん 幸楽苑 らーめん ラーメン 中華そば 餃子', bamiyan:'ばーみやん バーミヤン 中華 ラーメン チャーハン 餃子 すかいらーく', gusto:'がすと ガスト gusto ファミレス すかいらーく ハンバーグ', choushi:'ちょうしまる 銚子丸 すし銚子丸 寿司 すし 回転寿司', yamaoka:'やまおかや 山岡家 ラーメン山岡家 らーめん ラーメン とんこつ', starbucks:'すたーばっくす スターバックス スタバ starbucks カフェ', freshness:'ふれっしゅねす フレッシュネス フレッシュネスバーガー freshness ハンバーガー バーガー', hamasushi:'はまずし ハマズシ はま寿司 はま 寿司 すし 回転寿司', ohsho:'おおさかおうしょう 大阪王将 王将 中華 餃子 ぎょうざ 炒飯 チャーハン', wendys:'うぇんでぃーず ウェンディーズ ファーストキッチン ふぁーすときっちん ファッキン バーガー ハンバーガー パスタ', yude:'ゆでたろう ゆで太郎 そば 蕎麦 立ち食いそば', excelsior:'えくせるしおーる エクセルシオール カフェ ドトール パニーニ パスタ', mycurry:'まいかりーしょくどう マイカリー食堂 カレー かれー 松屋', joyfull:'じょいふる ジョイフル ファミレス ハンバーグ 定食', veloce:'べろーちぇ ベローチェ カフェ サンドイッチ パスタ', misterdonut:'みすど ミスド ミスタードーナツ misterdonut ドーナツ 飲茶 パイ', hanamaru:'はなまる ハナマル はなまるうどん うどん 天ぷら', kfc:'けんたっきー ケンタッキー ケンタ kfc フライドチキン チキン' };
 const GOALS = { lose:{label:'減量', desc:'カロリー控えめ・たんぱく質しっかり'}, keep:{label:'維持', desc:'今の体重をキープ'}, gain:{label:'増量', desc:'カロリー多め・しっかり食べる'} };
 const ACTS = { low:'低め', mid:'ふつう', high:'高め' };
 const MEAL_KEYS = ['breakfast','lunch','dinner','snack','late'];
@@ -1647,6 +1661,11 @@ const MOODS = {
     { k:'nigiri', label:'にぎり', test:i => i.role === '寿司' && i.cat !== 'gunkan' },
     { k:'gunkan', label:'軍艦・巻物', test:i => i.cat === 'gunkan' || /巻|ロール/.test(i.name) },
     { k:'noodle', label:'麺つき', test:i => i.role === '麺' },
+  ],
+  bamiyan: [
+    { k:'men', label:'ラーメン・麺', test:i => i.role === 'メイン' && /麺|ラーメン|そば|タンメン|麻辣湯/.test(i.name) && !/セット|ごはん$/.test(i.name) },
+    { k:'rice', label:'チャーハン・丼', test:i => i.role === 'メイン' && /チャーハン|丼|天津飯/.test(i.name) },
+    { k:'okazu', label:'中華のおかず・定食', test:i => i.role === 'メイン' && !/麺|ラーメン|そば|タンメン|麻辣湯|チャーハン|丼|天津飯/.test(i.name) },
   ],
   gusto: [
     { k:'hamburg', label:'ハンバーグ・ステーキ', test:i => i.role === 'メイン' && /ハンバーグ|ステーキ|グリル|チキテキ/.test(i.name) },

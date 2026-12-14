@@ -550,6 +550,7 @@ header.bar h1{font-size:18px;line-height:1.4;margin:0;flex:1;min-width:0;white-s
     if (C.matsunoya) {
       // 松屋と同じ扱い：サイズごとに1商品、定食の栄養はみそ汁込み（miso）。単品のかつにはライスを付けられる
       const items = C.matsunoya.items.filter(i => i.role !== "トッピング").map(i => ({ ...i, chain: "matsunoya",
+        role: i.role === "メイン" && /ポテト|コロッケ/.test(i.name) ? "サイド" : i.role,   // 惣菜の皮付きポテトフライなどはおかずではない
         displayName: i.size ? `${i.name}（${i.size}）` : i.name }));
       chains.matsunoya = { key: "matsunoya", name: C.matsunoya.name, short: "の", color: "#b4252d",
         logo: "https://www.matsuyafoods.co.jp/matsunoya/img/common/logo.png", logoFit: { scale: 0.9, x: 0, y: 0 },

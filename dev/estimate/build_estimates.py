@@ -44,6 +44,15 @@ for name in recipes.HAMA_SIDE:
     if miss: raise SystemExit(f"hamasushi {name}: 成分表にない材料 {miss}")
     out["hamasushi"][name] = {k: round(v, 1) for k, v in t.items()}
 if bad: print("はま寿司：合わないもの（使わない）:", bad)
+# すかいらーく（ガスト…）：recipes_skylark.py（名前: (公式カロリー, 材料)）。「_」で始まるものは部品
+import recipes_skylark as RS
+for chain, parts, book in (("gusto", RS.GUSTO_PARTS, RS.GUSTO),):
+    full = {**parts, **{k: v[1] for k, v in book.items()}}
+    out[chain] = {}
+    for name in book:
+        t, miss = nutrition(parse(full, name), T)
+        if miss: raise SystemExit(f"{chain} {name}: 成分表にない材料 {miss}")
+        out[chain][name] = {k: round(v, 1) for k, v in t.items()}
 dst = os.path.join(D, "..", "..", "pfc_estimates.json")
 json.dump({"source": "材料と量はClaudeの推定、栄養は日本食品標準成分表（八訂）増補2023年", "chains": out}, open(dst, "w", encoding="utf-8"), ensure_ascii=False)
 print("保存:", os.path.normpath(dst), {k: len(v) for k, v in out.items()})

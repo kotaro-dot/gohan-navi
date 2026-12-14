@@ -1280,6 +1280,9 @@
     // 味噌汁・豚汁はパン・パスタ・ピザなどの洋食に付けない
     if (items.some(i => i.role === "汁物" && /味噌汁|みそ汁|豚汁/.test(i.name || "")) && items.some(i => /サンド|トースト|パン|ピザ|パスタ|ドリア|ホットドッグ/.test(i.name || ""))) return false;
     // 汁物は1つまで。そば・うどん・ラーメンなどの麺に汁物は重ねない（定食・膳・セットは別）
+    // 半ラーメン・ミニラーメンはチャーハン・丼などに添えるもの。ライスだけと組み合わせて1食にはしない
+    const halfNoodle = items.find(i => i.role === "メイン" && /^(半|ミニ|ハーフ)/.test((i.name || "").normalize("NFKC")) && stapleKind(i) === "noodle");
+    if (halfNoodle && !items.some(i => i !== halfNoodle && (stapleKind(i) === "rice" || stapleKind(i) === "wrice") && i.role !== "白ごはん" && !/^(半)?ライス|^ごはん|^ご飯/.test((i.name || "").normalize("NFKC")))) return false;
     if (items.filter(i => i.role === "汁物" || i.isMiso).length > 1) return false;
     // カレーに味噌汁・しじみ汁・とん汁は付けない（カレー屋のスープ・サラダは別）
     if (items.some(i => i.role === "メイン" && /カレー/.test(i.name || "") && !/うどん|そば|南蛮|定食/.test(i.name || "")) && items.some(i => i.role !== "メイン" && /汁|みそ|味噌/.test(i.name || ""))) return false;
@@ -1291,6 +1294,8 @@
       const cb = coreName(b.name);
       if (cb.length >= 2 && (a.name || "").normalize("NFKC").replace(/\s/g, "").includes(cb)) return false;
     }
+    // コンビニ：弁当・丼・麺など1品で食事になるものに、もう1つ大きいおかず（レバニラ・ハンバーグなど200kcal超）は重ねない
+    if ((chainKey === "seven" || chainKey === "lawson") && items.some(i => i.role === "弁当" || i.role === "麺・一品") && items.some(i => i.role === "主菜" && (i.kcal || 0) > 200)) return false;
     if (chainKey === "seven" || chainKey === "lawson") return true;
     const plainName = i => (i.name || "").normalize("NFKC").replace(/[(（].*$/, "").replace(/^(単品|追加)\s*/, "").replace(/[“”"'「」]|^炙り|\s/g, "").replace(/^炙り/, "");
     // 寿司屋の「納豆」「たまご」は寿司なので、ごはんのお供・卵の決まりは使わない

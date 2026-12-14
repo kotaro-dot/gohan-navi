@@ -200,6 +200,7 @@ a{color:var(--green)}
 .ph.zoom img.blur,.ph.zoom.one img.blur{object-fit:cover;transform:scale(1.2)}  /* マックの写真は横長でまわりの白が広いので、全体を収めてから拡大 */
 .ph.solo img{object-fit:contain}  /* 1品だけのカードは横長の枠なので、写真は切らずに全体を見せ、まわりはぼかした同じ写真で埋める */
 .ph.solo img.blur{object-fit:cover;filter:blur(18px) saturate(.8);opacity:.45;transform:scale(1.2)}  /* 白い背景の写真でも上下が汚れて見えないよう、薄く */
+.ph.solo svg.crop{inset:7% 5%;width:90%;height:86%}  /* メニュー表から切り出した写真は範囲がきつめなので、カードでは少し小さく置く */
 .ph svg.crop{position:absolute;inset:0;width:100%;height:100%;background:#fff}
 .ph:not(.has) svg.crop{display:none}
 .ph .noimg{position:relative;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:4px;width:100%;height:100%;padding:6px 4px;font-weight:500;color:var(--sub)}

@@ -179,7 +179,7 @@
     "topping2-scaled.jpg": { w: 1810, h: 2560, items: {
       "大海老天": [0.118, 0.207, 0.266, 0.294], "海老天": [0.282, 0.213, 0.397, 0.294], "野菜かきあげ天": [0.438, 0.218, 0.545, 0.294],
       "ちくわ天（2ヶ）": [0.594, 0.224, 0.718, 0.294], "天ぷらの盛り合わせ": [0.75, 0.218, 0.947, 0.3], "白身フライ": [0.299, 0.376, 0.397, 0.452],
-      "ハーフカツ": [0.447, 0.376, 0.545, 0.452], "コロッケ": [0.586, 0.382, 0.677, 0.452], "ご飯": [0.701, 0.485, 0.8, 0.538],
+      "ハーフカツ": [0.447, 0.376, 0.545, 0.452], "コロッケ": [0.586, 0.382, 0.677, 0.452], "ご飯": [0.701, 0.497, 0.8, 0.545],
       "おひたし": [0.282, 0.64, 0.356, 0.685], "納豆（薬味ねぎ付き）": [0.586, 0.632, 0.66, 0.69], "温泉玉子": [0.315, 0.756, 0.397, 0.8],
     } },
     "../../2018/11/MB_TOP1-13.webp": { w: 1201, h: 1931, items: {   // 期間限定の告知（大海老天・開運そば）
@@ -187,7 +187,7 @@
       "開運そば": [0.596, 0.77, 0.984, 0.96],
     } },
     "morning.jpg": { w: 1200, h: 1700, items: {
-      "朝そばおろし": [0.2, 0.303, 0.512, 0.454], "朝そばたまご": [0.603, 0.303, 0.906, 0.454], "朝ら～": [0.2, 0.523, 0.463, 0.65],
+      "朝そばおろし": [0.24, 0.33, 0.512, 0.454], "朝そばたまご": [0.6, 0.33, 0.86, 0.454], "朝ら～": [0.2, 0.523, 0.463, 0.65],
       "朝食セット（月見とろろ）": [0.151, 0.745, 0.315, 0.826], "朝食セット（焼鯖ごはん）": [0.348, 0.763, 0.463, 0.826], "朝食セット（納豆）": [0.488, 0.751, 0.627, 0.826],
       "朝食セット（野菜かきあげ丼）": [0.652, 0.76, 0.767, 0.826], "朝食セット（カレー）": [0.791, 0.763, 0.939, 0.826],
     } },
@@ -562,6 +562,20 @@
         // 公式の ogp.png（1200×630）の真ん中に540×140のロゴ。拡大して見やすく
         logo: "https://www.doutor.co.jp/dcs/common/images/ogp.png", logoFit: { scale: 1.9, x: 0, y: 0 }, sub: "フード", items, sets: [] };
     }
+    if (C.excelsior) {
+      // ドトールと同じ作り。パニーニ・エクセごはん・パスタ・スーププレート・モーニングセット（ドリンク込み、朝だけ）・ケーキ
+      const items = C.excelsior.items.map(i => ({ ...i, chain: "excelsior", displayName: i.withDrink ? `${i.name}（ドリンク付き）` : i.name }));
+      chains.excelsior = { key: "excelsior", name: C.excelsior.name, short: "E", color: "#00553f",
+        // 公式の ogp.png（1200×630、白地の真ん中に540×163のロゴ）を拡大
+        logo: "https://www.doutor.co.jp/exc/common/images/ogp.png", logoFit: { scale: 1.8, x: 0, y: 0 }, sub: "フード", items, sets: [] };
+    }
+    if (C.mycurry) {
+      // 松屋フーズのカレー専門店。栄養は商品ページの並盛だけ（ほかのサイズは使わない）
+      const items = C.mycurry.items.map(i => ({ ...i, chain: "mycurry", displayName: i.displayName || i.name }));
+      chains.mycurry = { key: "mycurry", name: C.mycurry.name, short: "カ", color: "#5a3a1e",
+        // 公式サイトのロゴ（logo.png 312×156、鍋の絵と「マイカリー食堂」の文字）
+        logo: "https://www.matsuyafoods.co.jp/mycurry/img/common/logo.png", logoFit: { scale: 0.95, x: 0, y: 0 }, sub: "並盛のみ", items, sets: [] };
+    }
     for (const c of Object.values(chains)) if (c.key !== "saizeriya") fillImages(c.items);
     return chains;
   }
@@ -582,7 +596,7 @@
       if (dp.includes("昼")) return meal === "lunch";
       return meal !== "breakfast";
     }
-    if (chain === "matsuya" || chain === "matsunoya" || chain === "mos" || chain === "nakau" || chain === "yoshinoya" || chain === "yayoiken" || chain === "ootoya" || chain === "doutor" || chain === "subway") {
+    if (chain === "matsuya" || chain === "matsunoya" || chain === "mos" || chain === "nakau" || chain === "yoshinoya" || chain === "yayoiken" || chain === "ootoya" || chain === "doutor" || chain === "excelsior" || chain === "subway") {
       if (dp.includes("朝")) return meal === "breakfast";
       if (dp.includes("昼")) return meal === "lunch";
       if (dp.includes("夕")) return meal === "dinner" || meal === "late" || meal === "snack";   // 15時から販売など
@@ -590,6 +604,7 @@
     }
     if (chain === "marugame") return meal !== "breakfast";
     if (chain === "ohsho") return meal !== "breakfast";
+    if (chain === "mycurry") return meal !== "breakfast";
     if (chain === "freshness") return meal !== "breakfast";
     if (chain === "kourakuen") return meal !== "breakfast";
     if (chain === "wendys") return meal !== "breakfast";
@@ -622,6 +637,8 @@
       if (chainKey === "matsuya" || chainKey === "matsunoya") return [[{ roles: ["サイド", "汁物", "デザート"], min: 1, max: 2 }]];
       if (chainKey === "ringerhut") return [[{ roles: ["サイド", "デザート"], min: 1, max: 2 }]];
       if (chainKey === "doutor") return [[{ roles: ["メイン", "デザート"], min: 1, max: 1 }]];
+      if (chainKey === "excelsior") return [[{ roles: ["メイン", "デザート"], min: 1, max: 1 }]];
+      if (chainKey === "mycurry") return [[{ roles: ["サイド", "汁物"], min: 1, max: 2 }]];
       if (chainKey === "kfc") return [[{ roles: ["チキン", "サイド", "デザート"], min: 1, max: 2 }]];
       if (chainKey === "subway") return [[{ roles: ["サイド", "デザート", "汁物"], min: 1, max: 2 }]];
       if (chainKey === "marugame") return [[{ roles: ["サイド", "ごはん"], min: 1, max: 2 }]];
@@ -782,6 +799,14 @@
     if (chainKey === "doutor") return [
       // サンド・ドック・トースト1〜2つ＋デザート
       [{ roles: ["メイン"], min: 1, max: 2 }, ...dessert],
+    ];
+    if (chainKey === "excelsior") return [
+      // パニーニ・パスタ・エクセごはん・スーププレート1〜2つ＋ケーキ
+      [{ roles: ["メイン"], min: 1, max: 2 }, ...dessert],
+    ];
+    if (chainKey === "mycurry") return [
+      // カレー1皿＋トッピング0〜1＋サラダ・コーンスープ
+      [{ roles: ["メイン"], min: 1, max: 1 }, { roles: ["トッピング"], min: 0, max: 1 }, { roles: ["サイド"], min: 0, max: 1 }, { roles: ["汁物"], min: 0, max: 1 }],
     ];
     if (chainKey === "hottomotto") return [
       // お弁当（ごはん付き）かおかずのみ＋白ごはん。カップスープ・サイドを足せる

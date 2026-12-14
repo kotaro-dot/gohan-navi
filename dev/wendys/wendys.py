@@ -39,7 +39,9 @@ def wf_fetch():
     for r in load_pdfdata("wendys", rows=True): pdf.setdefault(wf_key(r["name"]), r)
     items, seen, miss = [], set(), []
     for cat_no, cat in WF_CATS.items():
-        soup = BeautifulSoup(wf_get(f"{WF}/menu/?menucat={cat_no}"), "html.parser")
+        html = wf_get(f"{WF}/menu/?menucat={cat_no}")
+        soup = BeautifulSoup(html, "html.parser")
+        print(f"  {cat}: {len(html)}文字・表 {len(soup.select('table'))}個・写真 {len(soup.select('img[src*=menuimg]'))}枚")
         for tb in soup.select("table"):
             rows = tb.select("tr")
             for i, tr in enumerate(rows):

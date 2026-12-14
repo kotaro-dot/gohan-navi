@@ -683,7 +683,7 @@ header.bar h1{font-size:18px;line-height:1.4;margin:0;flex:1;min-width:0;white-s
     }
     if (C.excelsior) {
       // ドトールと同じ作り。パニーニ・エクセごはん・パスタ・スーププレート・モーニングセット（ドリンク込み、朝だけ）・ケーキ
-      const items = C.excelsior.items.map(i => ({ ...i, chain: "excelsior", displayName: i.withDrink ? `${i.name}（ドリンク付き）` : i.name }));
+      const items = C.excelsior.items.map(i => ({ ...i, chain: "excelsior", role: i.cat === "soup" ? "汁物" : i.role, displayName: i.withDrink ? `${i.name}（ドリンク付き）` : i.name }));
       chains.excelsior = { key: "excelsior", name: C.excelsior.name, short: "E", color: "#00553f",
         // 公式の ogp.png（1200×630、白地の真ん中に540×163のロゴ）を拡大
         logo: "https://www.doutor.co.jp/exc/common/images/ogp.png", logoFit: { scale: 1.8, x: 0, y: 0 }, sub: "フード", items, sets: [] };
@@ -756,7 +756,7 @@ header.bar h1{font-size:18px;line-height:1.4;margin:0;flex:1;min-width:0;white-s
       if (chainKey === "matsuya" || chainKey === "matsunoya") return [[{ roles: ["サイド", "汁物", "デザート"], min: 1, max: 2 }]];
       if (chainKey === "ringerhut") return [[{ roles: ["サイド", "デザート"], min: 1, max: 2 }]];
       if (chainKey === "doutor") return [[{ roles: ["メイン", "デザート"], min: 1, max: 1 }]];
-      if (chainKey === "excelsior") return [[{ roles: ["メイン", "デザート"], min: 1, max: 1 }]];
+      if (chainKey === "excelsior") return [[{ roles: ["メイン", "デザート", "汁物"], min: 1, max: 1 }]];
       if (chainKey === "mycurry") return [[{ roles: ["サイド", "汁物"], min: 1, max: 2 }]];
       if (chainKey === "kfc") return [[{ roles: ["チキン", "サイド", "デザート"], min: 1, max: 2 }]];
       if (chainKey === "subway") return [[{ roles: ["サイド", "デザート", "汁物"], min: 1, max: 2 }]];
@@ -920,8 +920,8 @@ header.bar h1{font-size:18px;line-height:1.4;margin:0;flex:1;min-width:0;white-s
       [{ roles: ["メイン"], min: 1, max: 2 }, ...dessert],
     ];
     if (chainKey === "excelsior") return [
-      // パニーニ・パスタ・エクセごはん・スーププレート1〜2つ＋ケーキ
-      [{ roles: ["メイン"], min: 1, max: 2 }, ...dessert],
+      // パニーニ・パスタ・エクセごはん1〜2つ＋スープ＋ケーキ
+      [{ roles: ["メイン"], min: 1, max: 2 }, { roles: ["汁物"], min: 0, max: 1 }, ...dessert],
     ];
     if (chainKey === "mycurry") return [
       // カレー1皿＋トッピング0〜1＋サラダ・コーンスープ

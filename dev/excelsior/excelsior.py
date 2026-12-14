@@ -40,7 +40,8 @@ def ex_nutrition():
 
 def ex_role(cat, name):
     if cat == "sweets": return "デザート"
-    return "メイン"   # スーププレートもパン付きの1食
+    if cat == "soup": return "汁物"      # スープ単品の価格・栄養（スーププレートのパンは入っていない）
+    return "メイン"
 
 
 def ex_fetch():

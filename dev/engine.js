@@ -220,11 +220,14 @@
   // 範囲の外（メニュー表のとなりの商品・文字）は白で隠す。meet だと枠の余白に範囲の外が見えてしまうため
   let clipN = 0;
   function clipSVG(x, y, w, h, body) {
-    // 横長の範囲は左右を少し落として料理を大きく見せる（端は余白・商品名・となりの商品のことが多い）。落とすのは合わせて35%まで
-    if (w / h > 1.5) { const nw = Math.max(w * 0.65, h * 1.5); x += (w - nw) / 2; w = nw; }
-    const id = "cp" + (++clipN), vb = `${x.toFixed(1)} ${y.toFixed(1)} ${w.toFixed(1)} ${h.toFixed(1)}`;
-    return `<svg class="crop" viewBox="${vb}" preserveAspectRatio="xMidYMid meet" aria-hidden="true"><defs><clipPath id="${id}"><rect x="${x.toFixed(1)}" y="${y.toFixed(1)}" width="${w.toFixed(1)}" height="${h.toFixed(1)}"/></clipPath></defs><g clip-path="url(#${id})">${body}</g></svg>`;
+    // 写真と同じく枠の帯いっぱいに表示（slice）。横長すぎる範囲は上下に白を足して縦横比を1.4までにし、左右が切れすぎないようにする
+    const cx = x.toFixed(1), cy = y.toFixed(1), cw = w.toFixed(1), chh = h.toFixed(1);
+    let vh = h, vy = y;
+    if (w / h > 1.4) { vh = w / 1.4; vy = y - (vh - h) / 2; }
+    const id = "cp" + (++clipN), vb = `${x.toFixed(1)} ${vy.toFixed(1)} ${w.toFixed(1)} ${vh.toFixed(1)}`;
+    return `<svg class="crop" viewBox="${vb}" preserveAspectRatio="xMidYMid slice" aria-hidden="true"><defs><clipPath id="${id}"><rect x="${cx}" y="${cy}" width="${cw}" height="${chh}"/></clipPath></defs><g clip-path="url(#${id})">${body}</g></svg>`;
   }
+
 
 
   // 写真のない商品に、同じお店の「同じ料理」の公式写真を使う（サイズ違い・セットの部品・トッピングをのせたカレーなど）

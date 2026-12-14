@@ -920,6 +920,10 @@ a{color:var(--green)}
   // ---------- 時間帯で使える商品か ----------
   function availableAt(item, chain, meal) {
     const dp = item.daypart || [];
+    // 名前に「ランチ」とあるものは昼だけ（ほっともっとの得弁ランチなど）
+    if (/ランチ/.test(item.name || "") && meal !== "lunch") return false;
+    // 朝ごはんに揚げ物の単品（から揚げ・とり天・フライ）は足さない（朝定食のアジフライなどメインは別）
+    if (meal === "breakfast" && item.role !== "メイン" && /から揚|唐揚|からあげ|とり天|鶏から|フライ(?!ドポテト)|竜田|かつ/.test(item.name || "")) return false;
     if (chain === "mcd") {
       if (!dp.length || dp.some(d => d.includes("24時間"))) return true;
       if (meal === "breakfast") return dp.some(d => d.includes("朝"));
@@ -965,12 +969,15 @@ a{color:var(--green)}
       if (dp.includes("昼")) return meal === "lunch";
       return true;
     }
-    if (chain === "hidakaya") return !(dp.includes("夜") && meal !== "dinner" && meal !== "late");   // お酒のつまみは夜だけ
+    if (chain === "hidakaya") return meal !== "breakfast" && !dp.includes("夜");   // 朝の営業はない。お酒のつまみは食事の提案に出さない
     if (chain === "sukiya") {
       if (dp.includes("朝")) return meal === "breakfast";
       if (dp.includes("夜")) return meal === "dinner" || meal === "late";
       return true;
     }
+    // ほかのお店も「朝だけ」「昼だけ」の印は守る（ゆで太郎の朝そばなど）
+    if (dp.includes("朝") && !dp.includes("昼") && !dp.includes("夜")) return meal === "breakfast";
+    if (dp.includes("昼") && !dp.includes("朝") && !dp.includes("夜")) return meal === "lunch";
     return true;
   }
 
@@ -1449,7 +1456,7 @@ a{color:var(--green)}
   const RX_PASTA = /パスタ|スパゲ|ペンネ|ミートソース|カルボナーラ|ボロネーゼ|ボロニア|ペペロンチーノ|ナポリタン|ラザニア|ペスカトーレ|アラビアータ|プッタネスカ|ボンゴレ|明太クリーム|出汁醤油|たらこ$/;
   const RX_PIZZA = /ピザ|マルゲリータ|ピッツァ/;
   const RX_WRICE = /ドリア|ピラフ|オムライス|リゾット|グラタン/;
-  const RX_SBREAD = /フォッカチオ|ブールパン|^パン$|^ライス・?パン|米粉入りパン|フランスパン|^トースト|トースト（単品）|ガーリックトースト|ビスケット|^ナン$|ハーフ.*パン|ソフトフランス(パン)?$|ブレッド/;
+  const RX_SBREAD = /(?<!フレンチ)トースト$|フォッカチオ|ブールパン|^パン$|^ライス・?パン|米粉入りパン|フランスパン|^トースト|トースト（単品）|ガーリックトースト|ビスケット|^ナン$|ハーフ.*パン|ソフトフランス(パン)?$|ブレッド/;
   const RX_BREAD = /パン(?!ケーキ|ナコッタ)|トースト|サンド|バーガー|ドッグ|ドック|ベーグル|クロワッサン|マフィン|デニッシュ|パニーニ|ミラノ|ラップ|トルティーヤ|スコーン|パイ(?!ナップル)/;
   const RX_RICEDISH = /ライス|ごはん|ご飯|御飯|ゴハン|めし|飯|丼|重$|重（|重\(|チャーハン|炒飯|カレー|ガパオ|ビビンバ|ビンバ|おにぎり|おむすび|いなり|寿司|雑炊|茶漬け|天津|定食|膳|朝食|弁当/;
   function stapleKind(i) {
@@ -1481,6 +1488,7 @@ a{color:var(--green)}
     if (chainKey === "seven" || chainKey === "lawson") return ks.length <= 3;   // コンビニはおにぎり2つ・おにぎり＋パンもよくある
     if (CAFE_BURGER.has(chainKey)) {   // カフェ・バーガーはパン2つ（バーガー2つ・サンド2つ）まではよくある。パンとパスタ・ごはんは重ねない
       if (ks.length > 2) return false;
+      if (ks.includes("bread") && ks.includes("sbread")) return false;   // サンド＋ただのトーストは頼まない
       return ks.every(k => k === "bread" || k === "sbread") || STAPLE_OK.has([...ks].sort().join("+"));
     }
     if (ks.length > 2) return false;
@@ -1510,7 +1518,7 @@ a{color:var(--green)}
       if (cb.length >= 2 && (a.name || "").normalize("NFKC").replace(/\s/g, "").includes(cb)) return false;
     }
     if (chainKey === "seven" || chainKey === "lawson") return true;
-    const plainName = i => (i.name || "").normalize("NFKC").replace(/[(（].*$/, "").replace(/^(単品|追加)\s*/, "").replace(/\s/g, "");
+    const plainName = i => (i.name || "").normalize("NFKC").replace(/[(（].*$/, "").replace(/^(単品|追加)\s*/, "").replace(/[“”"'「」]|^炙り|\s/g, "").replace(/^炙り/, "");
     // 寿司屋の「納豆」「たまご」は寿司なので、ごはんのお供・卵の決まりは使わない
     const sushi = chainKey === "kura" || chainKey === "hamasushi" || chainKey === "choushi";
     const friends = sushi ? [] : items.filter(i => i.role !== "メイン" && (RX_RICE_FRIEND.test(coreName(i.name)) || RX_RICE_FRIEND.test(plainName(i))));
@@ -1518,6 +1526,13 @@ a{color:var(--green)}
     // 汁物のある麺（らーめん・うどん）に味噌汁は重ねない
     if (sushi && items.some(i => i.role === "麺") && items.some(i => i.role === "汁物")) return false;
     if (friends.length > 1 || eggs.length > 1) return false;
+    // 麺が主役のときは、ごはんを足していても納豆・卵などのごはんのお供は付けない（うどん屋の卵は別）
+    const noodleMain = items.some(i => i.role === "メイン" && stapleKind(i) === "noodle");
+    if (noodleMain && (friends.length || (eggs.length && chainKey !== "hanamaru" && chainKey !== "marugame"))) return false;
+    // お酒のつまみ（枝豆・砂肝・そら豆・「おつまみ〜」）は食事の提案には出さない（寿司屋の枝豆は別）
+    if (!sushi && items.some(i => i.role !== "メイン" && /^(枝豆|えだまめ|そら豆)$|砂肝|おつまみ/.test((i.name || "").normalize("NFKC")))) return false;
+    // ファミレス・定食屋で「ライスなし」のおかず（ハンバーグ・グリル・中華のおかず）は、ライス・パン・セットなしでは出さない
+    if (items.some(i => i.role === "メイン" && i.rice === false && !stapleKind(i) && !/サラダ|スープ|鍋/.test(i.name || "")) && !items.some(i => i.role !== "メイン" && (stapleKind(i) || i.role === "セット"))) return false;
     // 卵入りのメイン（とろたま・月見・玉子かけ・目玉焼き など）に卵は足さない
     if (eggs.length && items.some(i => i.role === "メイン" && /玉|たま|卵|月見|エッグ|親子|かつ丼|カツ丼|かつ煮|天津|オムライス|とじ|すき焼|すきやき/.test(i.name || ""))) return false;
     // 同じ具（キムチ・とろろ・納豆・チーズ・明太・鮭・から揚げ・ソーセージ など）が2つの品に入らない

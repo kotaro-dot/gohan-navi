@@ -497,6 +497,22 @@
         logo: "https://www.kourakuen.co.jp/images/logo.svg", logoFit: { scale: 0.9, x: 0, y: 0 },
         sub: "公式の栄養成分", items, sets: [] };
     }
+    if (C.wendys) {
+      // 価格・写真は公式メニュー、栄養は公式PDF。セットは「バーガー・パスタ＋ポテトM／チリM／チリポテト＋ドリンク」
+      const items = C.wendys.items.map(i => ({ ...i, chain: "wendys", displayName: i.displayName || i.name }));
+      chains.wendys = { key: "wendys", name: C.wendys.name, short: "W", color: "#db002e",
+        // 公式サイトのロゴ（logo_wfk.png 170×132、赤い四角に白文字。これより大きいものがない）。赤い背景で四角をタイルいっぱいに
+        logo: "https://wendys-firstkitchen.co.jp/common/img/logo_wfk.png", logoFit: { scale: 1.3, x: 0, y: 0 }, logoBg: "#db002e",
+        sub: "セットはドリンクつき", items, sets: [] };
+    }
+    if (C.yude) {
+      // 価格・カロリーは公式PDF（店内価格）、PFCは材料からの推定。写真は公式にないので料理の線画
+      const items = C.yude.items.map(i => ({ ...i, chain: "yude", displayName: i.displayName || i.name, role: i.p == null ? "推定なし" : i.name === "ご飯" ? "白ごはん" : i.role }));   // ご飯だけの間食は出さない
+      chains.yude = { key: "yude", name: C.yude.name, short: "ゆ", color: "#1d2a6e",
+        // 公式サイトのフッターのロゴ（337×391、背景透明。キャラクター＋「江戸切りそば ゆで太郎」）
+        logo: "https://yudetaro.jp/wp-content/themes/yudetaro/img/footer/footer_logo.png", logoFit: { scale: 0.92, x: 0, y: 0 },
+        sub: "PFCは推定値", pfcEstimated: true, items, sets: [] };
+    }
     if (C.doutor) {
       // ミラノサンド・ドック・ホットサンドなどのフードとデザート。モーニング・セットはドリンク（S）込みの価格で、朝だけ
       const items = C.doutor.items.map(i => ({ ...i, chain: "doutor", role: i.role === "主食" ? "メイン" : i.role, displayName: i.withDrink ? `${i.name}（ドリンク付き）` : i.name }));
@@ -534,6 +550,7 @@
     if (chain === "ohsho") return meal !== "breakfast";
     if (chain === "freshness") return meal !== "breakfast";
     if (chain === "kourakuen") return meal !== "breakfast";
+    if (chain === "wendys") return meal !== "breakfast";
     if (chain === "tenya" || chain === "hanamaru") return meal !== "breakfast";   // 朝の営業はほぼない
     if (chain === "misterdonut") return meal !== "breakfast" || item.role !== "メイン";   // 朝は飲茶なし
     if (chain === "kfc") return meal !== "breakfast";        // 朝の営業はない   // 朝の営業はほぼない
@@ -574,6 +591,8 @@
       if (chainKey === "starbucks") return [[{ roles: ["スイーツ", "メイン"], min: 1, max: 1 }]];
       if (chainKey === "tullys") return [[{ roles: ["スイーツ", "メイン"], min: 1, max: 1 }]];
       if (chainKey === "kourakuen") return [[{ roles: ["餃子", "サイド", "デザート"], min: 1, max: 2 }]];
+      if (chainKey === "wendys") return [[{ roles: ["サイド", "汁物", "デザート"], min: 1, max: 2 }]];
+      if (chainKey === "yude") return [[{ roles: ["トッピング", "ごはん"], min: 1, max: 2 }]];
       if (chainKey === "kura") return [[{ roles: ["寿司", "サイド", "デザート"], min: 1, max: 2 }]];
       if (chainKey === "hamasushi") return [[{ roles: ["寿司", "サイド", "デザート"], min: 1, max: 2 }]];
       if (chainKey === "hidakaya") return [[{ roles: ["サイド", "デザート"], min: 1, max: 2 }]];
@@ -671,6 +690,14 @@
     if (chainKey === "kourakuen") return [
       // らーめん（またはセット）1杯＋餃子・ご飯もの・小皿・デザート
       [{ roles: ["メイン"], min: 1, max: 1 }, { roles: ["餃子"], min: 0, max: 1 }, { roles: ["ごはん"], min: 0, max: 1 }, { roles: ["サイド"], min: 0, max: 1 }, { roles: ["トッピング"], min: 0, max: 1 }, ...dessert],
+    ];
+    if (chainKey === "wendys") return [
+      // バーガー・パスタ1つ＋セット（ポテトM・チリM・チリポテト＋ドリンク）か単品のサイド・チリ＋デザート
+      [{ roles: ["メイン"], min: 1, max: 1 }, { roles: ["セット"], min: 0, max: 1 }, { roles: ["サイド"], min: 0, max: 1 }, { roles: ["汁物"], min: 0, max: 1 }, ...dessert],
+    ];
+    if (chainKey === "yude") return [
+      // そば・セット1つ＋ミニ丼・ご飯（ご飯つきのセットには付けない）＋天ぷら・小鉢
+      [{ roles: ["メイン"], min: 1, max: 1 }, { roles: ["ごはん", "白ごはん"], min: 0, max: 1, needNoRice: true }, { roles: ["トッピング"], min: 0, max: 2 }],
     ];
     if (chainKey === "starbucks") return [
       // サンドイッチなど1〜2つ＋スイーツ0〜1

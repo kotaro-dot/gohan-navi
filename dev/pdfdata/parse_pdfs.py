@@ -85,6 +85,45 @@ def parse_hamasushi(path):
     return out
 
 
+def parse_wendys(path):
+    """ウェンディーズ・ファーストキッチン：pdftotext -layout の行末「熱量 たんぱく質 脂質 炭水化物 糖質 食物繊維 食塩」。
+    千の位が「1, 119」と名前の後ろに割れるので戻す。アレルギーの記号は消す"""
+    import subprocess
+    txt = subprocess.run(["pdftotext", "-layout", path, "-"], capture_output=True, text=True).stdout
+    out = []
+    for l in txt.splitlines():
+        m = re.search(r"((?:[\d.]+|―|-)\s+){6}[\d.―-]+\s*$", l)
+        if not m: continue
+        nums = l[m.start():].split()
+        name = re.sub(r"[▲△○★※]", "", l[:m.start()]).strip()
+        name = re.sub(r"\s+", " ", name)
+        k = re.search(r"\s(\d),$", name)
+        if k: nums[0] = k.group(1) + nums[0]; name = name[:k.start()].strip()
+        f = lambda v: None if v in ("―", "-") else float(v)
+        if not name or f(nums[0]) is None: continue
+        out.append({"name": name, "kcal": f(nums[0]), "p": f(nums[1]), "f": f(nums[2]), "c": f(nums[3]),
+                    "fiber": f(nums[5]), "salt": f(nums[6])})
+    return out
+
+
+def parse_yude(path):
+    """ゆで太郎：「名称 売価 深夜価格 (テイクアウト…) 温kcal 冷kcal」。熱量は温・冷（どちらかが―）"""
+    import subprocess
+    txt = subprocess.run(["pdftotext", "-layout", path, "-"], capture_output=True, text=True).stdout
+    out = []
+    for l in txt.splitlines():
+        if "円" not in l: continue
+        m = re.match(r"^\s*(?:\S\s{2,})?(?:\S\s{2,})?(.+?)\s+(\d+)円\s+(\d+)円(.*)$", l)
+        if not m: continue
+        name = re.sub(r"\s+", " ", m.group(1)).strip()
+        rest = re.sub(r"[●]", " ", m.group(4))
+        rest = re.sub(r"[\d,]+円", " ", rest)
+        toks = [t for t in rest.split() if re.fullmatch(r"[\d,]+|[―－]", t)]
+        nums = [None if t in ("―", "－") else float(t.replace(",", "")) for t in toks]
+        out.append({"name": name, "price": int(m.group(2)), "price_night": int(m.group(3)), "tail": nums})
+    return out
+
+
 def parse_hanamaru(path):
     """はなまるうどん：サイズ（小・中・大）の行が並び、商品名はその間の行にある"""
     out, block, pending = [], [], []
@@ -131,6 +170,10 @@ if __name__ == "__main__":
         rows = parse_ohsho(path)
     elif chain == "hamasushi":
         rows = parse_hamasushi(path)
+    elif chain == "wendys":
+        rows = parse_wendys(path)
+    elif chain == "yude":
+        rows = parse_yude(path)
     elif chain == "kfc":
         rows = parse_simple(path, 6, ("g", "kcal", "p", "f", "c", "_"))
     for r in rows: r["key"] = norm(r["name"])

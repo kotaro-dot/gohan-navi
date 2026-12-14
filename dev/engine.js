@@ -470,7 +470,7 @@
       const items = C.freshness.items.map(i => ({ ...i, chain: "freshness", displayName: i.displayName || i.name }));
       chains.freshness = { key: "freshness", name: C.freshness.name, short: "F", color: "#00613a",
         // 公式の icon.png（512×512、白地に緑の「FRESHNESS BURGER」）
-        logo: "https://www.freshnessburger.co.jp/images/icon.png", logoFit: { scale: 1.15, x: 0, y: 0 },
+        logo: "https://www.freshnessburger.co.jp/images/icon.png", logoFit: { scale: 1.0, x: 0, y: 0 },
         sub: "セットはドリンクTつき", items, sets: [] };
     }
     if (C.starbucks) {
@@ -478,7 +478,7 @@
       const items = C.starbucks.items.map(i => ({ ...i, chain: "starbucks", displayName: i.displayName || i.name }));
       chains.starbucks = { key: "starbucks", name: C.starbucks.name, short: "ス", color: "#006241",
         // 公式SVG（ヘッダーのサイレンのロゴ）
-        logo: "https://menu.starbucks.co.jp/common/images/header/logo.svg", logoFit: { scale: 0.86, x: 0, y: 0 },
+        logo: "https://www.starbucks.co.jp/common/images/header/logo.svg", logoFit: { scale: 0.86, x: 0, y: 0 },
         sub: "フードのみ・店内価格", items, sets: [] };
     }
     if (C.tullys) {

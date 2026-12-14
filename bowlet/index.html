@@ -174,6 +174,7 @@ a{color:var(--green)}
 .ph.has{background:#fff}
 .ph img{position:absolute;top:12%;left:0;width:100%;height:76%;object-fit:cover}  /* 写真は枠の真ん中の帯（高さ76%）に収める。横長の写真は左右が少し切れるだけで、寄りすぎない */
 .ph.contain img{top:0;height:100%;object-fit:contain;padding:6%}
+.ph.zoom img{transform:scale(1.4)}  /* マックの写真はまわりの白が広いので拡大 */
 .ph svg.crop{position:absolute;top:12%;left:0;width:100%;height:76%;background:#fff}
 .ph:not(.has) svg.crop{display:none}
 .ph .noimg{position:relative;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:4px;width:100%;height:100%;padding:6px 4px;font-weight:500;color:var(--sub)}
@@ -1934,7 +1935,7 @@ function pic(it, style, ck, small){
     const cls = 'ph has' + (small ? ' sm' : '');
     return `<div class="${cls}" style="${style}">${E.cropSVG(it.crop, "this.closest('.ph').classList.remove('has')")}<b class="noimg">${dishIcon(it)}<span>${esc(nameOf(it))}</span></b></div>`;
   }
-  const cls = 'ph' + (it.img ? ' has' : '') + '' + (small ? ' sm' : '');
+  const cls = 'ph' + (it.img ? ' has' : '') + ((ck || it.chain) === 'mcd' ? ' zoom' : '') + (small ? ' sm' : '');
   return `<div class="${cls}" style="${style}">${it.img ? `<img src="${esc(it.img)}" alt="" loading="lazy" decoding="async" onerror="this.parentNode.classList.remove('has');this.remove()">` : ''}<b class="noimg">${dishIcon(it)}<span>${esc(nameOf(it))}</span></b></div>`;
 }
 function ring(kind, val, size){
